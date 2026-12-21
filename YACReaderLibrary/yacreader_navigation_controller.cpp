@@ -62,11 +62,20 @@ void YACReaderNavigationController::navigateToFolder(const QModelIndex &sourceIn
     if (!proxyIndex.isValid())
         return;
 
-    disconnect(libraryWindow->foldersView, &YACReaderTreeView::currentIndexChanged, this, &YACReaderNavigationController::selectedFolder);
-    libraryWindow->foldersView->setCurrentIndex(proxyIndex);
-    connect(libraryWindow->foldersView, &YACReaderTreeView::currentIndexChanged, this, &YACReaderNavigationController::selectedFolder);
+    // Selecting the row is not the user choosing it, so the panel must not answer it: the
+    // caller loads the folder itself. In the all-libraries views the panel on screen holds the
+    // directories model, and a row of the folder tree would belong to another model.
+    if (!libraryWindow->panelListsDirectories()) {
+        libraryWindow->suppressFolderPanelSelection = true;
+        libraryWindow->foldersView->setCurrentIndex(proxyIndex);
+        libraryWindow->suppressFolderPanelSelection = false;
+    }
 
     selectedFolder(proxyIndex);
+
+    // In the all-libraries views the folder the card names moves the directories panel to its
+    // row, which also names the folder with its library and its path.
+    libraryWindow->selectDirectoryFolderRow(folderIdForIndex(sourceIndex));
 }
 
 void YACReaderNavigationController::reselectCurrentFolder()
@@ -78,9 +87,15 @@ void YACReaderNavigationController::loadFolderContent(const QModelIndex &folderI
 {
     loadedFolder = folderIndex;
 
+    // a folder is not the history the window may be showing
+    libraryWindow->resetHistoryPager();
+
     const qulonglong folderId = folderIdForIndex(folderIndex);
     const bool isRoot = folderId == FolderModel::RootFolderId;
 
+    // The rows of the folder and its folder rows change together: the grid is reset once, by
+    // the folder model below, instead of once here and once there.
+    contentViewsManager->gridView()->suspendContentResets();
     libraryWindow->comicsModel->setupFolderModelData(folderId, libraryWindow->foldersModel->getDatabase());
 
     if (isRoot) {
@@ -89,7 +104,7 @@ void YACReaderNavigationController::loadFolderContent(const QModelIndex &folderI
         contentViewsManager->gridView()->clearRootContinueReadingModel();
     }
 
-    const auto libraryName = libraryWindow->selectedLibrary->currentText();
+    const auto libraryName = libraryWindow->loadedLibraryName();
     const auto libraryInfo = isRoot ? DBHelper::getLibraryInfoData(libraryWindow->libraries.getUuid(libraryName)) : QVariantMap();
     contentViewsManager->gridView()->setFolderModel(libraryWindow->foldersModel, folderIndex, libraryName, libraryInfo);
 
@@ -112,6 +127,8 @@ void YACReaderNavigationController::loadFolderContent(const QModelIndex &folderI
 
 void YACReaderNavigationController::loadListContent(const QModelIndex &listIndex)
 {
+    // the history is the only paged list; every other list leaves it
+    libraryWindow->resetHistoryPager();
     contentViewsManager->gridView()->clearFolderModel();
     switch (listIndex.data(ReadingListModel::TypeListsRole).toInt()) {
     case ReadingListModel::SpecialList:
@@ -154,6 +171,10 @@ void YACReaderNavigationController::loadSpecialListContent(const QModelIndex &li
     case ReadingListModel::TypeSpecialList::Recent:
         libraryWindow->comicsModel->setupRecentModelData(libraryWindow->foldersModel->getDatabase());
         break;
+    case ReadingListModel::TypeSpecialList::History:
+        // the history is paged, so the window loads it: the pager and the title are its own
+        libraryWindow->enterHistory();
+        return;
     }
 
     contentViewsManager->comicsView->setModel(libraryWindow->comicsModel);
@@ -343,6 +364,13 @@ void YACReaderNavigationController::reselectCurrentSource()
     if (!libraryWindow->hasLoadedLibraryModels())
         return;
 
+    // The all-items page is not a folder of the loaded library, and a page that lost every
+    // row is built again from the databases: loading a folder here would leave the list.
+    if (libraryWindow->unifiedMode) {
+        libraryWindow->reloadCurrentLibrary();
+        return;
+    }
+
     if (!libraryWindow->listsView->selectionModel()->selectedRows().isEmpty()) {
         reselectCurrentList();
     } else {
@@ -364,6 +392,14 @@ void YACReaderNavigationController::refreshCurrentSource()
 {
     if (!libraryWindow->hasLoadedLibraryModels()) {
         pendingRefreshViewState.reset();
+        return;
+    }
+
+    // The all-items list is not a folder of the loaded library: loading it as a folder shows
+    // that library's root under the title of the list.
+    if (libraryWindow->unifiedMode) {
+        pendingRefreshViewState.reset();
+        libraryWindow->reloadCurrentLibrary();
         return;
     }
 
@@ -434,10 +470,11 @@ void YACReaderNavigationController::loadIndexFromHistory(const YACReaderLibraryS
 
         QModelIndex mi = libraryWindow->foldersModelProxy->mapFromSource(sourceMI);
         libraryWindow->foldersView->scrollTo(mi, QAbstractItemView::PositionAtTop);
-        // currentIndexChanged is about to be emited, but we don't want it to end in YACReaderHistoryController::updateHistory
-        disconnect(libraryWindow->foldersView, &YACReaderTreeView::currentIndexChanged, this, &YACReaderNavigationController::selectedFolder);
+        // currentIndexChanged is about to be emited, but we don't want it to end in
+        // YACReaderHistoryController::updateHistory
+        libraryWindow->suppressFolderPanelSelection = true;
         libraryWindow->foldersView->setCurrentIndex(mi);
-        connect(libraryWindow->foldersView, &YACReaderTreeView::currentIndexChanged, this, &YACReaderNavigationController::selectedFolder);
+        libraryWindow->suppressFolderPanelSelection = false;
         loadFolderContent(sourceMI);
         break;
     }
@@ -479,8 +516,7 @@ void YACReaderNavigationController::setupConnections()
     auto *gridView = contentViewsManager->gridView();
 
     // we need YACReaderTreeView::currentIndexChanged to be able to navigate the folders tree using the keyboard cursors
-    connect(libraryWindow->foldersView, &YACReaderTreeView::currentIndexChanged, this, &YACReaderNavigationController::selectedFolder);
-    connect(libraryWindow->foldersView, &YACReaderTreeView::clicked, this, &YACReaderNavigationController::selectedFolder);
+    // (the window routes both signals through LibraryWindow::folderPanelSelectionChanged)
     connect(libraryWindow->listsView, &QAbstractItemView::clicked, this, &YACReaderNavigationController::selectedList);
     connect(contentViewsManager->gridView(), &GridComicsView::listCardOpened, this, &YACReaderNavigationController::openListCard);
     // the cards of the folder on screen follow the moves and renames of what it holds

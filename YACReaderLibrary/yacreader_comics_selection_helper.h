@@ -18,6 +18,10 @@ public:
 
     void setModel(ComicModel *model);
 
+    // Makes `index` the comic the actions work on, without touching the selection. The grid
+    // keeps its current row apart from the selection, like any Qt view: the last row that was
+    // clicked is the current one even when several are selected.
+    Q_INVOKABLE void setCurrent(int index);
     Q_INVOKABLE void selectIndex(int index);
     Q_INVOKABLE void selectOnly(int index);
     Q_INVOKABLE void deselectIndex(int index);

@@ -183,6 +183,13 @@ void GoToFlowWidget::reset()
 
 void GoToFlowWidget::centerSlide(int slide)
 {
+    if (!pageFilter.isEmpty()) {
+        const int current = rhiFlow != nullptr ? rhiFlow->centerIndex() : softwareCurrentPage;
+        slide = snapPage(slide, slide >= current ? 1 : -1);
+        if (slide < 0)
+            return;
+    }
+
     if (rhiFlow != nullptr) {
         // The flow only animates while it renders, so a hidden flow must jump to the slide.
         // Otherwise a pending animation plays the next time the flow is shown.
@@ -206,6 +213,21 @@ void GoToFlowWidget::centerSlide(int slide)
 void GoToFlowWidget::setPageNumber(int page)
 {
     toolBar->setPage(page);
+}
+
+int GoToFlowWidget::slideCount() const
+{
+    return toolBar->pageCount();
+}
+
+int GoToFlowWidget::currentSlide() const
+{
+    return toolBar->page();
+}
+
+void GoToFlowWidget::setVirtualPage(int current, int total, bool visible)
+{
+    toolBar->setVirtualPage(current, total, visible);
 }
 
 void GoToFlowWidget::setFlowType(FlowType flowType)
@@ -349,6 +371,47 @@ void GoToFlowWidget::setFlowRightToLeft(bool b)
         softwareFlow->setLayoutDirection(b ? Qt::RightToLeft : Qt::LeftToRight);
 }
 
+void GoToFlowWidget::setPageFilter(const QVector<bool> &visible)
+{
+    pageFilter = visible;
+    if (pageFilter.isEmpty()) {
+        return;
+    }
+    // The center may be a page the preview drops: move it to the nearest kept
+    // one, so the flow and the page on screen keep naming the same place.
+    const int current = rhiFlow != nullptr ? rhiFlow->centerIndex() : softwareCurrentPage;
+    if (current >= 0) {
+        const int snapped = snapPage(current, 1);
+        if (snapped >= 0 && snapped != current) {
+            centerSlide(snapped);
+        }
+    }
+}
+
+int GoToFlowWidget::snapPage(int page, int direction) const
+{
+    if (pageFilter.isEmpty()) {
+        return page;
+    }
+    const int count = pageFilter.size();
+    if (count <= 0) {
+        return -1;
+    }
+    page = qBound(0, page, count - 1);
+    const int step = direction >= 0 ? 1 : -1;
+    for (int candidate = page; candidate >= 0 && candidate < count; candidate += step) {
+        if (pageFilter.at(candidate)) {
+            return candidate;
+        }
+    }
+    for (int candidate = page; candidate >= 0 && candidate < count; candidate -= step) {
+        if (pageFilter.at(candidate)) {
+            return candidate;
+        }
+    }
+    return -1;
+}
+
 void GoToFlowWidget::keyPressEvent(QKeyEvent *event)
 {
     switch (event->key()) {
@@ -384,6 +447,27 @@ bool GoToFlowWidget::eventFilter(QObject *watched, QEvent *event)
 {
     if (rhiFlow != nullptr && watched == rhiFlow && event->type() == QEvent::KeyPress) {
         auto *keyEvent = static_cast<QKeyEvent *>(event);
+        // page-edit: with the preview on, the arrows walk the kept pages instead
+        // of stopping on a page the reader cannot see.
+        if (!pageFilter.isEmpty()) {
+            int direction = 0;
+            switch (keyEvent->key()) {
+            case Qt::Key_Left:
+            case Qt::Key_Up:
+                direction = -1;
+                break;
+            case Qt::Key_Right:
+            case Qt::Key_Down:
+                direction = 1;
+                break;
+            default:
+                break;
+            }
+            if (direction != 0) {
+                centerSlide(rhiFlow->centerIndex() + direction);
+                return true;
+            }
+        }
         switch (keyEvent->key()) {
         case Qt::Key_Return:
         case Qt::Key_Enter:

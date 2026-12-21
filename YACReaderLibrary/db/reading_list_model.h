@@ -110,6 +110,9 @@ public:
         Reading = 0,
         Favorites,
         Recent,
+        // history: the comics that were read, the most recently opened first. Read only, like
+        // Recent, and the only special list that is paged.
+        History,
     };
 
 signals:

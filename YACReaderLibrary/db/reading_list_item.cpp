@@ -30,6 +30,9 @@ QIcon SpecialListItem::getIcon() const
         return icons.favoritesIcon;
     case 2:
         return icons.currentlyReadingIcon;
+    case 3:
+        // history: no icon of its own in the themes, and a list of comics reads as one
+        return icons.readingListIcon;
     default:
         break;
     }

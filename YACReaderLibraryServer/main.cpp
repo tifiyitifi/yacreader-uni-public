@@ -55,8 +55,10 @@ int main(int argc, char **argv)
 
     QImageReader::setAllocationLimit(0);
 
-    app.setApplicationName("YACReaderLibrary");
+    app.setApplicationName("YACReaderLibrary" YACREADER_APP_NAME_SUFFIX);
     app.setOrganizationName("YACReader");
+    // A build that shared YACReaderCommon.ini with the official app keeps its settings.
+    YACReader::migrateCommonSettings();
     YACReader::initializeSharedPluginPaths();
 
     QString buildNumber = ".0";
@@ -80,7 +82,7 @@ int main(int argc, char **argv)
 #endif
     app.installTranslator(&translator);
 
-    auto settingsPath = YACReader::getSettingsPath() + "/" + QCoreApplication::applicationName() + ".ini";
+    auto settingsPath = YACReader::getSettingsPath() + "/YACReaderLibrary.ini";
 
     QCommandLineParser parser;
     parser.setApplicationDescription(QString(QCoreApplication::tr("\nYACReaderLibraryServer is the headless (no GUI) version of YACReaderLibrary.\n\n"
@@ -554,7 +556,7 @@ int setPort(QCoreApplication &app, QCommandLineParser &parser, QTextStream &qout
         return 1;
     }
 
-    QSettings *settings = new QSettings(YACReader::getSettingsPath() + "/" + QCoreApplication::applicationName() + ".ini", QSettings::IniFormat);
+    QSettings *settings = new QSettings(YACReader::getSettingsPath() + "/YACReaderLibrary.ini", QSettings::IniFormat);
     settings->setValue("listener/port", QString::number(port));
     delete settings;
     return 0;

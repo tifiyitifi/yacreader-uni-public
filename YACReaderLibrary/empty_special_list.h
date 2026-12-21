@@ -11,7 +11,8 @@ public:
         None,
         Favorites,
         Reading,
-        Recent
+        Recent,
+        History
     };
 
     EmptySpecialListWidget(QWidget *parent = nullptr);
@@ -19,6 +20,7 @@ public:
     void showFavorites();
     void showReading();
     void showRecent();
+    void showHistory();
 
 protected:
     void applyTheme(const Theme &theme) override;

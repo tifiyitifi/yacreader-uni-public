@@ -225,10 +225,17 @@ void Comic::loadFinished()
     emit imagesLoaded();
 }
 //-----------------------------------------------------------------------------
-void Comic::setBookmark(int index)
+void Comic::setBookmark(int index, int top, int bottom)
 {
     QImage p;
     p.loadFromData(_pages[index]);
+    // webtoon: keep the band of the page that was on screen. A whole 10000
+    // pixel strip scaled down to a thumbnail is a line.
+    if (!p.isNull() && top >= 0 && bottom > top) {
+        const int first = qBound(0, top, p.height() - 1);
+        const int last = qBound(first + 1, bottom, p.height());
+        p = p.copy(0, first, p.width(), last - first);
+    }
     bm->setBookmark(index, p);
     // emit bookmarksLoaded(*bm);
     emit bookmarksUpdated();
@@ -304,6 +311,14 @@ QByteArray Comic::getRawPage(int page) const
         return QByteArray();
     }
     return _pages[page];
+}
+//-----------------------------------------------------------------------------
+QString Comic::pageFileName(int page) const
+{
+    if (page < 0 || page >= _pageFileNames.size()) {
+        return QString();
+    }
+    return _pageFileNames.at(page);
 }
 //-----------------------------------------------------------------------------
 bool Comic::pageIsLoaded(int page)
@@ -452,6 +467,19 @@ QList<QString> FileComic::filter(const QList<QString> &src)
     }
 
     return filtered;
+}
+
+QVector<quint32> FileComic::pageArchiveIndexes(const QList<QString> &archiveFileNames)
+{
+    QList<QString> pageFileNames = filter(archiveFileNames);
+    comic_pages_sort(pageFileNames, YACReaderHeuristicSorting);
+
+    QVector<quint32> indexes;
+    indexes.reserve(pageFileNames.size());
+    for (const QString &fileName : std::as_const(pageFileNames)) {
+        indexes.append(quint32(archiveFileNames.indexOf(fileName)));
+    }
+    return indexes;
 }
 
 bool FileComic::isSupportedImage(const QString &fileName, const QStringList &supportedExtensions)
@@ -624,6 +652,11 @@ void FileComic::process()
         return;
     }
 
+    const ArchiveSolid solid = archive.isSolid();
+    if (solid != ArchiveSolid::Unknown) {
+        emit archiveSolidKnown(solid == ArchiveSolid::Solid);
+    }
+
     // se filtran para obtener s�lo los formatos soportados
     const QStringList archiveFileNames = archive.getFileNames();
     QStringList pageFileNames;
@@ -645,10 +678,9 @@ void FileComic::process()
             _pageArchiveIndexes.append(page.archiveIndex);
         }
     } else {
-        pageFileNames = filter(archiveFileNames);
-        comic_pages_sort(pageFileNames, YACReaderHeuristicSorting);
-        for (const QString &fileName : std::as_const(pageFileNames)) {
-            _pageArchiveIndexes.append(archiveFileNames.indexOf(fileName));
+        _pageArchiveIndexes = pageArchiveIndexes(archiveFileNames);
+        for (const quint32 archiveIndex : std::as_const(_pageArchiveIndexes)) {
+            pageFileNames.append(archiveFileNames.at(int(archiveIndex)));
         }
     }
 
@@ -660,6 +692,15 @@ void FileComic::process()
     }
 
     _pages.resize(pageFileNames.size());
+    // The archive reader reports its entries with the platform's separator on
+    // Windows; the stored name is the archive's, so it keeps one form.
+    _pageFileNames.clear();
+    _pageFileNames.reserve(pageFileNames.size());
+    for (const QString &name : std::as_const(pageFileNames)) {
+        QString normalized = name;
+        normalized.replace(QLatin1Char('\\'), QLatin1Char('/'));
+        _pageFileNames.append(normalized);
+    }
     _loadedPages = QVector<bool>(pageFileNames.size(), false);
 
     emit pageChanged(0); // this indicates new comic, index=0
@@ -694,6 +735,27 @@ void FileComic::process()
     }
     moveToThread(QCoreApplication::instance()->thread());
     emit imagesLoaded();
+}
+
+// One page from the archive, through an archive of its own: the sequential loader
+// keeps its own `CompressedArchive` on its thread, and this one is opened and
+// dropped on the scan worker, so a jump does not wait for the loader to reach the
+// page. A solid archive still has to decompress up to the page, but only to it.
+bool FileComic::canLoadPageOnDemand() const
+{
+    return !_pageArchiveIndexes.isEmpty();
+}
+
+QByteArray FileComic::loadPageOnDemand(int page)
+{
+    if (page < 0 || page >= _pageArchiveIndexes.size()) {
+        return QByteArray();
+    }
+    CompressedArchive archive(_path);
+    if (!archive.isValid()) {
+        return QByteArray();
+    }
+    return archive.getRawDataAtIndex(int(_pageArchiveIndexes.at(page)));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -743,6 +805,14 @@ void FolderComic::process()
     _pages.clear();
     _pages.resize(nPages);
     _loadedPages = QVector<bool>(nPages, false);
+    _pagePaths.clear();
+    _pagePaths.reserve(nPages);
+    _pageFileNames.clear();
+    _pageFileNames.reserve(nPages);
+    for (const QFileInfo &entry : std::as_const(list)) {
+        _pagePaths.append(entry.absoluteFilePath());
+        _pageFileNames.append(entry.fileName());
+    }
 
     if (nPages == 0) {
         // TODO emitir este mensaje en otro sitio
@@ -782,6 +852,24 @@ void FolderComic::process()
     }
     moveToThread(QCoreApplication::instance()->thread());
     emit imagesLoaded();
+}
+
+// A folder needs no archive: the page is one file, read on its own.
+bool FolderComic::canLoadPageOnDemand() const
+{
+    return !_pagePaths.isEmpty();
+}
+
+QByteArray FolderComic::loadPageOnDemand(int page)
+{
+    if (page < 0 || page >= _pagePaths.size()) {
+        return QByteArray();
+    }
+    QFile file(_pagePaths.at(page));
+    if (!file.open(QIODevice::ReadOnly)) {
+        return QByteArray();
+    }
+    return file.readAll();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

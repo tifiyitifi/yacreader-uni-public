@@ -4,7 +4,7 @@
 <context>
     <name>ActionsShortcutsModel</name>
     <message>
-        <location filename="../shortcuts_management/actions_shortcuts_model.cpp" line="74"/>
+        <location filename="../shortcuts_management/actions_shortcuts_model.cpp" line="79"/>
         <source>None</source>
         <translation>無</translation>
     </message>
@@ -74,12 +74,12 @@
     <message>
         <location filename="add_label_dialog.cpp" line="28"/>
         <source>Label name:</source>
-        <translation>標籤名稱：</translation>
+        <translation>標籤名稱:</translation>
     </message>
     <message>
         <location filename="add_label_dialog.cpp" line="31"/>
         <source>Choose a color:</source>
-        <translation>選擇標籤顏色：</translation>
+        <translation>選擇標籤顏色:</translation>
     </message>
     <message>
         <location filename="add_label_dialog.cpp" line="45"/>
@@ -97,18 +97,19 @@
     <message>
         <location filename="add_library_dialog.cpp" line="16"/>
         <source>Comics folder: </source>
+        <oldsource>Comics folder : </oldsource>
         <translation>漫畫資料夾： </translation>
     </message>
     <message>
         <location filename="add_library_dialog.cpp" line="21"/>
         <source>Library name: </source>
-        <oldsource>Library Name : </oldsource>
+        <oldsource>Library name : </oldsource>
         <translation>庫名： </translation>
     </message>
     <message>
         <location filename="add_library_dialog.cpp" line="26"/>
         <source>Add</source>
-        <translation>新增</translation>
+        <translation>添加</translation>
     </message>
     <message>
         <location filename="add_library_dialog.cpp" line="30"/>
@@ -118,7 +119,7 @@
     <message>
         <location filename="add_library_dialog.cpp" line="64"/>
         <source>Add an existing library</source>
-        <translation>新增一個現有庫</translation>
+        <translation>添加一個現有庫</translation>
     </message>
 </context>
 <context>
@@ -126,12 +127,13 @@
     <message>
         <location filename="comic_vine/api_key_dialog.cpp" line="21"/>
         <source>Before you can connect to Comic Vine, you need your own API key. Please get one free &lt;a href=&quot;http://www.comicvine.com/api/&quot;&gt;here&lt;/a&gt;</source>
+        <oldsource>Before you can connect to Comic Vine, you need your own API key. Please, get one free &lt;a href=&quot;http://www.comicvine.com/api/&quot;&gt;here&lt;/a&gt;</oldsource>
         <translation>您需要擁有自己的 API 密鑰才能連線 Comic Vine。您可以通過&lt;a href=&quot;http://www.comicvine.com/api/&quot;&gt;此連結&lt;/a&gt;免費獲得一個 API 密鑰</translation>
     </message>
     <message>
         <location filename="comic_vine/api_key_dialog.cpp" line="25"/>
         <source>Paste here your Comic Vine API key</source>
-        <translation>在此貼上您的 Comic Vine API 密鑰</translation>
+        <translation>在此粘貼你的Comic Vine API</translation>
     </message>
     <message>
         <location filename="comic_vine/api_key_dialog.cpp" line="28"/>
@@ -159,22 +161,22 @@
     <message>
         <location filename="../common/themes/appearance_tab_widget.cpp" line="48"/>
         <source>Light</source>
-        <translation>淺色</translation>
+        <translation>亮度</translation>
     </message>
     <message>
         <location filename="../common/themes/appearance_tab_widget.cpp" line="49"/>
         <source>Dark</source>
-        <translation>深色</translation>
+        <translation>黑暗的</translation>
     </message>
     <message>
         <location filename="../common/themes/appearance_tab_widget.cpp" line="50"/>
         <source>Custom</source>
-        <translation>自訂</translation>
+        <translation>風俗</translation>
     </message>
     <message>
         <location filename="../common/themes/appearance_tab_widget.cpp" line="106"/>
         <source>Remove</source>
-        <translation>移除</translation>
+        <translation>消除</translation>
     </message>
     <message>
         <location filename="../common/themes/appearance_tab_widget.cpp" line="108"/>
@@ -184,22 +186,22 @@
     <message>
         <location filename="../common/themes/appearance_tab_widget.cpp" line="116"/>
         <source>Light:</source>
-        <translation>淺色：</translation>
+        <translation>光：</translation>
     </message>
     <message>
         <location filename="../common/themes/appearance_tab_widget.cpp" line="117"/>
         <source>Dark:</source>
-        <translation>深色：</translation>
+        <translation>黑暗的：</translation>
     </message>
     <message>
         <location filename="../common/themes/appearance_tab_widget.cpp" line="118"/>
         <source>Custom:</source>
-        <translation>自訂：</translation>
+        <translation>自定義:</translation>
     </message>
     <message>
         <location filename="../common/themes/appearance_tab_widget.cpp" line="120"/>
         <source>Import theme...</source>
-        <translation>匯入主題...</translation>
+        <translation>導入主題...</translation>
     </message>
     <message>
         <location filename="../common/themes/appearance_tab_widget.cpp" line="122"/>
@@ -229,12 +231,12 @@
     <message>
         <location filename="../common/themes/appearance_tab_widget.cpp" line="255"/>
         <source>This theme was made for an older version and cannot be applied. Open it in the theme editor to update it.</source>
-        <translation type="unfinished"></translation>
+        <translation>此主題是爲舊版本製作的，無法應用。請在主題編輯器中將其打開以進行更新。</translation>
     </message>
     <message>
         <location filename="../common/themes/appearance_tab_widget.cpp" line="313"/>
         <source>Import theme</source>
-        <translation>匯入主題</translation>
+        <translation>導入主題</translation>
     </message>
     <message>
         <location filename="../common/themes/appearance_tab_widget.cpp" line="313"/>
@@ -262,7 +264,7 @@
     <message>
         <location filename="../common/themes/appearance_tab_widget.cpp" line="323"/>
         <source>Import failed</source>
-        <translation>匯入失敗</translation>
+        <translation>導入失敗</translation>
     </message>
 </context>
 <context>
@@ -804,6 +806,16 @@
 <context>
     <name>ComicInfoView</name>
     <message>
+        <location filename="qml/ComicInfoView.qml" line="260"/>
+        <source>%1 pages</source>
+        <translation>%1 頁</translation>
+    </message>
+    <message>
+        <location filename="qml/ComicInfoView.qml" line="269"/>
+        <source>Show in Comic Vine</source>
+        <translation>在 Comic Vine 中檢視</translation>
+    </message>
+    <message>
         <location filename="qml/ComicInfoView.qml" line="307"/>
         <source>Characters</source>
         <translation>角色</translation>
@@ -851,7 +863,7 @@
     <message>
         <location filename="qml/ComicInfoView.qml" line="550"/>
         <source>letterer</source>
-        <translation>嵌字師</translation>
+        <translation>字效師</translation>
     </message>
     <message>
         <location filename="qml/ComicInfoView.qml" line="572"/>
@@ -887,28 +899,36 @@
 <context>
     <name>ComicManagementCoordinator</name>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="159"/>
-        <location filename="comic_management_coordinator.cpp" line="161"/>
+        <location filename="comic_management_coordinator.cpp" line="197"/>
+        <location filename="comic_management_coordinator.cpp" line="199"/>
+        <location filename="comic_management_coordinator.cpp" line="236"/>
+        <location filename="comic_management_coordinator.cpp" line="238"/>
+        <location filename="comic_management_coordinator.cpp" line="404"/>
+        <location filename="comic_management_coordinator.cpp" line="406"/>
         <source>YACReader not found</source>
         <translation>YACReader 未找到</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="159"/>
+        <location filename="comic_management_coordinator.cpp" line="197"/>
+        <location filename="comic_management_coordinator.cpp" line="236"/>
+        <location filename="comic_management_coordinator.cpp" line="404"/>
         <source>YACReader not found. YACReader should be installed in the same folder as YACReaderLibrary.</source>
-        <translation>未找到 YACReader。YACReader 應安裝在與 YACReaderLibrary 相同的資料夾中。</translation>
+        <translation>未找到YACReader. YACReader應安裝在與YACReaderLibrary相同的檔夾中.</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="161"/>
+        <location filename="comic_management_coordinator.cpp" line="199"/>
+        <location filename="comic_management_coordinator.cpp" line="238"/>
+        <location filename="comic_management_coordinator.cpp" line="406"/>
         <source>YACReader not found. There might be a problem with your YACReader installation.</source>
-        <translation>未找到 YACReader。YACReader 的安裝可能有問題。</translation>
+        <translation>未找到YACReader. YACReader的安裝可能有問題.</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="168"/>
+        <location filename="comic_management_coordinator.cpp" line="420"/>
         <source>Error</source>
         <translation>錯誤</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="168"/>
+        <location filename="comic_management_coordinator.cpp" line="420"/>
         <source>Error opening comic with third party reader.</source>
         <translation>使用第三方閱讀器開啟漫畫時出錯。</translation>
     </message>
@@ -916,69 +936,74 @@
 <context>
     <name>ComicModel</name>
     <message>
-        <location filename="db/comic_model.cpp" line="741"/>
+        <location filename="db/comic_model.cpp" line="754"/>
         <source>yes</source>
         <translation>是</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="741"/>
+        <location filename="db/comic_model.cpp" line="754"/>
         <source>no</source>
         <translation>否</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="772"/>
+        <location filename="db/comic_model.cpp" line="785"/>
         <source>Title</source>
         <translation>標題</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="774"/>
+        <location filename="db/comic_model.cpp" line="787"/>
         <source>File Name</source>
         <translation>檔案名</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="776"/>
+        <location filename="db/comic_model.cpp" line="789"/>
         <source>Pages</source>
         <translation>頁數</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="778"/>
+        <location filename="db/comic_model.cpp" line="791"/>
         <source>Size</source>
         <translation>大小</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="780"/>
+        <location filename="db/comic_model.cpp" line="793"/>
         <source>Read</source>
-        <translation>已讀</translation>
+        <translation>閱讀</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="782"/>
+        <location filename="db/comic_model.cpp" line="795"/>
         <source>Current Page</source>
-        <translation>目前頁</translation>
+        <translation>當前頁</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="784"/>
+        <location filename="db/comic_model.cpp" line="797"/>
         <source>Publication Date</source>
         <translation>發行日期</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="786"/>
+        <location filename="db/comic_model.cpp" line="799"/>
         <source>Rating</source>
         <translation>評分</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="788"/>
+        <location filename="db/comic_model.cpp" line="801"/>
         <source>Series</source>
         <translation>系列</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="790"/>
+        <location filename="db/comic_model.cpp" line="803"/>
         <source>Volume</source>
-        <translation>卷</translation>
+        <translation>體積</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="792"/>
+        <location filename="db/comic_model.cpp" line="805"/>
         <source>Story Arc</source>
         <translation>故事線</translation>
+    </message>
+    <message>
+        <location filename="db/comic_model.cpp" line="808"/>
+        <source>Library</source>
+        <translation>庫</translation>
     </message>
 </context>
 <context>
@@ -986,7 +1011,7 @@
     <message>
         <location filename="comic_vine/comic_vine_dialog.cpp" line="66"/>
         <source>skip</source>
-        <translation>跳過</translation>
+        <translation>忽略</translation>
     </message>
     <message>
         <location filename="comic_vine/comic_vine_dialog.cpp" line="67"/>
@@ -1001,7 +1026,7 @@
     <message>
         <location filename="comic_vine/comic_vine_dialog.cpp" line="69"/>
         <source>search</source>
-        <translation>搜尋</translation>
+        <translation>搜索</translation>
     </message>
     <message>
         <location filename="comic_vine/comic_vine_dialog.cpp" line="70"/>
@@ -1013,7 +1038,7 @@
         <location filename="comic_vine/comic_vine_dialog.cpp" line="744"/>
         <location filename="comic_vine/comic_vine_dialog.cpp" line="783"/>
         <source>Looking for volume...</source>
-        <translation>搜尋卷...</translation>
+        <translation>搜索卷...</translation>
     </message>
     <message>
         <location filename="comic_vine/comic_vine_dialog.cpp" line="142"/>
@@ -1029,12 +1054,14 @@
     <message>
         <location filename="comic_vine/comic_vine_dialog.cpp" line="296"/>
         <source>Error connecting to Comic Vine</source>
+        <oldsource>Error connecting to ComicVine</oldsource>
         <translation>Comic Vine 連線時出錯</translation>
     </message>
     <message>
         <location filename="comic_vine/comic_vine_dialog.cpp" line="485"/>
         <location filename="comic_vine/comic_vine_dialog.cpp" line="601"/>
         <source>Retrieving tags for: %1</source>
+        <oldsource>Retrieving tags for : %1</oldsource>
         <translation>正在檢索標籤：%1</translation>
     </message>
     <message>
@@ -1086,7 +1113,7 @@
     <message>
         <location filename="comic_vine/comic_vine_dialog.cpp" line="795"/>
         <source>Looking for comic...</source>
-        <translation>搜尋漫畫中...</translation>
+        <translation>搜索漫畫中...</translation>
     </message>
 </context>
 <context>
@@ -1102,17 +1129,19 @@
     <message>
         <location filename="create_library_dialog.cpp" line="21"/>
         <source>Comics folder: </source>
+        <oldsource>Comics folder : </oldsource>
         <translation>漫畫資料夾： </translation>
     </message>
     <message>
         <location filename="create_library_dialog.cpp" line="26"/>
         <source>Library Name: </source>
+        <oldsource>Library Name : </oldsource>
         <translation>庫名： </translation>
     </message>
     <message>
         <location filename="create_library_dialog.cpp" line="31"/>
         <source>Create</source>
-        <translation>建立</translation>
+        <translation>創建</translation>
     </message>
     <message>
         <location filename="create_library_dialog.cpp" line="35"/>
@@ -1122,12 +1151,13 @@
     <message>
         <location filename="create_library_dialog.cpp" line="57"/>
         <source>Creating a library could take several minutes. You can stop the process and update the library later to complete the task.</source>
+        <oldsource>Create a library could take several minutes. You can stop the process and update the library later for completing the task.</oldsource>
         <translation>建立一個新的庫可能需要幾分鐘時間，您可以先停止該處理程序，稍後可以通過更新庫選項來更新資料。</translation>
     </message>
     <message>
         <location filename="create_library_dialog.cpp" line="77"/>
         <source>Create new library</source>
-        <translation>建立新的漫畫庫</translation>
+        <translation>創建新的漫畫庫</translation>
     </message>
     <message>
         <location filename="create_library_dialog.cpp" line="105"/>
@@ -1137,15 +1167,48 @@
     <message>
         <location filename="create_library_dialog.cpp" line="105"/>
         <source>The selected path does not exist or is not a valid path. Be sure that you have write access to this folder</source>
-        <translation>所選路徑不存在或不是有效路徑。確保您具有此資料夾的寫入權限</translation>
+        <translation>所選路徑不存在或不是有效路徑. 確保您具有此檔夾的寫入許可權</translation>
+    </message>
+</context>
+<context>
+    <name>CutColorsWidget</name>
+    <message>
+        <location filename="../common/themes/cut_colors_widget.cpp" line="31"/>
+        <source>Pages to keep (in/out)</source>
+        <translation>保留頁（入點/出點）</translation>
+    </message>
+    <message>
+        <location filename="../common/themes/cut_colors_widget.cpp" line="32"/>
+        <source>Pages marked for removal</source>
+        <translation>標記為刪除的頁</translation>
+    </message>
+    <message>
+        <location filename="../common/themes/cut_colors_widget.cpp" line="54"/>
+        <source>Choose this colour</source>
+        <translation>選擇此顏色</translation>
+    </message>
+    <message>
+        <location filename="../common/themes/cut_colors_widget.cpp" line="61"/>
+        <source>The colour as #RRGGBB; #RGB is accepted too</source>
+        <translation>顏色寫作 #RRGGBB，也接受 #RGB</translation>
+    </message>
+    <message>
+        <location filename="../common/themes/cut_colors_widget.cpp" line="67"/>
+        <source>Reset</source>
+        <translation>重設</translation>
+    </message>
+    <message>
+        <location filename="../common/themes/cut_colors_widget.cpp" line="68"/>
+        <source>Go back to the built-in colour</source>
+        <translation>恢復為內建顏色</translation>
     </message>
 </context>
 <context>
     <name>DBHelper</name>
     <message>
-        <location filename="db_helper.cpp" line="1872"/>
+        <location filename="db_helper.cpp" line="2148"/>
         <source>The folder entry could not be found in the library database.</source>
-        <translation>在庫資料庫中找不到該資料夾的記錄。</translation>
+        <translation>在庫資料庫中找不到該檔夾的記錄。</translation>
     </message>
 </context>
 <context>
@@ -1161,7 +1224,7 @@
     <message>
         <location filename="../shortcuts_management/edit_shortcuts_dialog.cpp" line="19"/>
         <source>Restore defaults</source>
-        <translation>恢復預設</translation>
+        <translation>恢復默認</translation>
     </message>
     <message>
         <location filename="../shortcuts_management/edit_shortcuts_dialog.cpp" line="20"/>
@@ -1171,7 +1234,7 @@
     <message>
         <location filename="../shortcuts_management/edit_shortcuts_dialog.cpp" line="67"/>
         <source>Shortcuts settings</source>
-        <translation>快捷鍵設定</translation>
+        <translation>快捷鍵設置</translation>
     </message>
     <message>
         <location filename="../shortcuts_management/edit_shortcuts_dialog.cpp" line="118"/>
@@ -1187,7 +1250,7 @@
 <context>
     <name>EmptyFolderWidget</name>
     <message>
-        <location filename="empty_folder_widget.cpp" line="8"/>
+        <location filename="empty_folder_widget.cpp" line="18"/>
         <source>This folder doesn&apos;t contain comics yet</source>
         <translation>該資料夾還沒有漫畫</translation>
     </message>
@@ -1202,7 +1265,7 @@
     <message>
         <location filename="qml/EmptyInfoView.qml" line="32"/>
         <source>Select a comic or folder to see its information.</source>
-        <translation>選取漫畫或資料夾以檢視其資訊。</translation>
+        <translation>選取漫畫或資料夾以查看其資訊。</translation>
     </message>
 </context>
 <context>
@@ -1240,12 +1303,17 @@
     <message>
         <location filename="empty_special_list.cpp" line="20"/>
         <source>You are not reading anything yet, come on!!</source>
-        <translation>您還沒有閱讀任何東西，加油！！</translation>
+        <translation>你還沒有閱讀任何東西，加油!!</translation>
     </message>
     <message>
         <location filename="empty_special_list.cpp" line="27"/>
         <source>There are no recent comics!</source>
         <translation>沒有最近的漫畫！</translation>
+    </message>
+    <message>
+        <location filename="empty_special_list.cpp" line="34"/>
+        <source>Nothing has been read yet.</source>
+        <translation>還沒有閱讀記錄。</translation>
     </message>
 </context>
 <context>
@@ -1253,12 +1321,13 @@
     <message>
         <location filename="export_comics_info_dialog.cpp" line="14"/>
         <source>Output file: </source>
+        <oldsource>Output file : </oldsource>
         <translation>輸出檔案： </translation>
     </message>
     <message>
         <location filename="export_comics_info_dialog.cpp" line="18"/>
         <source>Create</source>
-        <translation>建立</translation>
+        <translation>創建</translation>
     </message>
     <message>
         <location filename="export_comics_info_dialog.cpp" line="22"/>
@@ -1268,7 +1337,7 @@
     <message>
         <location filename="export_comics_info_dialog.cpp" line="55"/>
         <source>Export comics info</source>
-        <translation>匯出漫畫資訊</translation>
+        <translation>導出漫畫資訊</translation>
     </message>
     <message>
         <location filename="export_comics_info_dialog.cpp" line="72"/>
@@ -1283,7 +1352,7 @@
     <message>
         <location filename="export_comics_info_dialog.cpp" line="87"/>
         <source>The selected path for the output file does not exist or is not a valid path. Be sure that you have write access to this folder</source>
-        <translation>選定的輸出檔案路徑不存在或路徑無效。確保您具有此資料夾的寫入權限</translation>
+        <translation>選定的輸出檔路徑不存在或路徑無效. 確保您具有此檔夾的寫入許可權</translation>
     </message>
 </context>
 <context>
@@ -1291,12 +1360,13 @@
     <message>
         <location filename="export_library_dialog.cpp" line="12"/>
         <source>Output folder: </source>
+        <oldsource>Output folder : </oldsource>
         <translation>輸出資料夾： </translation>
     </message>
     <message>
         <location filename="export_library_dialog.cpp" line="16"/>
         <source>Create</source>
-        <translation>建立</translation>
+        <translation>創建</translation>
     </message>
     <message>
         <location filename="export_library_dialog.cpp" line="20"/>
@@ -1306,7 +1376,7 @@
     <message>
         <location filename="export_library_dialog.cpp" line="59"/>
         <source>Create covers package</source>
-        <translation>建立封面包</translation>
+        <translation>創建封面包</translation>
     </message>
     <message>
         <location filename="export_library_dialog.cpp" line="78"/>
@@ -1316,36 +1386,36 @@
     <message>
         <location filename="export_library_dialog.cpp" line="78"/>
         <source>The selected path for the output file does not exist or is not a valid path. Be sure that you have write access to this folder</source>
-        <translation>選定的輸出檔案路徑不存在或路徑無效。確保您具有此資料夾的寫入權限</translation>
+        <translation>選定的輸出檔路徑不存在或路徑無效. 確保您具有此檔夾的寫入許可權</translation>
     </message>
     <message>
         <location filename="export_library_dialog.cpp" line="83"/>
         <source>Destination directory</source>
-        <translation>目標資料夾</translation>
+        <translation>目標目錄</translation>
     </message>
 </context>
 <context>
     <name>FileComic</name>
     <message>
-        <location filename="../common/comic.cpp" line="503"/>
+        <location filename="../common/comic.cpp" line="531"/>
         <source>CRC error on page (%1): some of the pages will not be displayed correctly</source>
-        <translation>第 %1 頁 CRC 校驗失敗：部分頁面將無法正確顯示</translation>
+        <translation>第 %1 頁 CRC 校驗失敗: 部分頁面將無法正確顯示</translation>
     </message>
     <message>
-        <location filename="../common/comic.cpp" line="510"/>
+        <location filename="../common/comic.cpp" line="538"/>
         <source>Unknown error opening the file</source>
-        <translation>開啟檔案時出現未知錯誤</translation>
+        <translation>打開檔時出現未知錯誤</translation>
     </message>
     <message>
-        <location filename="../common/comic.cpp" line="617"/>
+        <location filename="../common/comic.cpp" line="645"/>
         <source>7z not found</source>
         <translation>未找到 7z</translation>
     </message>
     <message>
-        <location filename="../common/comic.cpp" line="623"/>
-        <location filename="../common/comic.cpp" line="639"/>
+        <location filename="../common/comic.cpp" line="651"/>
+        <location filename="../common/comic.cpp" line="672"/>
         <source>Format not supported</source>
-        <translation>不支援的檔案格式</translation>
+        <translation>不支持的檔格式</translation>
     </message>
 </context>
 <context>
@@ -1373,7 +1443,7 @@
     <message>
         <location filename="qml/FolderInfoView.qml" line="76"/>
         <source>Read</source>
-        <translation>已讀</translation>
+        <translation>閱讀</translation>
     </message>
     <message>
         <location filename="qml/FolderInfoView.qml" line="76"/>
@@ -1409,75 +1479,106 @@
 <context>
     <name>FolderManagementCoordinator</name>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="62"/>
+        <location filename="folder_management_coordinator.cpp" line="65"/>
         <source>Add new folder</source>
-        <translation>新增新的資料夾</translation>
+        <translation>添加新的檔夾</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="63"/>
+        <location filename="folder_management_coordinator.cpp" line="66"/>
         <source>Folder name:</source>
-        <translation>資料夾名稱：</translation>
+        <translation>檔夾名稱:</translation>
     </message>
 </context>
 <context>
     <name>GridComicsView</name>
     <message>
-        <location filename="grid_comics_view.cpp" line="117"/>
+        <location filename="grid_comics_view.cpp" line="141"/>
         <source>Show info</source>
         <translation>顯示資訊</translation>
     </message>
     <message>
-        <location filename="grid_comics_view.cpp" line="909"/>
+        <location filename="grid_comics_view.cpp" line="1019"/>
         <source>Manga</source>
         <translation>日式漫畫</translation>
     </message>
     <message>
-        <location filename="grid_comics_view.cpp" line="912"/>
+        <location filename="grid_comics_view.cpp" line="1022"/>
         <source>Western manga</source>
-        <translation>西方漫畫</translation>
+        <translation>西式漫畫</translation>
     </message>
     <message>
-        <location filename="grid_comics_view.cpp" line="915"/>
+        <location filename="grid_comics_view.cpp" line="1025"/>
         <source>Web comic</source>
         <translation>網絡漫畫</translation>
     </message>
     <message>
-        <location filename="grid_comics_view.cpp" line="918"/>
+        <location filename="grid_comics_view.cpp" line="1028"/>
         <source>Yonkoma</source>
         <translation>四格漫畫</translation>
     </message>
     <message>
-        <location filename="grid_comics_view.cpp" line="922"/>
+        <location filename="grid_comics_view.cpp" line="1032"/>
         <source>Comic</source>
         <translation>漫畫</translation>
     </message>
     <message>
-        <location filename="grid_comics_view.cpp" line="926"/>
+        <location filename="grid_comics_view.cpp" line="1036"/>
         <source>Unknown</source>
         <translation>未知</translation>
+    </message>
+    <message>
+        <location filename="qml/GridComicsView.qml" line="378"/>
+        <source>%1 pages</source>
+        <translation>%1 頁</translation>
+    </message>
+    <message>
+        <location filename="qml/GridComicsView.qml" line="387"/>
+        <source>Show in Comic Vine</source>
+        <translation>在 Comic Vine 中檢視</translation>
+    </message>
+    <message>
+        <location filename="qml/GridComicsView.qml" line="504"/>
+        <source>Read</source>
+        <translation>閱讀</translation>
     </message>
 </context>
 <context>
     <name>HelpAboutDialog</name>
     <message>
-        <location filename="../custom_widgets/help_about_dialog.cpp" line="25"/>
+        <location filename="../custom_widgets/help_about_dialog.cpp" line="26"/>
         <source>About</source>
         <translation>關於</translation>
     </message>
     <message>
-        <location filename="../custom_widgets/help_about_dialog.cpp" line="28"/>
+        <location filename="../custom_widgets/help_about_dialog.cpp" line="29"/>
         <source>Help</source>
         <translation>幫助</translation>
     </message>
     <message>
-        <location filename="../custom_widgets/help_about_dialog.cpp" line="31"/>
+        <location filename="../custom_widgets/help_about_dialog.cpp" line="36"/>
+        <location filename="../custom_widgets/help_about_dialog.cpp" line="132"/>
+        <source>Known issues</source>
+        <translation>已知問題</translation>
+    </message>
+    <message>
+        <location filename="../custom_widgets/help_about_dialog.cpp" line="39"/>
         <source>System info</source>
         <translation>系統資訊</translation>
     </message>
     <message>
-        <location filename="../custom_widgets/help_about_dialog.cpp" line="40"/>
+        <location filename="../custom_widgets/help_about_dialog.cpp" line="48"/>
         <source>Changelog</source>
         <translation>更新日誌</translation>
+    </message>
+    <message>
+        <location filename="../custom_widgets/help_about_dialog.cpp" line="114"/>
+        <source>A hung OCR worker can freeze the reader for up to three seconds when it is stopped (timeout, model switch or exit). The recognition request has already failed before the wait, so this is a responsiveness limit, not a wrong result or data loss.</source>
+        <translation>OCR 工作程序無回應時，停止它（逾時、切換模型或結束）最多可能讓閱讀器卡住三秒。等待前辨識請求已經失敗，因此這只是回應速度限制，不會產生錯誤結果或資料遺失。</translation>
+    </message>
+    <message>
+        <location filename="../custom_widgets/help_about_dialog.cpp" line="156"/>
+        <source>Features</source>
+        <translation>功能指南</translation>
     </message>
 </context>
 <context>
@@ -1485,17 +1586,18 @@
     <message>
         <location filename="import_comics_info_dialog.cpp" line="14"/>
         <source>Import comics info</source>
-        <translation>匯入漫畫資訊</translation>
+        <translation>導入漫畫資訊</translation>
     </message>
     <message>
         <location filename="import_comics_info_dialog.cpp" line="16"/>
         <source>Info database location: </source>
+        <oldsource>Info database location : </oldsource>
         <translation>資訊資料庫位置： </translation>
     </message>
     <message>
         <location filename="import_comics_info_dialog.cpp" line="20"/>
         <source>Import</source>
-        <translation>匯入</translation>
+        <translation>導入</translation>
     </message>
     <message>
         <location filename="import_comics_info_dialog.cpp" line="24"/>
@@ -1505,7 +1607,7 @@
     <message>
         <location filename="import_comics_info_dialog.cpp" line="80"/>
         <source>Comics info file (*.ydb)</source>
-        <translation>漫畫資訊檔案(*.ydb)</translation>
+        <translation>漫畫資訊檔(*.ydb)</translation>
     </message>
 </context>
 <context>
@@ -1513,16 +1615,19 @@
     <message>
         <location filename="import_library_dialog.cpp" line="17"/>
         <source>Library Name: </source>
+        <oldsource>Library Name : </oldsource>
         <translation>庫名： </translation>
     </message>
     <message>
         <location filename="import_library_dialog.cpp" line="22"/>
         <source>Package location: </source>
+        <oldsource>Package location : </oldsource>
         <translation>封裝位置： </translation>
     </message>
     <message>
         <location filename="import_library_dialog.cpp" line="26"/>
         <source>Destination folder: </source>
+        <oldsource>Destination folder : </oldsource>
         <translation>目標資料夾： </translation>
     </message>
     <message>
@@ -1543,6 +1648,7 @@
     <message>
         <location filename="import_library_dialog.cpp" line="115"/>
         <source>Compressed library covers (*.clc)</source>
+        <oldsource>Compresed library covers (*.clc)</oldsource>
         <translation>已壓縮的庫封面 (*.clc)</translation>
     </message>
 </context>
@@ -1556,16 +1662,17 @@
     <message>
         <location filename="import_widget.cpp" line="169"/>
         <source>Some of the comics being added...</source>
-        <translation>正在新增漫畫...</translation>
+        <translation>正在添加漫畫...</translation>
     </message>
     <message>
         <location filename="import_widget.cpp" line="318"/>
         <source>Importing comics</source>
-        <translation>正在匯入漫畫</translation>
+        <translation>正在導入漫畫</translation>
     </message>
     <message>
         <location filename="import_widget.cpp" line="319"/>
         <source>&lt;p&gt;YACReaderLibrary is now creating a new library.&lt;/p&gt;&lt;p&gt;Creating a library could take several minutes. You can stop the process and update the library later to complete the task.&lt;/p&gt;</source>
+        <oldsource>&lt;p&gt;YACReaderLibrary is now creating a new library.&lt;/p&gt;&lt;p&gt;Create a library could take several minutes. You can stop the process and update the library later for completing the task.&lt;/p&gt;</oldsource>
         <translation>&lt;p&gt;YACReaderLibrary現在正在建立一個新庫。&lt;/p&gt;&lt;p&gt;這可能需要幾分鐘時間，您可以先停止該處理程序，稍後可以通過更新庫選項來更新資料。&lt;/p&gt;</translation>
     </message>
     <message>
@@ -1576,17 +1683,18 @@
     <message>
         <location filename="import_widget.cpp" line="331"/>
         <source>&lt;p&gt;The current library is being updated. For faster updates, please update your libraries frequently.&lt;/p&gt;&lt;p&gt;You can stop the process and continue updating this library later.&lt;/p&gt;</source>
+        <oldsource>&lt;p&gt;The current library is being updated. For faster updates, please, update your libraries frequently.&lt;/p&gt;&lt;p&gt;You can stop the process and continue updating this library later.&lt;/p&gt;</oldsource>
         <translation>&lt;p&gt;正在更新目前庫。要獲得更快的更新，請經常更新您的庫。&lt;/p&gt;&lt;p&gt;您可以停止該處理程序，稍後繼續更新操作。&lt;/p&gt;</translation>
     </message>
     <message>
         <location filename="import_widget.cpp" line="342"/>
         <source>Upgrading the library</source>
-        <translation>正在升級庫</translation>
+        <translation>正在更新庫</translation>
     </message>
     <message>
         <location filename="import_widget.cpp" line="343"/>
         <source>&lt;p&gt;The current library is being upgraded, please wait.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;正在升級目前漫畫庫，請稍候。&lt;/p&gt;</translation>
+        <translation>&lt;p&gt;正在更新當前漫畫庫, 請稍候.&lt;/p&gt;</translation>
     </message>
     <message>
         <location filename="import_widget.cpp" line="354"/>
@@ -1596,40 +1704,46 @@
     <message>
         <location filename="import_widget.cpp" line="355"/>
         <source>&lt;p&gt;The current library is being scanned for legacy XML metadata information.&lt;/p&gt;&lt;p&gt;This is only needed once, and only if the library was created with YACReaderLibrary 9.8.2 or earlier.&lt;/p&gt;</source>
+        <oldsource>&lt;p&gt;Current library is being scanned for legacy XML metadata information.&lt;/p&gt;&lt;p&gt;This is only needed once, and only if the library was crated with YACReaderLibrary 9.8.2 or earlier.&lt;/p&gt;</oldsource>
         <translation>&lt;p&gt;正在掃描目前庫的舊版 XML 元資料。&lt;/p&gt;&lt;p&gt;這只需要執行一次，且僅當該庫由 YACReaderLibrary 9.8.2 或更早版本建立時才需要。&lt;/p&gt;</translation>
     </message>
     <message>
         <location filename="import_widget.cpp" line="367"/>
         <source>&lt;p&gt;The current library is being checked for missing covers and incomplete comic information.&lt;/p&gt;&lt;p&gt;This can take several minutes. You can stop the process and run it again later.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;正在檢查目前漫畫庫中遺失的封面及不完整的漫畫資訊。&lt;/p&gt;&lt;p&gt;這可能需要幾分鐘。您可以停止此程序，稍後再重新執行。&lt;/p&gt;</translation>
+        <translation>&lt;p&gt;正在檢查目前漫畫庫中遺失的封面及不完整的漫畫資訊。&lt;/p&gt;&lt;p&gt;這可能需要幾分鐘。你可以停止此程序，稍後再重新執行。&lt;/p&gt;</translation>
     </message>
 </context>
 <context>
     <name>LibraryCreator</name>
     <message>
-        <location filename="library_creator.cpp" line="172"/>
+        <location filename="library_creator.cpp" line="274"/>
         <source>Unable to create the library data folder: %1. Check folder access and available disk space.</source>
         <translation>無法建立書庫資料夾：%1。請檢查資料夾存取權限和可用磁碟空間。</translation>
     </message>
     <message>
-        <location filename="library_creator.cpp" line="177"/>
+        <location filename="library_creator.cpp" line="279"/>
         <source>The library data folder is missing: %1. Restore it or recreate the library before updating.</source>
         <translation>書庫資料夾遺失：%1。請先還原該資料夾或重新建立書庫，再進行更新。</translation>
     </message>
     <message>
-        <location filename="library_creator.cpp" line="225"/>
+        <location filename="library_creator.cpp" line="327"/>
         <source>The library database is missing: %1. Restore a backup or recreate the library before updating.</source>
         <translation>書庫資料庫遺失：%1。請先還原備份或重新建立書庫，再進行更新。</translation>
     </message>
     <message>
-        <location filename="library_creator.cpp" line="262"/>
-        <location filename="library_creator.cpp" line="324"/>
+        <location filename="library_creator.cpp" line="341"/>
+        <source>The library folder is empty: %1. Nothing was changed. Restore the library files (an external drive or network location may be disconnected) and try again.</source>
+        <translation>資料庫資料夾是空的：%1。未做任何變更。請恢復資料庫檔案（外接硬碟或網路位置可能未連線），然後重試。</translation>
+    </message>
+    <message>
+        <location filename="library_creator.cpp" line="376"/>
+        <location filename="library_creator.cpp" line="438"/>
         <source>Unable to start a library database transaction: %1</source>
         <translation>無法啟動書庫資料庫交易：%1</translation>
     </message>
     <message>
-        <location filename="library_creator.cpp" line="280"/>
-        <location filename="library_creator.cpp" line="355"/>
+        <location filename="library_creator.cpp" line="394"/>
+        <location filename="library_creator.cpp" line="484"/>
         <source>Unable to commit the library database: %1</source>
         <translation>無法提交書庫資料庫交易：%1</translation>
     </message>
@@ -1639,7 +1753,7 @@
     <message>
         <location filename="qml/LibraryInfoView.qml" line="40"/>
         <source>Library info</source>
-        <translation>庫資訊</translation>
+        <translation>圖書館資訊</translation>
     </message>
     <message>
         <location filename="qml/LibraryInfoView.qml" line="74"/>
@@ -1683,86 +1797,138 @@
 <context>
     <name>LibraryMaintenanceLock</name>
     <message>
-        <location filename="db/data_base_management.cpp" line="319"/>
+        <location filename="db/data_base_management.cpp" line="488"/>
         <source>The library lock owner changed. Retry the operation and review the new owner before recovering it.</source>
         <translation>書庫鎖定的擁有者已變更。請重試作業並檢查新的擁有者，然後再恢復存取。</translation>
     </message>
     <message>
-        <location filename="db/data_base_management.cpp" line="323"/>
+        <location filename="db/data_base_management.cpp" line="492"/>
         <source>Unable to remove the maintenance lock: %1. Make sure the file is not read-only and that you can write to the library data folder, then retry.</source>
         <translation>無法移除維護鎖定：%1。請確保檔案不是唯讀的，且您可以寫入書庫資料夾，然後重試。</translation>
     </message>
     <message>
-        <location filename="db/data_base_management.cpp" line="379"/>
+        <location filename="db/data_base_management.cpp" line="548"/>
         <source>A folder is occupying the maintenance lock file path: %1. Rename or move that folder before retrying.</source>
         <translation>維護鎖定檔案路徑被資料夾佔用：%1。請先重新命名或移動該資料夾，然後重試。</translation>
     </message>
     <message>
-        <location filename="db/data_base_management.cpp" line="381"/>
+        <location filename="db/data_base_management.cpp" line="550"/>
         <source>Unable to create the library lock file: %1. Check write permissions for the library data folder.</source>
         <translation>無法建立書庫鎖定檔案：%1。請檢查書庫資料夾的寫入權限。</translation>
     </message>
     <message>
-        <location filename="db/data_base_management.cpp" line="383"/>
+        <location filename="db/data_base_management.cpp" line="552"/>
         <source>The library data folder is missing: %1. Restore the folder or recreate the library before updating it.</source>
         <translation>書庫資料夾遺失：%1。請還原該資料夾或重新建立書庫，然後再更新。</translation>
     </message>
     <message>
-        <location filename="db/data_base_management.cpp" line="389"/>
+        <location filename="db/data_base_management.cpp" line="555"/>
+        <source>Unable to create the library lock file: %1. Check available disk space and access to the library data folder.</source>
+        <translation>無法建立書庫鎖定檔案：%1。請檢查可用磁碟空間和書庫資料夾的存取權限。</translation>
+    </message>
+    <message>
+        <location filename="db/data_base_management.cpp" line="558"/>
         <source>The library has a maintenance lock whose owner could not be verified (%1)%2</source>
         <translation>書庫存在維護鎖定，但無法驗證其擁有者（%1）%2</translation>
     </message>
     <message>
-        <location filename="db/data_base_management.cpp" line="390"/>
+        <location filename="db/data_base_management.cpp" line="559"/>
         <source>Another maintenance operation is using this library (%1)%2</source>
         <translation>另一個維護作業正在使用此書庫（%1）%2</translation>
-    </message>
-    <message>
-        <location filename="db/data_base_management.cpp" line="386"/>
-        <source>Unable to create the library lock file: %1. Check available disk space and access to the library data folder.</source>
-        <translation>無法建立書庫鎖定檔案：%1。請檢查可用磁碟空間和書庫資料夾的存取權限。</translation>
     </message>
 </context>
 <context>
     <name>LibraryManagementCoordinator</name>
     <message>
-        <location filename="library_management_coordinator.cpp" line="73"/>
+        <location filename="library_management_coordinator.cpp" line="80"/>
         <source>Error opening the library</source>
-        <translation>開啟庫時出錯</translation>
+        <translation>打開庫時出錯</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="76"/>
+        <location filename="library_management_coordinator.cpp" line="83"/>
         <source>Error creating the library</source>
-        <translation>建立庫時出錯</translation>
+        <translation>創建庫時出錯</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="79"/>
+        <location filename="library_management_coordinator.cpp" line="86"/>
         <source>Error updating the library</source>
         <translation>更新庫時出錯</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="106"/>
-        <location filename="library_management_coordinator.cpp" line="111"/>
+        <location filename="library_management_coordinator.cpp" line="113"/>
+        <location filename="library_management_coordinator.cpp" line="118"/>
         <source>XML information rescan</source>
         <translation>重新掃描 XML 資訊</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="135"/>
+        <location filename="library_management_coordinator.cpp" line="142"/>
         <source>Restore recovery</source>
         <translation>復原還原作業</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="531"/>
+        <location filename="library_management_coordinator.cpp" line="301"/>
+        <location filename="library_management_coordinator.cpp" line="309"/>
+        <location filename="library_management_coordinator.cpp" line="314"/>
+        <location filename="library_management_coordinator.cpp" line="320"/>
+        <source>Clear library contents</source>
+        <translation>清空庫內容</translation>
+    </message>
+    <message>
+        <location filename="library_management_coordinator.cpp" line="302"/>
+        <source>A library scan is already running. Wait for it to finish and try again.</source>
+        <translation>書庫掃描正在進行中。請等它結束後再試。</translation>
+    </message>
+    <message>
+        <location filename="library_management_coordinator.cpp" line="310"/>
+        <source>The library folder is not available: %1. Reconnect it and try again.</source>
+        <translation>書庫資料夾無法使用：%1。請重新連線後再試。</translation>
+    </message>
+    <message>
+        <location filename="library_management_coordinator.cpp" line="315"/>
+        <source>The library folder has content again: %1. Use Update library to scan it.</source>
+        <translation>書庫資料夾又有內容了：%1。請使用「更新庫」掃描它。</translation>
+    </message>
+    <message>
+        <location filename="library_management_coordinator.cpp" line="321"/>
+        <source>Clear the contents of &quot;%1&quot;?</source>
+        <translation>清空「%1」的內容？</translation>
+    </message>
+    <message>
+        <location filename="library_management_coordinator.cpp" line="324"/>
+        <source>Also delete the metadata of the removed comics (rating, reading progress, cut plans and covers)</source>
+        <translation>同時刪除被移除漫畫的中繼資料（評分、閱讀進度、剪輯計畫和封面）</translation>
+    </message>
+    <message>
+        <location filename="library_management_coordinator.cpp" line="326"/>
+        <source>Every comic and folder is removed from the library database, and so are the reading list and label entries that point at them. The comic files are not touched, and the lists and labels themselves stay. The database is backed up first.
+
+Without the metadata, ratings, progress, cut plans and covers stay: the library info still counts them, and the files find them when they come back. With it, the library is left completely empty.</source>
+        <translation>所有漫畫和資料夾都會從書庫資料庫中移除，指向它們的閱讀清單和標籤項目也會一併移除。漫畫檔案本身不會被修改，閱讀清單和標籤本身會保留。開始前會先備份資料庫。
+
+不刪除中繼資料時，評分、進度、剪輯計畫和封面會保留：書庫資訊仍會把它們計入，檔案恢復時也能找回它們。刪除後，書庫會被完全清空。</translation>
+    </message>
+    <message>
+        <location filename="library_management_coordinator.cpp" line="328"/>
+        <source>Clear the Library</source>
+        <translation>清空書庫</translation>
+    </message>
+    <message>
+        <location filename="library_management_coordinator.cpp" line="329"/>
+        <source>Keep It</source>
+        <translation>保留</translation>
+    </message>
+    <message>
+        <location filename="library_management_coordinator.cpp" line="713"/>
         <source>Library upgrade</source>
         <translation>書庫升級</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="572"/>
+        <location filename="library_management_coordinator.cpp" line="754"/>
         <source>Library maintenance</source>
         <translation>書庫維護</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="589"/>
+        <location filename="library_management_coordinator.cpp" line="771"/>
         <source>Recover library access</source>
         <translation>恢復書庫存取</translation>
     </message>
@@ -1770,244 +1936,603 @@
 <context>
     <name>LibraryWindow</name>
     <message>
-        <location filename="library_window.cpp" line="240"/>
+        <location filename="library_window.cpp" line="362"/>
         <source>YACReader Library</source>
-        <translation>YACReader Library</translation>
+        <translation>YACReader 庫</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="206"/>
+        <location filename="library_management_coordinator.cpp" line="208"/>
         <source>Library not available</source>
         <oldsource>Library &apos;</oldsource>
         <translation>庫不可用</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="559"/>
-        <location filename="folder_management_coordinator.cpp" line="216"/>
+        <location filename="library_window.cpp" line="816"/>
+        <location filename="folder_management_coordinator.cpp" line="223"/>
         <source>Delete folder</source>
-        <translation>刪除資料夾</translation>
+        <translation>刪除檔夾</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="54"/>
+        <location filename="library_management_coordinator.cpp" line="57"/>
         <source>Upgrade failed</source>
-        <translation>升級失敗</translation>
+        <translation>更新失敗</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="55"/>
+        <location filename="library_management_coordinator.cpp" line="58"/>
         <source>There were errors during library upgrade in: </source>
-        <translation>漫畫庫升級時出現錯誤： </translation>
+        <translation>漫畫庫更新時出現錯誤: </translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="140"/>
+        <location filename="library_management_coordinator.cpp" line="147"/>
         <source>Restore recovery failed</source>
         <translation>還原復原失敗</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="164"/>
+        <location filename="library_management_coordinator.cpp" line="171"/>
         <source>Update needed</source>
         <translation>需要更新</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="165"/>
+        <location filename="library_management_coordinator.cpp" line="172"/>
         <source>This library was created with a previous version of YACReaderLibrary. It needs to be updated. Update now?</source>
-        <translation>此庫是使用舊版本的YACReaderLibrary建立的。它需要更新。現在更新？</translation>
+        <translation>此庫是使用舊版本的YACReaderLibrary創建的. 它需要更新. 現在更新?</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="191"/>
+        <location filename="library_management_coordinator.cpp" line="193"/>
         <source>Download new version</source>
         <translation>下載新版本</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="192"/>
+        <location filename="library_management_coordinator.cpp" line="194"/>
         <source>This library was created with a newer version of YACReaderLibrary. Download the new version now?</source>
-        <translation>此庫是使用較新版本的YACReaderLibrary建立的。立即下載新版本？</translation>
+        <translation>此庫是使用較新版本的YACReaderLibrary創建的。 立即下載新版本?</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="207"/>
+        <location filename="library_management_coordinator.cpp" line="209"/>
         <source>Library &apos;%1&apos; is no longer available. Do you want to remove it?</source>
-        <translation>庫「%1」不再可用。您想刪除它嗎？</translation>
+        <translation>庫 &apos;%1&apos; 不再可用。 你想刪除它嗎?</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="222"/>
+        <location filename="library_management_coordinator.cpp" line="224"/>
         <source>Old library</source>
         <translation>舊的庫</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="223"/>
+        <location filename="library_management_coordinator.cpp" line="225"/>
         <source>Library &apos;%1&apos; has been created with an older version of YACReaderLibrary. It must be created again. Do you want to create the library now?</source>
-        <translation>庫「%1」是通過舊版本的 YACReaderLibrary 建立的。必須再次建立。您想現在建立嗎？</translation>
+        <translation>庫 &apos;%1&apos; 是通過舊版本的YACReaderLibrary創建的。 必須再次創建。 你想現在創建嗎?</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="235"/>
-        <source>Copying comics...</source>
-        <translation>複製漫畫中...</translation>
+        <location filename="library_management_coordinator.cpp" line="498"/>
+        <source>Library from another version</source>
+        <translation>其他版本的庫</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="251"/>
-        <source>Moving comics...</source>
-        <translation>移動漫畫中...</translation>
+        <location filename="library_management_coordinator.cpp" line="499"/>
+        <source>This folder already contains a library created by another version of YACReaderLibrary. Do you want to copy it into YACReader Uni&apos;s own database?</source>
+        <translation>這個資料夾裡已有一個由其他版本 YACReaderLibrary 建立的庫。要把它複製到 YACReader Uni 自己的資料庫嗎？</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="154"/>
-        <source>Folder name:</source>
-        <translation>資料夾名稱：</translation>
+        <location filename="library_management_coordinator.cpp" line="500"/>
+        <source>The copy is yours and the original is left untouched, so the other version can keep using it.</source>
+        <translation>副本歸 YACReader Uni 使用，原庫保持不變，其他版本仍可繼續使用。</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="133"/>
-        <location filename="folder_management_coordinator.cpp" line="145"/>
-        <location filename="folder_management_coordinator.cpp" line="199"/>
-        <source>No folder selected</source>
-        <translation>沒有選取的資料夾</translation>
+        <location filename="library_management_coordinator.cpp" line="501"/>
+        <source>Copy to YACReader Uni</source>
+        <translation>複製到 YACReader Uni</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="134"/>
-        <location filename="folder_management_coordinator.cpp" line="146"/>
-        <location filename="folder_management_coordinator.cpp" line="200"/>
-        <source>Please select a folder first</source>
-        <translation>請先選擇一個資料夾</translation>
+        <location filename="library_management_coordinator.cpp" line="510"/>
+        <source>Copy failed</source>
+        <translation>複製失敗</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="209"/>
-        <source>Error in path</source>
-        <translation>路徑錯誤</translation>
+        <location filename="library_management_coordinator.cpp" line="605"/>
+        <source>Do you want to remove the library &apos;%1&apos;?</source>
+        <translation>您想要刪除「%1」庫？</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="210"/>
-        <source>There was an error accessing the folder&apos;s path</source>
-        <translation>存取資料夾的路徑時發生錯誤</translation>
+        <location filename="library_management_coordinator.cpp" line="633"/>
+        <source>Empty the trash too?</source>
+        <translation>要同時清空回收站嗎？</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="217"/>
-        <source>The selected folder and all its contents will be deleted from your disk. Are you sure?</source>
-        <translation>所選資料夾及其所有內容將從磁碟中刪除。您確定嗎？</translation>
+        <location filename="library_management_coordinator.cpp" line="634"/>
+        <source>This library still has %1 comic(s) waiting in its trash. Deleting the library metadata erases them permanently. Continue?</source>
+        <translation>這個資料庫還有 %1 本漫畫停在回收站裡。刪除資料庫的中繼資料會把它們永久抹掉。要繼續嗎？</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="251"/>
-        <source>There was an issue trying to delete the selected folders. Please check for write permissions and be sure that no applications are using these folders or any of the contained files.</source>
-        <oldsource>There was an issue trying to delete the selected folders. Please, check for write permissions and be sure that any applications are using these folders or any of the contained files.</oldsource>
-        <translation>嘗試刪除所選資料夾時出現問題。請檢查寫入權限，並確保沒有其他應用程式在使用這些資料夾或檔案。</translation>
-    </message>
-    <message>
-        <location filename="comic_management_coordinator.cpp" line="474"/>
-        <source>Save covers</source>
-        <translation>儲存封面</translation>
-    </message>
-    <message>
-        <location filename="library_management_coordinator.cpp" line="492"/>
-        <source>You are adding too many libraries.</source>
-        <translation>您新增的庫太多了。</translation>
-    </message>
-    <message>
-        <location filename="library_management_coordinator.cpp" line="493"/>
+        <location filename="library_management_coordinator.cpp" line="675"/>
         <source>You are adding too many libraries.
 
 You probably only need one library in your top-level comics folder. You can browse any subfolders using the folders section in the left sidebar.
 
 YACReaderLibrary will not stop you from creating more libraries, but you should keep the number of libraries low.</source>
-        <translation>您新增的庫太多了。
+        <translation>你新增的庫太多了。
 
-一般情況只需要一個頂級的庫，您可以使用左側邊欄中的資料夾功能來進行分類管理。
+通常只需要在漫畫根資料夾中建立一個庫。你可以透過左側邊欄的資料夾區域瀏覽任意子資料夾。
 
-YACReaderLibrary 不會阻止您建立更多的庫，但是您應該保持較少的庫數量。</translation>
+YACReaderLibrary 不會阻止你建立更多庫，但建議盡量控制庫的數量。</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="374"/>
+        <location filename="comic_management_coordinator.cpp" line="474"/>
+        <source>Copying comics...</source>
+        <translation>複製漫畫中...</translation>
+    </message>
+    <message>
+        <location filename="comic_management_coordinator.cpp" line="490"/>
+        <source>Moving comics...</source>
+        <translation>移動漫畫中...</translation>
+    </message>
+    <message>
+        <location filename="folder_management_coordinator.cpp" line="157"/>
+        <source>Folder name:</source>
+        <translation>檔夾名稱:</translation>
+    </message>
+    <message>
+        <location filename="folder_management_coordinator.cpp" line="136"/>
+        <location filename="folder_management_coordinator.cpp" line="148"/>
+        <location filename="folder_management_coordinator.cpp" line="202"/>
+        <source>No folder selected</source>
+        <translation>沒有選中的檔夾</translation>
+    </message>
+    <message>
+        <location filename="folder_management_coordinator.cpp" line="137"/>
+        <location filename="folder_management_coordinator.cpp" line="149"/>
+        <location filename="folder_management_coordinator.cpp" line="203"/>
+        <source>Please select a folder first</source>
+        <oldsource>Please, select a folder first</oldsource>
+        <translation>請先選擇一個資料夾</translation>
+    </message>
+    <message>
+        <location filename="folder_management_coordinator.cpp" line="212"/>
+        <source>Error in path</source>
+        <translation>路徑錯誤</translation>
+    </message>
+    <message>
+        <location filename="folder_management_coordinator.cpp" line="213"/>
+        <source>There was an error accessing the folder&apos;s path</source>
+        <translation>訪問檔夾的路徑時出錯</translation>
+    </message>
+    <message>
+        <location filename="folder_management_coordinator.cpp" line="219"/>
+        <source>The comics in the selected folder and its subfolders will be moved to the library&apos;s trash. The folders are removed from the library, and from the disk when nothing else is left in them. Are you sure?</source>
+        <translation>選取的資料夾及其子資料夾中的漫畫將被移到資料庫的回收站。資料夾會從資料庫中移除，當其中不再有其他內容時也會從磁碟上移除。確定嗎？</translation>
+    </message>
+    <message>
+        <location filename="folder_management_coordinator.cpp" line="220"/>
+        <source>The selected folder and all its contents will be moved to the recycle bin. Are you sure?</source>
+        <translation>選取的資料夾及其所有內容將被移到系統回收站。確定嗎？</translation>
+    </message>
+    <message>
+        <location filename="folder_management_coordinator.cpp" line="259"/>
+        <source>There was an issue trying to delete the selected folders. Please check for write permissions and be sure that no applications are using these folders or any of the contained files.</source>
+        <oldsource>There was an issue trying to delete the selected folders. Please, check for write permissions and be sure that no applications are using these folders or any of the contained files.</oldsource>
+        <translation>嘗試刪除所選資料夾時出現問題。請檢查寫入權限，並確保沒有其他應用程式在使用這些資料夾或檔案。</translation>
+    </message>
+    <message>
+        <location filename="comic_management_coordinator.cpp" line="892"/>
+        <source>Save covers</source>
+        <translation>保存封面</translation>
+    </message>
+    <message>
+        <location filename="library_management_coordinator.cpp" line="674"/>
+        <source>You are adding too many libraries.</source>
+        <translation>您添加的庫太多了。</translation>
+    </message>
+    <message>
+        <location filename="library_management_coordinator.cpp" line="520"/>
         <source>Library not found</source>
         <translation>未找到庫</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="375"/>
+        <location filename="library_management_coordinator.cpp" line="521"/>
         <source>The selected folder doesn&apos;t contain any library.</source>
-        <translation>所選資料夾不包含任何庫。</translation>
+        <translation>所選檔夾不包含任何庫。</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="446"/>
+        <location filename="library_management_coordinator.cpp" line="604"/>
         <source>Are you sure?</source>
-        <translation>您確定嗎？</translation>
+        <translation>你確定嗎?</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="447"/>
-        <source>Do you want to remove the library &apos;%1&apos;?</source>
-        <translation>您想要刪除「%1」庫？</translation>
-    </message>
-    <message>
-        <location filename="library_window.cpp" line="650"/>
+        <location filename="library_window.cpp" line="916"/>
         <source>Library info</source>
-        <translation>庫資訊</translation>
+        <translation>圖書館資訊</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="413"/>
+        <location filename="comic_management_coordinator.cpp" line="652"/>
         <source>Assign comics numbers</source>
         <translation>分配漫畫編號</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="414"/>
-        <source>Assign numbers starting at:</source>
-        <translation>起始編號：</translation>
-    </message>
-    <message>
-        <location filename="comic_management_coordinator.cpp" line="956"/>
-        <location filename="folder_management_coordinator.cpp" line="250"/>
+        <location filename="comic_management_coordinator.cpp" line="880"/>
+        <location filename="comic_management_coordinator.cpp" line="1365"/>
+        <location filename="folder_management_coordinator.cpp" line="258"/>
         <source>Unable to delete</source>
         <translation>無法刪除</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="548"/>
+        <location filename="library_window.cpp" line="805"/>
         <source>Edit smart list...</source>
         <translation>編輯智慧清單...</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="549"/>
+        <location filename="library_window.cpp" line="806"/>
         <source>Delete smart list</source>
         <translation>刪除智慧清單</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="551"/>
-        <location filename="library_window.cpp" line="556"/>
-        <location filename="library_window.cpp" line="571"/>
+        <location filename="library_window.cpp" line="808"/>
+        <location filename="library_window.cpp" line="813"/>
+        <location filename="library_window.cpp" line="828"/>
         <source>New folder...</source>
         <translation>新增資料夾...</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="552"/>
-        <location filename="library_window.cpp" line="558"/>
-        <location filename="library_window.cpp" line="573"/>
+        <location filename="library_window.cpp" line="809"/>
+        <location filename="library_window.cpp" line="815"/>
+        <location filename="library_window.cpp" line="830"/>
         <source>Move to folder...</source>
         <translation>移至資料夾...</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="557"/>
+        <location filename="library_window.cpp" line="814"/>
         <source>Rename folder...</source>
         <translation>重新命名資料夾...</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="566"/>
+        <location filename="library_window.cpp" line="823"/>
         <source>Match to library comics...</source>
         <translation>配對書庫中的漫畫...</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="568"/>
-        <source>Track missing issues...</source>
-        <translation>追蹤缺少期數...</translation>
-    </message>
-    <message>
-        <location filename="library_window.cpp" line="569"/>
+        <location filename="library_window.cpp" line="826"/>
         <source>Export reading list...</source>
         <translation>匯出閱讀清單...</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="794"/>
+        <location filename="library_window.cpp" line="1055"/>
+        <source>Libraries could not be updated</source>
+        <translation>資料庫無法更新</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1056"/>
+        <source>These libraries could not be updated:
+
+%1</source>
+        <translation>以下資料庫無法更新：
+
+%1</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="454"/>
+        <source>Open log file</source>
+        <translation>開啟日誌檔案</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="460"/>
+        <source>Copy log path</source>
+        <translation>複製日誌路徑</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="825"/>
+        <source>Track missing issues...</source>
+        <translation>追蹤缺少期數...</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1122"/>
         <source>Rename or organize files</source>
         <translation>重新命名或整理檔案</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="816"/>
+        <location filename="library_window.cpp" line="1144"/>
         <source>Set the type of the selected comics</source>
         <translation>設定所選漫畫的類型</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="838"/>
+        <location filename="library_window.cpp" line="1170"/>
+        <source>Go to page</source>
+        <translation>跳至頁碼</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1200"/>
         <source>Save as smart list…</source>
         <translation>儲存為智慧清單…</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1319"/>
+        <source>&lt;p&gt;The folder panel answers where the comics are; the content area answers which comics they are. The three views are three ways to answer the first question, from the folder on disk to the comic itself. The library panel chooses the scope, and the three views follow it.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Path tree&lt;/b&gt; lists the folders exactly as they are on disk. With &lt;b&gt;All libraries&lt;/b&gt;, each library is the root of its own tree; with one library, it is that library&apos;s tree. Folders that only lead to other folders are kept, because this is the browsing that matches the file manager.&lt;/p&gt;&lt;p&gt;&lt;b&gt;All directories&lt;/b&gt; lists only the folders that hold comics themselves. A folder that only leads to another folder is a step of the path, not a place to browse, so it is left out. The folders are listed flat under their library. The library keeps its own row as the group header on purpose: the same folder name can exist in two libraries, and that row is what tells them apart; it also keeps the root of a library whose comics sit directly in it reachable. This is why it is not one single list over every library.&lt;/p&gt;&lt;p&gt;&lt;b&gt;All items&lt;/b&gt; lists the comics themselves, page by page, in the content area. The panel only names the page; there are no folder rows, because the comics are the destination.&lt;/p&gt;&lt;p&gt;At the root of the view, Path tree shows the libraries as cards, All directories shows the folders as cards, and All items shows the comics. Opening a row or a card puts the panel and the content on the same place. The chosen view is remembered across restarts.&lt;/p&gt;&lt;p&gt;&lt;b&gt;These three modes are not the comics views.&lt;/b&gt; This button only chooses what the folder panel lists. How the content area draws the comics is a separate control, the button at the top right of the window, and it is YACReader&apos;s own: it cycles the grid of covers, the 3D cover flow and the cover flow with the details of the selected comic. As in YACReader, its icon shows the view it will switch to, not the one on screen. This fork keeps that behavior unchanged, so the two stay compatible.&lt;/p&gt;&lt;p&gt;The two controls are independent: each of the three panel modes can be shown in each of the three comics views. Only the grid of covers, and the table under the 3D cover flow, select several comics with Ctrl and Shift; the 3D flow itself and the cover flow with details show one comic at a time.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;資料夾面板回答「漫畫在哪裡」，右側內容區回答「有哪些漫畫」。三種檢視是從磁碟上的資料夾到漫畫本身的三種答法；資料庫面板決定作用範圍，三種檢視都跟著它走。&lt;/p&gt;&lt;p&gt;&lt;b&gt;路徑樹&lt;/b&gt;按磁碟上的樣子列出資料夾。選擇&lt;b&gt;全部資料庫&lt;/b&gt;時，每個資料庫是各自樹狀結構的根；只選一個資料庫時，就是該資料庫的目錄樹。只作為路徑經過的資料夾也保留，因為這是最接近檔案管理員的瀏覽方式。&lt;/p&gt;&lt;p&gt;&lt;b&gt;全部目錄&lt;/b&gt;只列出自己直接含漫畫的資料夾。只通向別的資料夾的目錄只是路徑的一步，不是可瀏覽的位置，因此被省略。資料夾在同一資料庫下平鋪；資料庫仍然保留一行作為分組標題，這是刻意的：兩個資料庫可能有同名的資料夾，這一行用來區分它們；它也讓漫畫直接放在資料庫根目錄時仍能進入根目錄。所以它不是把所有資料庫的資料夾打散成一條清單。&lt;/p&gt;&lt;p&gt;&lt;b&gt;全部項目&lt;/b&gt;在右側內容區逐頁列出漫畫本身。面板只負責為這一頁命名，沒有資料夾行，因為終點就是漫畫。&lt;/p&gt;&lt;p&gt;在檢視的根上，路徑樹把資料庫顯示成卡片，全部目錄把資料夾顯示成卡片，全部項目顯示漫畫。開啟一行或一張卡片後，面板和內容區總是指向同一個位置。所選檢視會在下次啟動時恢復。&lt;/p&gt;&lt;p&gt;&lt;b&gt;這三個模式不是漫畫檢視。&lt;/b&gt;這個按鈕只決定左欄列出什麼；內容區怎麼畫漫畫是另一個控制項——視窗右上角那個按鈕，它屬於 YACReader 本身，在封面網格、3D 封面流和帶所選漫畫詳情的封面流之間循環。和 YACReader 一樣，它的圖示顯示的是「按一下會切到的檢視」，不是螢幕上目前的檢視。本分支保留這一行為不改，以便與上游保持一致。&lt;/p&gt;&lt;p&gt;兩個控制項互相獨立：三種左欄模式和三種漫畫檢視可以任意組合。只有封面網格，以及 3D 封面流下方的表格，能用 Ctrl 和 Shift 多選；3D 封面流本身和帶詳情的封面流一次只顯示一本。&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1502"/>
+        <source>Libraries</source>
+        <translation>庫</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1514"/>
+        <source>&lt;p&gt;The folder panel is where the comics are. The button at the left of the title bar chooses what it lists:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;b&gt;Path tree&lt;/b&gt;: the folders as they are on disk. With &lt;b&gt;All libraries&lt;/b&gt; chosen in the library panel, every library is a folder of its own here.&lt;/li&gt;&lt;li&gt;&lt;b&gt;All directories&lt;/b&gt;: only the folders that hold comics, in the same libraries. With one library chosen, its own row is only listed when the comic files of the root folder are comics too.&lt;/li&gt;&lt;li&gt;&lt;b&gt;All items&lt;/b&gt;: the comics themselves, page by page. The panel only names the page; the list is the grid.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The choice is remembered. Choosing a library in the library panel limits all three to that library.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;資料夾面板是漫畫所在的地方。標題列左側的按鈕決定它列出什麼：&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;b&gt;路徑樹&lt;/b&gt;：磁碟上的資料夾結構。在資料庫面板選擇&lt;b&gt;全部資料庫&lt;/b&gt;時，每個資料庫在這裡各自是一個資料夾。&lt;/li&gt;&lt;li&gt;&lt;b&gt;全部目錄&lt;/b&gt;：只列出直接包含漫畫的資料夾，按資料庫分組。只選一個資料庫時，只有當它的根資料夾本身也直接包含漫畫時，才會列出該資料庫這一列。&lt;/li&gt;&lt;li&gt;&lt;b&gt;全部條目&lt;/b&gt;：直接列出漫畫本身，逐頁顯示。面板只標出目前頁面；列表就是右側的網格。&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;這個選擇會被記住。在資料庫面板選擇某個資料庫，會把上面三種檢視都限制在該資料庫內。&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1529"/>
+        <source>Folder panel modes</source>
+        <translation>資料夾面板的三種檢視</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="3446"/>
+        <source>Trash - indexing %1/%2</source>
+        <translation>回收站 - 正在索引 %1/%2</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="3507"/>
+        <source> - %1 results</source>
+        <translation> - %1 個結果</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="3507"/>
+        <location filename="library_window.cpp" line="3694"/>
+        <location filename="library_window.cpp" line="3699"/>
+        <location filename="library_window.cpp" line="4473"/>
+        <source>Trash</source>
+        <translation>回收站</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1513"/>
+        <source>Folders</source>
+        <translation>檔夾</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1534"/>
+        <source>Reading lists</source>
+        <translation>閱讀列表</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1535"/>
+        <source>&lt;p&gt;The reading lists of the library on screen:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;b&gt;Favorites&lt;/b&gt;, &lt;b&gt;Reading&lt;/b&gt;, &lt;b&gt;Recent&lt;/b&gt; and the &lt;b&gt;history&lt;/b&gt; of what you opened.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Labels&lt;/b&gt;, which you can put on comics and browse here.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Smart lists&lt;/b&gt;, which pick their comics with a query.&lt;/li&gt;&lt;li&gt;The lists you make yourself, which can be nested in folders.&lt;/li&gt;&lt;/ul&gt;</source>
+        <translation>&lt;p&gt;目前顯示的資料庫的閱讀列表：&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;b&gt;收藏&lt;/b&gt;、&lt;b&gt;閱讀中&lt;/b&gt;、&lt;b&gt;最近&lt;/b&gt;，以及開啟過的漫畫的&lt;b&gt;歷史&lt;/b&gt;。&lt;/li&gt;&lt;li&gt;&lt;b&gt;標籤&lt;/b&gt;，可以標在漫畫上並在這裡瀏覽。&lt;/li&gt;&lt;li&gt;&lt;b&gt;智能列表&lt;/b&gt;，用查詢自動挑選漫畫。&lt;/li&gt;&lt;li&gt;自己建立的列表，可以巢狀在檔夾裡。&lt;/li&gt;&lt;/ul&gt;</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1544"/>
+        <location filename="library_window.cpp" line="2644"/>
+        <source>Reading history</source>
+        <translation>閱讀歷史</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1545"/>
+        <source>&lt;p&gt;The comics you opened, the most recent first. Opening a comic again moves it back to the top.&lt;/p&gt;&lt;p&gt;A page holds up to a thousand rows and the list stops at ten pages; a comic past that is still in the database and comes back when it is read again.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;開啟過的漫畫，最近的排在最前。再次開啟一本漫畫會把它移回頂端。&lt;/p&gt;&lt;p&gt;每頁最多一千列，列表最多十頁；超出的漫畫仍保留在資料庫中，再次閱讀時會回到列表裡。&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1679"/>
+        <source>Library type</source>
+        <translation>資料庫類型</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1718"/>
+        <source>The type &quot;%1&quot; will be written to every comic and folder of all %2 libraries.
+
+This changes the libraries permanently. Continue?</source>
+        <translation>類型「%1」將寫入全部 %2 個資料庫中的每一本漫畫和每一個資料夾。
+
+這會永久修改資料庫。是否繼續？</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1722"/>
+        <location filename="library_window.cpp" line="1734"/>
+        <source>Apply type to all libraries</source>
+        <translation>將類型套用到所有資料庫</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1680"/>
+        <location filename="library_window.cpp" line="1736"/>
+        <location filename="folder_management_coordinator.cpp" line="314"/>
+        <source>The type could not be written to %1.</source>
+        <translation>無法將類型寫入 %1。</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1737"/>
+        <source>The type could not be written to:
+%1</source>
+        <translation>無法將類型寫入以下資料庫：
+%1</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="3447"/>
+        <source>All libraries - indexing %1/%2</source>
+        <translation>全部資料庫 - 正在建立索引 %1/%2</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="3476"/>
+        <source>All libraries - search expression is not complete</source>
+        <translation>全部資料庫 - 搜尋運算式不完整</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="3509"/>
+        <source> (first %1 per library)</source>
+        <translation>（每個資料庫前 %1 個）</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="3548"/>
+        <location filename="library_window.cpp" line="3648"/>
+        <source>All libraries - indexing...</source>
+        <translation>全部資料庫 - 正在建立索引...</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="3712"/>
+        <source> - one library could not be read</source>
+        <translation> - 有 1 個資料庫無法讀取</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="3713"/>
+        <source> - %1 libraries could not be read</source>
+        <translation> - 有 %1 個資料庫無法讀取</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="3777"/>
+        <source>Page %1 of %2</source>
+        <translation>第 %1 頁，共 %2 頁</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="4040"/>
+        <source>All libraries - history - page %1 of %2</source>
+        <translation>全部資料庫 - 歷史 - 第 %1 頁，共 %2 頁</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="4047"/>
+        <source>%1 - history - page %2 of %3</source>
+        <translation>%1 - 歷史 - 第 %2 頁，共 %3 頁</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="4049"/>
+        <source>History - page %1 of %2</source>
+        <translation>歷史 - 第 %1 頁，共 %2 頁</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="4131"/>
+        <source>All libraries - searching...</source>
+        <translation>全部資料庫 - 正在搜尋...</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="2818"/>
+        <location filename="library_window.cpp" line="2916"/>
+        <location filename="library_window.cpp" line="3507"/>
+        <location filename="library_window.cpp" line="3694"/>
+        <location filename="library_window.cpp" line="4462"/>
+        <source>All libraries</source>
+        <translation>全部資料庫</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="622"/>
+        <source>LIBRARY STORAGE</source>
+        <translation>資料庫佔用</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="634"/>
+        <source>%1 (%2): database not available</source>
+        <translation>%1（%2）：資料庫檔無法使用</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="647"/>
+        <source>%1 (%2): %3 comics, database %4, covers about %5</source>
+        <translation>%1（%2）：%3 本漫畫，資料庫檔 %4，封面約 %5</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="658"/>
+        <source>Total: %1 libraries, %2 comics, database %3, covers about %4</source>
+        <translation>合計：%1 個資料庫，%2 本漫畫，資料庫檔 %3，封面約 %4</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="664"/>
+        <source>Reference, at 50 MB per comic (a comic_info row is about 0.5 KB and a cover about 65 KB):</source>
+        <translation>參考值（以每本 50 MB 估算；每本資料庫檔約 0.5 KB，封面約 65 KB）：</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="670"/>
+        <source>%1: about %2 comics, database about %3, covers about %4</source>
+        <translation>%1：約 %2 本漫畫，資料庫檔約 %3，封面約 %4</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="678"/>
+        <source>Comics that average 100 MB instead of 50 MB halve these figures; comics of 20 MB double them.</source>
+        <translation>若平均每本為 100 MB（而非 50 MB），以上數字減半；若為 20 MB，則加倍。</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="679"/>
+        <source>Covers are 480px-wide JPEGs by default; webtoon covers are taller and can take two to three times more.</source>
+        <translation>封面預設以寬 480 像素的 JPEG 儲存；條漫封面更高，佔用可能為 2 到 3 倍。</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="933"/>
+        <location filename="library_window.cpp" line="938"/>
+        <location filename="library_window.cpp" line="946"/>
+        <source>Library update</source>
+        <translation>更新庫</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="933"/>
+        <location filename="library_window.cpp" line="938"/>
+        <location filename="library_window.cpp" line="946"/>
+        <source>Another library update is already running. Try again when it finishes.</source>
+        <translation>另一個庫更新正在進行，請等它完成後再試。</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1503"/>
+        <source>&lt;p&gt;A library is a folder of comics with its own database, covers and reading lists. Adding one here indexes its comics, and every library keeps its own data.&lt;/p&gt;&lt;p&gt;&lt;b&gt;All libraries&lt;/b&gt; puts every library in the folder panel, each one a folder of its own, and lists the comics of all of them in one list. Choosing one library limits the panel to it. Everything that belongs to one library (reading lists, editing the database, backing it up) works on the library that is open.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;資料庫是一個存放漫畫的資料夾，有自己的資料庫、封面和閱讀列表。在這裡加入一個資料庫會為其中的漫畫建立索引，每個資料庫都各自保存自己的資料。&lt;/p&gt;&lt;p&gt;&lt;b&gt;全部資料庫&lt;/b&gt;會把每個資料庫都放進資料夾面板（各自作為一個資料夾），並把它們的所有漫畫合成一個列表。選擇某一個資料庫則把面板限制在它上面。屬於單個資料庫的操作（閱讀列表、編輯資料庫、備份）都作用於目前開啟的資料庫。&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="2344"/>
+        <source>The library does not know this comic.</source>
+        <translation>資料庫中找不到這本漫畫。</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="2348"/>
+        <source>The comic does not belong to a library of this window.</source>
+        <translation>這本漫畫不屬於本視窗中的任何資料庫。</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="2353"/>
+        <source>The comic is no longer in this library.</source>
+        <translation>這本漫畫已不在該資料庫中。</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="2443"/>
+        <source>Locate in library</source>
+        <translation>在資料庫中定位顯示</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="2444"/>
+        <source>The comic is not in this folder any more.</source>
+        <translation>這本漫畫已不在該資料夾中。</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="3547"/>
+        <location filename="library_window.cpp" line="3647"/>
+        <source>Trash - indexing...</source>
+        <translation>回收站 - 正在索引...</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="3705"/>
+        <source>%1 - page %2 of %3 (%4 comics)</source>
+        <translation>%1 - 第 %2 頁，共 %3 頁（%4 本漫畫）</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="4477"/>
+        <source>Manage trash…</source>
+        <translation>管理回收站…</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="4691"/>
+        <source>Update all libraries</source>
+        <translation>更新全部資料庫</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="4691"/>
+        <source>Update library</source>
+        <translation>更新庫</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="4692"/>
+        <source>Update every library, one after another</source>
+        <translation>依次更新每個資料庫</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="4693"/>
+        <source>Update current library</source>
+        <translation>更新當前庫</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="4807"/>
+        <source>Restart</source>
+        <translation>重新啟動</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="4807"/>
+        <source>YACReader Library could not be started again.</source>
+        <translation>無法重新啟動 YACReader Library。</translation>
     </message>
     <message>
         <location filename="search_filters_menu.cpp" line="12"/>
@@ -2015,91 +2540,76 @@ YACReaderLibrary 不會阻止您建立更多的庫，但是您應該保持較少
         <translation>搜尋篩選器</translation>
     </message>
     <message>
-        <location filename="search_filters_menu.cpp" line="20"/>
-        <source>Unread</source>
-        <translation>未讀</translation>
-    </message>
-    <message>
-        <location filename="search_filters_menu.cpp" line="21"/>
-        <source>In progress</source>
-        <translation>閱讀中</translation>
-    </message>
-    <message>
-        <location filename="search_filters_menu.cpp" line="22"/>
-        <source>Highly rated</source>
-        <translation>高評分</translation>
-    </message>
-    <message>
-        <location filename="search_filters_menu.cpp" line="24"/>
-        <source>Recently added</source>
-        <translation>最近新增</translation>
-    </message>
-    <message>
-        <location filename="search_filters_menu.cpp" line="31"/>
+        <location filename="search_filters_menu.cpp" line="23"/>
         <source>Search syntax…</source>
         <translation>搜尋語法…</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="721"/>
+        <location filename="library_window.cpp" line="1031"/>
         <source>Package operation failed</source>
         <translation>封裝作業失敗</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="721"/>
+        <location filename="library_window.cpp" line="1031"/>
         <source>The covers package operation could not be completed.</source>
         <translation>無法完成封面套件作業。</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="153"/>
+        <location filename="folder_management_coordinator.cpp" line="156"/>
         <source>Rename folder</source>
-        <translation>重新命名資料夾</translation>
+        <translation>重新命名檔夾</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="168"/>
+        <location filename="folder_management_coordinator.cpp" line="171"/>
         <source>Invalid folder name</source>
-        <translation>資料夾名稱無效</translation>
+        <translation>檔夾名稱無效</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="169"/>
+        <location filename="folder_management_coordinator.cpp" line="172"/>
         <source>The folder name is empty or contains characters that are not supported.</source>
-        <translation>資料夾名稱為空或包含不支援的字元。</translation>
+        <translation>檔夾名稱為空或包含不支援的字元。</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="173"/>
-        <location filename="folder_management_coordinator.cpp" line="178"/>
-        <location filename="folder_management_coordinator.cpp" line="188"/>
+        <location filename="folder_management_coordinator.cpp" line="176"/>
+        <location filename="folder_management_coordinator.cpp" line="181"/>
+        <location filename="folder_management_coordinator.cpp" line="191"/>
         <source>Unable to rename folder</source>
-        <translation>無法重新命名資料夾</translation>
+        <translation>無法重新命名檔夾</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="174"/>
+        <location filename="folder_management_coordinator.cpp" line="177"/>
         <source>A file or folder named &apos;%1&apos; already exists.</source>
-        <translation>名為「%1」的檔案或資料夾已存在。</translation>
+        <translation>名為「%1」的檔案或檔夾已存在。</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="179"/>
+        <location filename="folder_management_coordinator.cpp" line="182"/>
         <source>The folder could not be renamed on disk. Please check the folder name and write permissions.
 
 Folder: %1</source>
-        <translation>無法在磁碟上重新命名該資料夾。請檢查資料夾名稱與寫入權限。
+        <translation>無法在磁碟上重新命名該檔夾。請檢查檔夾名稱與寫入權限。
 
-資料夾：%1</translation>
+檔夾：%1</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="184"/>
+        <location filename="folder_management_coordinator.cpp" line="187"/>
         <source>The library database could not be updated. The folder rename on disk was reverted.</source>
-        <translation>無法更新庫資料庫。磁碟上的資料夾重新命名已復原。</translation>
+        <translation>無法更新庫資料庫。磁碟上的檔夾重新命名已復原。</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="185"/>
+        <location filename="folder_management_coordinator.cpp" line="188"/>
         <source>The library database could not be updated, and the folder rename on disk could not be reverted. The library now needs to be updated manually.</source>
-        <translation>無法更新庫資料庫，磁碟上的資料夾重新命名也無法復原。現在需要手動更新該庫。</translation>
+        <translation>無法更新庫資料庫，磁碟上的檔夾重新命名也無法復原。現在需要手動更新該庫。</translation>
+    </message>
+    <message>
+        <location filename="folder_management_coordinator.cpp" line="313"/>
+        <source>Folder type</source>
+        <translation>文件夾類型</translation>
     </message>
     <message>
         <location filename="library_database_maintenance_coordinator.cpp" line="71"/>
         <location filename="library_database_maintenance_coordinator.cpp" line="110"/>
         <source>YACReader library database (*.ydb)</source>
-        <translation>YACReader 庫資料庫 (*.ydb)</translation>
+        <translation>YACReader 漫畫庫資料庫 (*.ydb)</translation>
     </message>
     <message>
         <location filename="library_database_maintenance_coordinator.cpp" line="91"/>
@@ -2248,108 +2758,108 @@ You can restore a backup from the Library menu or recreate the library.</source>
 您可以從「漫畫庫」選單還原備份，或重新建立漫畫庫。</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="450"/>
+        <location filename="library_management_coordinator.cpp" line="608"/>
         <source>Remove and delete metadata and backups</source>
-        <translation>移除並刪除元資料及備份</translation>
+        <translation>移除並刪除中繼資料及備份</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="957"/>
-        <source>There was an issue trying to delete the selected comics. Please check for write permissions in the selected files or containing folder.</source>
-        <translation>嘗試刪除所選漫畫時出現問題。請檢查所選檔案或所在資料夾中的寫入權限。</translation>
-    </message>
-    <message>
-        <location filename="comic_management_coordinator.cpp" line="508"/>
-        <location filename="folder_management_coordinator.cpp" line="339"/>
+        <location filename="comic_management_coordinator.cpp" line="926"/>
+        <location filename="folder_management_coordinator.cpp" line="395"/>
         <source>Invalid image</source>
         <translation>圖片無效</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="509"/>
-        <location filename="folder_management_coordinator.cpp" line="340"/>
+        <location filename="comic_management_coordinator.cpp" line="836"/>
+        <source>Unable to restore</source>
+        <translation>無法還原</translation>
+    </message>
+    <message>
+        <location filename="comic_management_coordinator.cpp" line="653"/>
+        <source>Assign numbers starting at:</source>
+        <translation>起始編號：</translation>
+    </message>
+    <message>
+        <location filename="comic_management_coordinator.cpp" line="927"/>
+        <location filename="folder_management_coordinator.cpp" line="396"/>
         <source>The selected file is not a valid image.</source>
         <translation>所選檔案不是有效影像。</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="521"/>
-        <location filename="comic_management_coordinator.cpp" line="554"/>
-        <location filename="folder_management_coordinator.cpp" line="347"/>
+        <location filename="comic_management_coordinator.cpp" line="939"/>
+        <location filename="comic_management_coordinator.cpp" line="972"/>
+        <location filename="folder_management_coordinator.cpp" line="403"/>
         <source>Error saving cover</source>
         <translation>儲存封面時發生錯誤</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="522"/>
-        <location filename="comic_management_coordinator.cpp" line="555"/>
-        <location filename="folder_management_coordinator.cpp" line="348"/>
+        <location filename="comic_management_coordinator.cpp" line="940"/>
+        <location filename="comic_management_coordinator.cpp" line="973"/>
+        <location filename="folder_management_coordinator.cpp" line="404"/>
         <source>There was an error saving the cover image.</source>
         <translation>儲存封面圖片時發生錯誤。</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="636"/>
-        <location filename="comic_management_coordinator.cpp" line="669"/>
+        <location filename="comic_management_coordinator.cpp" line="1054"/>
+        <location filename="comic_management_coordinator.cpp" line="1087"/>
         <source>Match to library comic</source>
         <translation>配對書庫中的漫畫</translation>
     </message>
     <message numerus="yes">
-        <location filename="comic_management_coordinator.cpp" line="637"/>
+        <location filename="comic_management_coordinator.cpp" line="1055"/>
         <source>This also gives the comic to entries in %n other list(s): %1</source>
         <translation>
             <numerusform>這也會將此漫畫關聯到其他 %n 個清單中的項目：%1</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="670"/>
+        <location filename="comic_management_coordinator.cpp" line="1088"/>
         <source>The comic could not be matched. Nothing was changed.</source>
         <translation>無法配對漫畫。未作任何變更。</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="855"/>
+        <location filename="comic_management_coordinator.cpp" line="1366"/>
+        <source>There was an issue trying to delete the selected comics. Please check for write permissions in the selected files or containing folder.</source>
+        <translation>嘗試刪除所選漫畫時出現問題。請檢查所選檔案或所在資料夾中的寫入權限。</translation>
+    </message>
+    <message>
+        <location filename="comic_management_coordinator.cpp" line="799"/>
         <source>The selected missing comics will be removed from this folder. Are you sure?</source>
         <translation>選取的缺少漫畫將從此資料夾中移除。確定嗎？</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="857"/>
-        <source>The selected comics will be deleted from your disk, and the selected missing comics will be removed from this folder. Are you sure?</source>
-        <translation>選取的漫畫將從磁碟中刪除，選取的缺少漫畫將從此資料夾中移除。確定嗎？</translation>
-    </message>
-    <message>
-        <location filename="comic_management_coordinator.cpp" line="859"/>
+        <location filename="comic_management_coordinator.cpp" line="801"/>
         <source>Delete comics</source>
         <translation>刪除漫畫</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="853"/>
-        <source>All the selected comics will be deleted from your disk. Are you sure?</source>
-        <translation>所有選定的漫畫都將從您的磁碟中刪除。您確定嗎？</translation>
-    </message>
-    <message>
-        <location filename="comic_management_coordinator.cpp" line="910"/>
+        <location filename="comic_management_coordinator.cpp" line="1319"/>
         <source>Remove the comics from Reading? Their reading progress will be reset.</source>
         <translation>是否從「正在閱讀」中移除漫畫？閱讀進度將重設。</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="913"/>
+        <location filename="comic_management_coordinator.cpp" line="1322"/>
         <source>The comics will be removed from Favorites. Are you sure?</source>
         <translation>漫畫將從「收藏」中移除。確定嗎？</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="920"/>
+        <location filename="comic_management_coordinator.cpp" line="1329"/>
         <source>Remove comics</source>
         <translation>移除漫畫</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="906"/>
+        <location filename="comic_management_coordinator.cpp" line="1315"/>
         <source>Comics will only be deleted from the current label/list. Are you sure?</source>
-        <translation>漫畫只會從目前標籤/列表中刪除。您確定嗎？</translation>
+        <translation>漫畫只會從當前標籤/列表中刪除。 你確定嗎?</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="499"/>
+        <location filename="library_management_coordinator.cpp" line="681"/>
         <source>Library name already exists</source>
         <translation>庫名已存在</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="500"/>
+        <location filename="library_management_coordinator.cpp" line="682"/>
         <source>There is another library with the name &apos;%1&apos;.</source>
-        <translation>已存在另一個名為「%1」的庫。</translation>
+        <translation>已存在另一個名為&apos;%1&apos;的庫。</translation>
     </message>
     <message>
         <location filename="library_repair_coordinator.cpp" line="75"/>
@@ -2364,577 +2874,777 @@ Missing files: %3</source>
 <context>
     <name>LibraryWindowActions</name>
     <message>
-        <location filename="library_window_actions.cpp" line="46"/>
+        <location filename="library_window_actions.cpp" line="47"/>
         <source>Create a new library</source>
-        <translation>建立一個新的庫</translation>
+        <translation>創建一個新的庫</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="51"/>
+        <location filename="library_window_actions.cpp" line="52"/>
         <source>Open an existing library</source>
-        <translation>開啟現有的庫</translation>
+        <translation>打開現有的庫</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="55"/>
         <location filename="library_window_actions.cpp" line="56"/>
+        <location filename="library_window_actions.cpp" line="57"/>
         <source>Export comics info</source>
-        <translation>匯出漫畫資訊</translation>
+        <translation>導出漫畫資訊</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="60"/>
         <location filename="library_window_actions.cpp" line="61"/>
+        <location filename="library_window_actions.cpp" line="62"/>
         <source>Import comics info</source>
-        <translation>匯入漫畫資訊</translation>
+        <translation>導入漫畫資訊</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="65"/>
+        <location filename="library_window_actions.cpp" line="66"/>
         <source>Pack covers</source>
         <translation>打包封面</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="66"/>
+        <location filename="library_window_actions.cpp" line="67"/>
         <source>Pack the covers of the selected library</source>
         <translation>打包所選庫的封面</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="70"/>
+        <location filename="library_window_actions.cpp" line="71"/>
         <source>Unpack covers</source>
         <translation>解壓封面</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="71"/>
+        <location filename="library_window_actions.cpp" line="72"/>
         <source>Unpack a catalog</source>
         <translation>解壓目錄</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="75"/>
+        <location filename="library_window_actions.cpp" line="76"/>
         <source>Update library</source>
         <translation>更新庫</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="76"/>
+        <location filename="library_window_actions.cpp" line="77"/>
         <source>Update current library</source>
-        <translation>更新目前庫</translation>
+        <translation>更新當前庫</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="80"/>
+        <location filename="library_window_actions.cpp" line="87"/>
         <source>Back up library database</source>
         <translation>備份漫畫庫資料庫</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="81"/>
+        <location filename="library_window_actions.cpp" line="88"/>
         <source>Create a backup of the current library database</source>
         <translation>建立目前漫畫庫資料庫的備份</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="85"/>
+        <location filename="library_window_actions.cpp" line="92"/>
         <source>Restore library database backup</source>
         <translation>還原漫畫庫資料庫備份</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="86"/>
+        <location filename="library_window_actions.cpp" line="93"/>
         <source>Restore the current library database from a backup</source>
         <translation>從備份還原目前的漫畫庫資料庫</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="90"/>
+        <location filename="library_window_actions.cpp" line="97"/>
         <source>Repair library database...</source>
         <translation>修復書庫資料庫...</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="91"/>
+        <location filename="library_window_actions.cpp" line="98"/>
         <source>Check the current library database and attempt to repair any damage</source>
         <translation>檢查目前書庫資料庫並嘗試修復損壞</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="95"/>
+        <location filename="library_window_actions.cpp" line="102"/>
         <source>Recover library access...</source>
         <translation>恢復書庫存取...</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="96"/>
+        <location filename="library_window_actions.cpp" line="103"/>
         <source>Recover access after an interrupted library maintenance operation</source>
         <translation>在書庫維護作業中斷後恢復存取</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="100"/>
+        <location filename="library_window_actions.cpp" line="107"/>
         <location filename="import_widget.cpp" line="366"/>
         <source>Repair covers and comic info</source>
         <translation>修復封面及漫畫資訊</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="101"/>
+        <location filename="library_window_actions.cpp" line="108"/>
         <source>Retry comics with missing covers or incomplete information</source>
         <translation>重新處理缺少封面或資訊不完整的漫畫</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="105"/>
+        <location filename="library_window_actions.cpp" line="112"/>
         <source>Rename library</source>
-        <translation>重新命名庫</translation>
+        <translation>重命名庫</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="106"/>
+        <location filename="library_window_actions.cpp" line="113"/>
         <source>Rename current library</source>
-        <translation>重新命名目前庫</translation>
+        <translation>重命名當前庫</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="110"/>
+        <location filename="library_window_actions.cpp" line="117"/>
         <source>Remove library</source>
         <translation>移除庫</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="111"/>
+        <location filename="library_window_actions.cpp" line="118"/>
         <source>Remove current library from your collection</source>
-        <translation>從您的集合中移除目前庫</translation>
+        <translation>從您的集合中移除當前庫</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="115"/>
+        <location filename="library_window_actions.cpp" line="122"/>
         <source>Rescan library for XML info</source>
         <translation>重新掃描庫的 XML 資訊</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="116"/>
+        <location filename="library_window_actions.cpp" line="127"/>
+        <source>Open library folder...</source>
+        <translation>打開庫檔夾...</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="128"/>
+        <source>Open the root folder of the current library</source>
+        <translation>打開目前庫的根檔夾</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="132"/>
+        <source>Show library info</source>
+        <translation>顯示圖書館資訊</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="133"/>
+        <source>Show information about the current library</source>
+        <translation>顯示當前庫的信息</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="137"/>
+        <source>Open current comic</source>
+        <translation>打開當前漫畫</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="123"/>
         <source>Tries to find XML info embedded in comic files. You only need to do this if the library was created with version 9.8.2 or earlier, or if you are using third party software to embed XML info in the files.</source>
         <translation>嘗試查找漫畫檔案內嵌的 XML 資訊。只有當該庫由 9.8.2 或更早版本建立，或者您使用第三方軟體將 XML 資訊嵌入檔案時，才需要執行該操作。</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="120"/>
-        <source>Open library folder...</source>
-        <translation>開啟庫資料夾...</translation>
+        <location filename="library_window_actions.cpp" line="83"/>
+        <source>Clear library contents...</source>
+        <translation>清空庫內容…</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="121"/>
-        <source>Open the root folder of the current library</source>
-        <translation>開啟目前庫的根資料夾</translation>
+        <location filename="library_window_actions.cpp" line="84"/>
+        <source>Remove every comic and folder from the current library and keep its folder</source>
+        <translation>從目前庫移除所有漫畫和資料夾，但保留庫資料夾</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="125"/>
-        <source>Show library info</source>
-        <translation>顯示庫資訊</translation>
-    </message>
-    <message>
-        <location filename="library_window_actions.cpp" line="126"/>
-        <source>Show information about the current library</source>
-        <translation>顯示目前庫的資訊</translation>
-    </message>
-    <message>
-        <location filename="library_window_actions.cpp" line="130"/>
-        <source>Open current comic</source>
-        <translation>開啟目前漫畫</translation>
-    </message>
-    <message>
-        <location filename="library_window_actions.cpp" line="131"/>
+        <location filename="library_window_actions.cpp" line="138"/>
         <source>Open current comic in YACReader</source>
         <translation>用YACReader開啟漫畫</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="135"/>
+        <location filename="library_window_actions.cpp" line="142"/>
         <source>Save selected covers to...</source>
-        <translation>將選取的封面儲存到...</translation>
+        <translation>選中的封面保存到...</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="136"/>
+        <location filename="library_window_actions.cpp" line="143"/>
         <source>Save covers of the selected comics as JPG files</source>
-        <translation>將所選漫畫的封面儲存為 JPG 檔案</translation>
+        <translation>保存所選的封面為jpg</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="140"/>
-        <location filename="library_window_actions.cpp" line="285"/>
+        <location filename="library_window_actions.cpp" line="148"/>
+        <source>Compare two comics</source>
+        <oldsource>Compare both comics side by side</oldsource>
+        <translation>對比兩本漫畫</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="149"/>
+        <source>Open the two selected comics in one reader window, left and right</source>
+        <translation>在同一個閱讀視窗中左右並排開啟選取的兩本漫畫</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="161"/>
+        <source>Compare cut copies</source>
+        <translation>同本漫畫剪輯對比</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="163"/>
+        <source>Walk a comic against one of its cut copies, page by page</source>
+        <translation>逐頁對比一本漫畫與它的剪輯副本</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="167"/>
+        <location filename="library_window_actions.cpp" line="388"/>
         <source>Set as read</source>
         <translation>設為已讀</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="141"/>
+        <location filename="library_window_actions.cpp" line="168"/>
         <source>Set comic as read</source>
         <translation>漫畫設為已讀</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="145"/>
-        <location filename="library_window_actions.cpp" line="290"/>
+        <location filename="library_window_actions.cpp" line="172"/>
+        <location filename="library_window_actions.cpp" line="393"/>
         <source>Set as unread</source>
         <translation>設為未讀</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="146"/>
+        <location filename="library_window_actions.cpp" line="173"/>
         <source>Set comic as unread</source>
         <translation>漫畫設為未讀</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="150"/>
-        <location filename="library_window_actions.cpp" line="305"/>
+        <location filename="library_window_actions.cpp" line="177"/>
+        <location filename="library_window_actions.cpp" line="408"/>
         <source>manga</source>
-        <translation>日式漫畫</translation>
+        <translation>日本漫畫</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="151"/>
+        <location filename="library_window_actions.cpp" line="178"/>
         <source>Set issue as manga</source>
-        <translation>將此期設定為日式漫畫</translation>
+        <translation>將問題設定為漫畫</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="155"/>
-        <location filename="library_window_actions.cpp" line="310"/>
+        <location filename="library_window_actions.cpp" line="182"/>
+        <location filename="library_window_actions.cpp" line="413"/>
         <source>comic</source>
-        <translation>漫畫</translation>
+        <translation>一般漫畫</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="156"/>
+        <location filename="library_window_actions.cpp" line="183"/>
         <source>Set issue as normal</source>
-        <translation>將此期設定為一般漫畫</translation>
+        <translation>設置發行狀態為正常發行</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="160"/>
+        <location filename="library_window_actions.cpp" line="187"/>
         <source>western manga</source>
         <translation>西方漫畫</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="161"/>
+        <location filename="library_window_actions.cpp" line="188"/>
         <source>Set issue as western manga</source>
-        <translation>將此期設定為西方漫畫</translation>
+        <translation>將問題設定為西方漫畫</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="166"/>
-        <location filename="library_window_actions.cpp" line="320"/>
+        <location filename="library_window_actions.cpp" line="193"/>
+        <location filename="library_window_actions.cpp" line="423"/>
         <source>web comic</source>
-        <translation>網絡漫畫</translation>
+        <translation>網路漫畫</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="167"/>
+        <location filename="library_window_actions.cpp" line="194"/>
         <source>Set issue as web comic</source>
-        <translation>將此期設定為網路漫畫</translation>
+        <translation>將問題設定為網路漫畫</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="172"/>
-        <location filename="library_window_actions.cpp" line="325"/>
+        <location filename="library_window_actions.cpp" line="199"/>
+        <location filename="library_window_actions.cpp" line="428"/>
         <source>yonkoma</source>
-        <translation>四格漫畫</translation>
+        <translation>四科馬</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="173"/>
+        <location filename="library_window_actions.cpp" line="200"/>
         <source>Set issue as yonkoma</source>
-        <translation>將此期設定為四格漫畫</translation>
+        <translation>將問題設定為 yonkoma</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="177"/>
+        <location filename="library_window_actions.cpp" line="204"/>
         <source>Show/Hide marks</source>
         <translation>顯示/隱藏標記</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="178"/>
+        <location filename="library_window_actions.cpp" line="205"/>
         <source>Show or hide read marks</source>
         <translation>顯示或隱藏閱讀標記</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="184"/>
+        <location filename="library_window_actions.cpp" line="211"/>
         <source>Show/Hide recent indicator</source>
         <translation>顯示/隱藏最近的指標</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="185"/>
+        <location filename="library_window_actions.cpp" line="212"/>
         <source>Show or hide recent indicator</source>
         <translation>顯示或隱藏最近的指示器</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="192"/>
-        <location filename="library_window_actions.cpp" line="193"/>
+        <location filename="library_window_actions.cpp" line="219"/>
+        <location filename="library_window_actions.cpp" line="220"/>
         <source>Fullscreen mode on/off</source>
-        <translation>全螢幕模式 開/關</translation>
+        <translation>全屏模式 開/關</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="198"/>
+        <location filename="library_window_actions.cpp" line="225"/>
         <source>Help, About YACReader</source>
-        <translation>幫助，關於 YACReader</translation>
+        <translation>幫助, 關於 YACReader</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="202"/>
+        <location filename="library_window_actions.cpp" line="229"/>
         <source>Add new folder</source>
-        <translation>新增新的資料夾</translation>
+        <translation>添加新的檔夾</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="205"/>
+        <location filename="library_window_actions.cpp" line="232"/>
         <source>Add new folder to the current library</source>
-        <translation>在目前庫下新增新的資料夾</translation>
+        <translation>在當前庫下添加新的檔夾</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="207"/>
+        <location filename="library_window_actions.cpp" line="234"/>
         <source>Rename folder</source>
-        <translation>重新命名資料夾</translation>
+        <translation>重新命名檔夾</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="208"/>
+        <location filename="library_window_actions.cpp" line="235"/>
         <source>Rename the current folder on disk and in the library</source>
-        <translation>在磁碟與庫中重新命名目前資料夾</translation>
+        <translation>在磁碟與庫中重新命名目前檔夾</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="210"/>
+        <location filename="library_window_actions.cpp" line="237"/>
         <source>Delete folder</source>
-        <translation>刪除資料夾</translation>
+        <translation>刪除檔夾</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="213"/>
+        <location filename="library_window_actions.cpp" line="240"/>
         <source>Delete current folder from disk</source>
-        <translation>從磁碟上刪除目前資料夾</translation>
+        <translation>從磁片上刪除當前檔夾</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="218"/>
+        <location filename="library_window_actions.cpp" line="245"/>
         <source>Select root node</source>
         <translation>選擇根節點</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="221"/>
+        <location filename="library_window_actions.cpp" line="248"/>
         <source>Expand all nodes</source>
         <translation>展開所有節點</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="226"/>
+        <location filename="library_window_actions.cpp" line="253"/>
         <source>Collapse all nodes</source>
         <translation>折疊所有節點</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="231"/>
+        <location filename="library_window_actions.cpp" line="258"/>
         <source>Show options dialog</source>
         <translation>顯示選項對話框</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="236"/>
+        <location filename="library_window_actions.cpp" line="263"/>
         <source>Show comics server options dialog</source>
         <translation>顯示漫畫伺服器選項對話框</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="240"/>
-        <location filename="library_window_actions.cpp" line="241"/>
+        <location filename="library_window_actions.cpp" line="267"/>
+        <location filename="library_window_actions.cpp" line="268"/>
         <source>Change between comics views</source>
-        <translation>切換漫畫檢視</translation>
+        <translation>漫畫視圖之間的變化</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="247"/>
+        <location filename="library_window_actions.cpp" line="274"/>
         <source>Grid view</source>
         <translation>網格檢視</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="248"/>
+        <location filename="library_window_actions.cpp" line="275"/>
         <source>Flow view</source>
         <translation>Flow 檢視</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="249"/>
+        <location filename="library_window_actions.cpp" line="276"/>
         <source>Info view</source>
         <translation>資訊檢視</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="258"/>
-        <source>Open folder...</source>
-        <translation>開啟資料夾...</translation>
+        <location filename="library_window_actions.cpp" line="286"/>
+        <source>Folder panel</source>
+        <translation>檔夾面板</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="263"/>
+        <location filename="library_window_actions.cpp" line="287"/>
+        <source>What the folder panel lists</source>
+        <translation>檔夾面板顯示的內容</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="293"/>
+        <source>Path tree</source>
+        <translation>路徑樹</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="294"/>
+        <source>The folders of the library, as they are on disk</source>
+        <translation>按磁碟結構顯示資料庫的檔夾</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="298"/>
+        <source>All directories</source>
+        <translation>全部目錄</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="299"/>
+        <source>Every folder that holds comics, of every library</source>
+        <translation>所有資料庫中每個直接包含漫畫的檔夾</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="303"/>
+        <source>All items</source>
+        <translation>全部條目</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="304"/>
+        <source>One row per library, with all of its comics in one list</source>
+        <translation>每個資料庫一行，其全部漫畫列為一個清單</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="311"/>
+        <source>About</source>
+        <translation>關於</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="312"/>
+        <source>How the three folder views differ</source>
+        <translation>三種資料夾檢視的差別</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="316"/>
+        <source>Reading history</source>
+        <translation>閱讀歷史</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="317"/>
+        <source>Show the comics that were opened, the most recent first</source>
+        <translation>顯示開啟過的漫畫，最近的在前</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="328"/>
+        <location filename="library_window_actions.cpp" line="330"/>
+        <location filename="library_window_actions.cpp" line="332"/>
+        <source>About this panel</source>
+        <translation>關於此面板</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="329"/>
+        <location filename="library_window_actions.cpp" line="331"/>
+        <location filename="library_window_actions.cpp" line="333"/>
+        <source>What this panel is for</source>
+        <translation>此面板的用途</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="334"/>
+        <source>About the reading history</source>
+        <translation>關於閱讀歷史</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="335"/>
+        <source>How this page is built</source>
+        <translation>此頁面的構成</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="484"/>
+        <source>Delete selected comics permanently</source>
+        <translation>徹底刪除所選漫畫</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="490"/>
+        <source>Restore selected comics</source>
+        <translation>還原所選漫畫</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="984"/>
+        <source>Folder panel: %1</source>
+        <translation>檔夾面板：%1</translation>
+    </message>
+    <message>
         <location filename="library_window_actions.cpp" line="337"/>
+        <source>Previous page</source>
+        <translation>上一頁</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="338"/>
+        <source>Show the previous page of the list</source>
+        <translation>顯示清單的上一頁</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="340"/>
+        <source>Next page</source>
+        <translation>下一頁</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="341"/>
+        <source>Show the next page of the list</source>
+        <translation>顯示清單的下一頁</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="344"/>
+        <source>First page</source>
+        <translation>第一頁</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="345"/>
+        <source>Show the first page of the list</source>
+        <translation>顯示清單的第一頁</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="346"/>
+        <source>Last page</source>
+        <translation>最後一頁</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="347"/>
+        <source>Show the last page of the list</source>
+        <translation>顯示清單的最後一頁</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="349"/>
+        <source>Open within this library</source>
+        <translation>在本資料庫內開啟</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="350"/>
+        <source>Open the comic and read the list of its own library</source>
+        <translation>開啟漫畫，並依所屬資料庫的清單順序閱讀</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="351"/>
+        <source>Open within search results</source>
+        <translation>在搜尋結果內開啟</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="352"/>
+        <source>Open the comic and read the current search results</source>
+        <translation>開啟漫畫，並依目前搜尋結果閱讀</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="353"/>
+        <source>Show in library</source>
+        <translation>在資料庫中顯示</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="354"/>
+        <source>Leave the unified list and show the folder of this comic</source>
+        <translation>離開統一清單並顯示這本漫畫所在的資料夾</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="361"/>
+        <source>Open folder...</source>
+        <translation>打開檔夾...</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="366"/>
+        <location filename="library_window_actions.cpp" line="440"/>
         <source>Rename files...</source>
         <oldsource>Organize files</oldsource>
         <translation>重新命名檔案...</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="269"/>
-        <location filename="library_window_actions.cpp" line="343"/>
+        <location filename="library_window_actions.cpp" line="372"/>
+        <location filename="library_window_actions.cpp" line="446"/>
         <source>Organize into folders...</source>
-        <translation>整理到資料夾...</translation>
+        <translation>整理到檔夾...</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="275"/>
+        <location filename="library_window_actions.cpp" line="378"/>
         <source>Set as uncompleted</source>
         <translation>設為未完成</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="280"/>
+        <location filename="library_window_actions.cpp" line="383"/>
         <source>Set as completed</source>
         <translation>設為已完成</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="295"/>
+        <location filename="library_window_actions.cpp" line="398"/>
         <source>Set custom cover</source>
         <translation>設定自訂封面</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="300"/>
+        <location filename="library_window_actions.cpp" line="403"/>
         <source>Delete custom cover</source>
         <translation>刪除自訂封面</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="315"/>
+        <location filename="library_window_actions.cpp" line="418"/>
         <source>western manga (left to right)</source>
         <translation>西方漫畫（從左到右）</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="332"/>
+        <location filename="library_window_actions.cpp" line="435"/>
         <source>Open containing folder...</source>
-        <translation>開啟所在資料夾...</translation>
+        <translation>打開包含檔夾...</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="425"/>
+        <location filename="library_window_actions.cpp" line="540"/>
         <source>New reading list</source>
         <translation>新增閱讀清單</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="355"/>
+        <location filename="library_window_actions.cpp" line="458"/>
         <source>Select all comics</source>
         <translation>全選漫畫</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="360"/>
+        <location filename="library_window_actions.cpp" line="463"/>
         <source>Edit</source>
         <translation>編輯</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="365"/>
+        <location filename="library_window_actions.cpp" line="468"/>
         <source>Assign current order to comics</source>
-        <translation>將目前序號分配給漫畫</translation>
+        <translation>將當前序號分配給漫畫</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="370"/>
+        <location filename="library_window_actions.cpp" line="473"/>
         <source>Update cover</source>
         <translation>更新封面</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="376"/>
+        <location filename="library_window_actions.cpp" line="479"/>
         <source>Delete selected comics</source>
         <translation>刪除所選的漫畫</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="381"/>
+        <location filename="library_window_actions.cpp" line="496"/>
         <source>Delete metadata from selected comics</source>
-        <translation>從選定的漫畫中刪除元資料</translation>
+        <translation>從選定的漫畫中刪除元數據</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="388"/>
+        <location filename="library_window_actions.cpp" line="503"/>
         <source>Download tags from Comic Vine</source>
         <translation>從 Comic Vine 下載標籤</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="391"/>
+        <location filename="library_window_actions.cpp" line="506"/>
         <source>Focus search line</source>
-        <translation>聚焦搜尋列</translation>
+        <translation>聚焦於搜索行</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="397"/>
+        <location filename="library_window_actions.cpp" line="512"/>
         <source>Focus comics view</source>
-        <translation>聚焦於漫畫檢視</translation>
+        <translation>聚焦於漫畫視圖</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="402"/>
+        <location filename="library_window_actions.cpp" line="517"/>
         <source>Edit shortcuts</source>
         <translation>編輯快捷鍵</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="408"/>
+        <location filename="library_window_actions.cpp" line="523"/>
         <source>&amp;Quit</source>
         <translation>退出(&amp;Q)</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="415"/>
+        <location filename="library_window_actions.cpp" line="530"/>
         <source>Update folder</source>
-        <translation>更新資料夾</translation>
+        <translation>更新檔夾</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="417"/>
+        <location filename="library_window_actions.cpp" line="532"/>
         <source>Update current folder</source>
-        <translation>更新目前資料夾</translation>
+        <translation>更新當前檔夾</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="421"/>
+        <location filename="library_window_actions.cpp" line="536"/>
         <source>Scan legacy XML metadata</source>
-        <translation>掃描舊版 XML 元資料</translation>
+        <translation>掃描舊版 XML 元數據</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="428"/>
+        <location filename="library_window_actions.cpp" line="543"/>
         <source>Add a new reading list to the current library</source>
-        <translation>在目前庫新增新的閱讀列表</translation>
+        <translation>在當前庫添加新的閱讀列表</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="432"/>
+        <location filename="library_window_actions.cpp" line="547"/>
         <source>New smart list...</source>
         <translation>新增智慧清單...</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="435"/>
+        <location filename="library_window_actions.cpp" line="550"/>
         <source>Add a saved search to the current library</source>
         <translation>向目前書庫新增已儲存的搜尋</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="438"/>
+        <location filename="library_window_actions.cpp" line="553"/>
         <source>New folder...</source>
         <translation>新增資料夾...</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="441"/>
+        <location filename="library_window_actions.cpp" line="556"/>
         <source>Add a folder for reading lists or smart lists</source>
         <translation>新增用於閱讀清單或智慧清單的資料夾</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="444"/>
+        <location filename="library_window_actions.cpp" line="559"/>
         <source>Import reading lists...</source>
         <translation>匯入閱讀清單...</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="447"/>
+        <location filename="library_window_actions.cpp" line="562"/>
         <source>Import CBL reading lists into the current library</source>
         <translation>將 CBL 閱讀清單匯入目前書庫</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="450"/>
+        <location filename="library_window_actions.cpp" line="565"/>
         <source>New</source>
         <translation>新增</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="451"/>
+        <location filename="library_window_actions.cpp" line="566"/>
         <source>Add or import reading lists</source>
         <translation>新增或匯入閱讀清單</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="460"/>
+        <location filename="library_window_actions.cpp" line="575"/>
         <source>Remove reading list</source>
         <translation>移除閱讀列表</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="463"/>
+        <location filename="library_window_actions.cpp" line="578"/>
         <source>Remove current reading list from the library</source>
-        <translation>從目前庫移除閱讀列表</translation>
+        <translation>從當前庫移除閱讀列表</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="465"/>
+        <location filename="library_window_actions.cpp" line="580"/>
         <source>Add new label</source>
-        <translation>新增新標籤</translation>
+        <translation>添加新標籤</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="468"/>
+        <location filename="library_window_actions.cpp" line="583"/>
         <source>Add a new label to this library</source>
-        <translation>在目前庫新增標籤</translation>
+        <translation>在當前庫添加標籤</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="470"/>
+        <location filename="library_window_actions.cpp" line="585"/>
         <source>Rename selected list</source>
-        <translation>重新命名列表</translation>
+        <translation>重命名列表</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="473"/>
+        <location filename="library_window_actions.cpp" line="588"/>
         <source>Rename any selected labels or lists</source>
-        <translation>重新命名任何選定的標籤或列表</translation>
+        <translation>重命名任何選定的標籤或列表</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="476"/>
+        <location filename="library_window_actions.cpp" line="591"/>
         <source>Add to...</source>
-        <translation>新增到...</translation>
+        <translation>添加到...</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="478"/>
+        <location filename="library_window_actions.cpp" line="593"/>
         <source>Favorites</source>
         <translation>收藏夾</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="481"/>
+        <location filename="library_window_actions.cpp" line="596"/>
         <source>Add selected comics to favorites list</source>
-        <translation>將所選漫畫新增到收藏夾列表</translation>
+        <translation>將所選漫畫添加到收藏夾列表</translation>
     </message>
     <message>
-        <location filename="qml/ComicGridDelegate.qml" line="318"/>
-        <location filename="library_window_actions.cpp" line="349"/>
+        <location filename="library_window_actions.cpp" line="452"/>
+        <location filename="qml/ComicGridDelegate.qml" line="339"/>
         <source>Reset rating</source>
         <translation>重置評分</translation>
     </message>
@@ -2942,131 +3652,188 @@ Missing files: %3</source>
 <context>
     <name>LibraryWindowMenus</name>
     <message>
-        <location filename="library_window_menus.cpp" line="38"/>
+        <location filename="library_window_menus.cpp" line="30"/>
+        <source>Comic - normal pages, read left to right.
+
+Manga - right to left: in double page the current page is on the right and the next one on the left, the page counter reads 5-4, the page arrows and the page flow follow the same direction, and the previous/next comic arrows are swapped.
+
+Western manga - a label only: the reader treats it like Comic.
+
+Web comic - the reader scrolls the pages continuously instead of turning them.
+
+4-koma - a label only: the reader treats it like Comic.
+
+A type set on a folder (or on a library) also applies to every comic inside it, recursively. Comics imported later inherit the type of their folder.
+
+When a comic is opened from a library its type decides the mode and hides the reader&apos;s own &quot;Double page manga mode&quot; setting; a file opened directly uses that setting instead.</source>
+        <translation>Comic（一般）：正常翻頁，從左往右閱讀。
+
+Manga（日式漫畫）：從右往左。雙頁時目前頁在右、下一頁在左；頁碼顯示為 5-4；翻頁方向鍵與書頁流方向一致；上一本/下一本的左右方向也互換。
+
+Western manga（西式漫畫）：僅作標籤，閱讀器按 Comic 處理。
+
+Web comic（網絡漫畫）：閱讀器改為連續縱向捲動，不再翻頁。
+
+4-koma（四格）：僅作標籤，閱讀器按 Comic 處理。
+
+給資料夾（或整個資料庫）設定的類型也會遞迴套用到其中的每一本漫畫；之後匯入的漫畫繼承所在資料夾的類型。
+
+從資料庫開啟漫畫時，以漫畫的類型為準，閱讀器的「雙頁漫畫模式」設定會被忽略；直接開啟檔案時才使用該設定。</translation>
+    </message>
+    <message>
+        <location filename="library_window_menus.cpp" line="44"/>
+        <source>In All libraries the type of a comic or of a folder is written to the library it belongs to, the same way it is in a folder. The type of the &quot;All libraries&quot; entry itself only changes how the page is shown: to write it to every library, use &quot;Apply this type to all libraries&quot;.</source>
+        <oldsource>In All libraries the type is applied temporarily to the page: it changes how the comics are read, but it does not modify the libraries. To change them permanently, use &quot;Apply this type to all libraries&quot;.</oldsource>
+        <translation>在「所有資料庫」裡，漫畫或資料夾的類型會寫入它所屬的資料庫，和在資料夾裡一樣。「所有資料庫」這一項本身的類型只改變本頁的顯示方式；要寫入所有資料庫，請使用「將此類型套用到所有資料庫」。</translation>
+    </message>
+    <message>
+        <location filename="library_window_menus.cpp" line="66"/>
+        <source>Comic types</source>
+        <translation>漫畫類型</translation>
+    </message>
+    <message>
+        <location filename="library_window_menus.cpp" line="91"/>
         <source>comic</source>
-        <translation>漫畫</translation>
+        <translation>一般漫畫</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="39"/>
+        <location filename="library_window_menus.cpp" line="92"/>
         <source>manga</source>
-        <translation>日式漫畫</translation>
+        <translation>日本漫畫</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="40"/>
+        <location filename="library_window_menus.cpp" line="93"/>
         <source>western manga (left to right)</source>
         <translation>西方漫畫（從左到右）</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="41"/>
+        <location filename="library_window_menus.cpp" line="94"/>
         <source>web comic</source>
-        <translation>網絡漫畫</translation>
+        <translation>網路漫畫</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="42"/>
+        <location filename="library_window_menus.cpp" line="95"/>
         <source>4koma (top to bottom)</source>
+        <oldsource>4koma (top to botom)</oldsource>
         <translation>4koma（由上至下）</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="135"/>
-        <location filename="library_window_menus.cpp" line="240"/>
-        <location filename="library_window_menus.cpp" line="351"/>
-        <location filename="library_window_menus.cpp" line="452"/>
+        <location filename="library_window_menus.cpp" line="108"/>
+        <source>Apply this type to all libraries...</source>
+        <translation>將此類型套用到所有資料庫...</translation>
+    </message>
+    <message>
+        <location filename="library_window_menus.cpp" line="77"/>
+        <source>About these types...</source>
+        <translation>關於這些類型...</translation>
+    </message>
+    <message>
+        <location filename="library_window_menus.cpp" line="237"/>
+        <location filename="library_window_menus.cpp" line="412"/>
+        <location filename="library_window_menus.cpp" line="536"/>
+        <location filename="library_window_menus.cpp" line="616"/>
+        <location filename="library_window_menus.cpp" line="656"/>
         <source>Set type</source>
         <translation>設定類型</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="167"/>
+        <location filename="library_window_menus.cpp" line="261"/>
+        <source>View this page as...</source>
+        <translation>將本頁顯示為…</translation>
+    </message>
+    <message>
+        <location filename="library_window_menus.cpp" line="314"/>
         <source>Library</source>
         <translation>庫</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="191"/>
+        <location filename="library_window_menus.cpp" line="344"/>
         <source>Folder</source>
-        <translation>資料夾</translation>
+        <translation>檔夾</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="213"/>
+        <location filename="library_window_menus.cpp" line="366"/>
         <source>Comic</source>
         <translation>漫畫</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="255"/>
+        <location filename="library_window_menus.cpp" line="432"/>
         <source>Match to library comic...</source>
         <translation>配對書庫中的漫畫...</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="261"/>
-        <location filename="library_window_menus.cpp" line="265"/>
-        <location filename="library_window_menus.cpp" line="331"/>
-        <location filename="library_window_menus.cpp" line="438"/>
+        <location filename="library_window_menus.cpp" line="439"/>
+        <location filename="library_window_menus.cpp" line="443"/>
+        <location filename="library_window_menus.cpp" line="513"/>
+        <location filename="library_window_menus.cpp" line="639"/>
         <source>Track missing issues...</source>
         <translation>追蹤缺少期數...</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="316"/>
+        <location filename="library_window_menus.cpp" line="498"/>
         <source>Open folder...</source>
-        <translation>開啟資料夾...</translation>
+        <translation>打開檔夾...</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="318"/>
+        <location filename="library_window_menus.cpp" line="500"/>
         <source>Update folder</source>
-        <translation>更新資料夾</translation>
+        <translation>更新檔夾</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="320"/>
+        <location filename="library_window_menus.cpp" line="502"/>
         <source>Rename folder</source>
-        <translation>重新命名資料夾</translation>
+        <translation>重新命名檔夾</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="322"/>
+        <location filename="library_window_menus.cpp" line="504"/>
         <source>Rename files...</source>
         <translation>重新命名檔案...</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="323"/>
+        <location filename="library_window_menus.cpp" line="505"/>
         <source>Organize into folders...</source>
-        <translation>整理到資料夾...</translation>
+        <translation>整理到檔夾...</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="324"/>
+        <location filename="library_window_menus.cpp" line="506"/>
         <source>Rescan library for XML info</source>
         <translation>重新掃描庫的 XML 資訊</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="325"/>
+        <location filename="library_window_menus.cpp" line="507"/>
         <source>Set as uncompleted</source>
         <translation>設為未完成</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="326"/>
+        <location filename="library_window_menus.cpp" line="508"/>
         <source>Set as completed</source>
         <translation>設為已完成</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="327"/>
-        <location filename="library_window_menus.cpp" line="384"/>
+        <location filename="library_window_menus.cpp" line="509"/>
+        <location filename="library_window_menus.cpp" line="569"/>
         <source>Set as read</source>
         <translation>設為已讀</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="328"/>
-        <location filename="library_window_menus.cpp" line="387"/>
+        <location filename="library_window_menus.cpp" line="510"/>
+        <location filename="library_window_menus.cpp" line="572"/>
         <source>Set as unread</source>
         <translation>設為未讀</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="329"/>
+        <location filename="library_window_menus.cpp" line="511"/>
         <source>Set custom cover</source>
         <translation>設定自訂封面</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="382"/>
+        <location filename="library_window_menus.cpp" line="567"/>
         <source>Go to location</source>
         <translation>前往位置</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="285"/>
-        <location filename="library_window_menus.cpp" line="330"/>
+        <location filename="library_window_menus.cpp" line="465"/>
+        <location filename="library_window_menus.cpp" line="512"/>
         <source>Delete custom cover</source>
         <translation>刪除自訂封面</translation>
     </message>
@@ -3110,6 +3877,93 @@ Missing files: %3</source>
         <location filename="comic_vine/model/local_comic_list_model.cpp" line="74"/>
         <source>file name</source>
         <translation>檔案名</translation>
+    </message>
+</context>
+<context>
+    <name>MissingComicDialog</name>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="18"/>
+        <source>Comic file not found</source>
+        <translation>找不到漫畫檔案</translation>
+    </message>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="21"/>
+        <source>The comic could not be opened.</source>
+        <translation>無法開啟漫畫。</translation>
+    </message>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="27"/>
+        <source>The file is missing, but its folder still exists.</source>
+        <translation>檔案不存在，但所在資料夾還在。</translation>
+    </message>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="28"/>
+        <source>Updating this folder removes the missing entries and adds the files that are there now.</source>
+        <translation>更新此資料夾會移除缺失的項目，並把目前資料夾中的檔案重新加入庫。</translation>
+    </message>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="31"/>
+        <source>The file and its folder are both missing.</source>
+        <translation>檔案和所在資料夾都不存在。</translation>
+    </message>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="32"/>
+        <source>If an external drive or network location is only disconnected, leave it and try again later. Updating the library removes every entry it cannot see.</source>
+        <translation>如果只是外接硬碟或網路位置暫時中斷，請暫不處理，稍後再試。更新整個庫會移除所有目前掃描不到的項目。</translation>
+    </message>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="35"/>
+        <source>The library folder is not available. An external drive or network location may be disconnected.</source>
+        <translation>庫所在位置目前無法使用。外接硬碟或網路位置可能未連接。</translation>
+    </message>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="36"/>
+        <source>Reconnect the library location and click the comic again. Nothing has been changed.</source>
+        <translation>請重新連接庫所在位置，然後再次點擊該漫畫。目前沒有做任何修改。</translation>
+    </message>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="39"/>
+        <source>The library folder is empty: it holds no comics or folders besides its own metadata.</source>
+        <translation>資料庫資料夾是空的：除了它自己的中繼資料外，裡面沒有漫畫或資料夾。</translation>
+    </message>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="40"/>
+        <source>Restore the library files (an external drive or network location may be disconnected) and click the comic again. Nothing has been changed.</source>
+        <translation>請恢復資料庫檔案（外接硬碟或網路位置可能未連線），然後再次點擊這部漫畫。未做任何變更。</translation>
+    </message>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="46"/>
+        <source>Leaving it keeps this entry in the library. If the file comes back, it opens normally.</source>
+        <translation>暫不處理會保留這個項目；檔案恢復後仍可正常開啟。</translation>
+    </message>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="48"/>
+        <source>File:
+%1</source>
+        <translation>檔案：
+%1</translation>
+    </message>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="50"/>
+        <source>Library:
+%1</source>
+        <translation>庫：
+%1</translation>
+    </message>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="58"/>
+        <source>Update this folder</source>
+        <translation>更新此資料夾</translation>
+    </message>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="60"/>
+        <source>Update library</source>
+        <translation>更新庫</translation>
+    </message>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="62"/>
+        <source>Leave it</source>
+        <translation>暫不處理</translation>
     </message>
 </context>
 <context>
@@ -3163,22 +4017,23 @@ Missing files: %3</source>
     <message>
         <location filename="no_libraries_widget.cpp" line="18"/>
         <source>You don&apos;t have any libraries yet</source>
-        <translation>您還沒有庫</translation>
+        <translation>你還沒有庫</translation>
     </message>
     <message>
         <location filename="no_libraries_widget.cpp" line="20"/>
         <source>&lt;p&gt;You can create a library in any folder. YACReaderLibrary will import all comics and folders from this folder. If you have created any libraries in the past, you can open them.&lt;/p&gt;&lt;p&gt;Don&apos;t forget that you can use YACReader as a standalone application for reading the comics on your computer.&lt;/p&gt;</source>
+        <oldsource>&lt;p&gt;You can create a library in any folder, YACReaderLibrary will import all comics and folders from this folder. If you have created any library in the past you can open them.&lt;/p&gt;&lt;p&gt;Don&apos;t forget that you can use YACReader as a stand alone application for reading the comics on your computer.&lt;/p&gt;</oldsource>
         <translation>&lt;p&gt;您可以在任何資料夾中建立庫，YACReaderLibrary將匯入此資料夾中的所有漫畫和資料夾。如果已有庫，則可以開啟它們。&lt;/p&gt;&lt;p&gt;您可以把YACReader當成獨立應用來閱讀電腦上的漫畫。&lt;/p&gt;</translation>
     </message>
     <message>
         <location filename="no_libraries_widget.cpp" line="24"/>
         <source>create your first library</source>
-        <translation>建立您的第一個庫</translation>
+        <translation>創建你的第一個庫</translation>
     </message>
     <message>
         <location filename="no_libraries_widget.cpp" line="26"/>
         <source>add an existing one</source>
-        <translation>新增一個現有庫</translation>
+        <translation>添加一個現有庫</translation>
     </message>
 </context>
 <context>
@@ -3192,258 +4047,352 @@ Missing files: %3</source>
 <context>
     <name>OptionsDialog</name>
     <message>
-        <location filename="options_dialog.cpp" line="177"/>
+        <location filename="options_dialog.cpp" line="253"/>
         <source>Language</source>
         <translation>語言</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="179"/>
+        <location filename="options_dialog.cpp" line="255"/>
         <source>Application language</source>
         <translation>應用程式語言</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="181"/>
+        <location filename="options_dialog.cpp" line="257"/>
         <source>System default</source>
         <translation>系統預設</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="191"/>
+        <location filename="options_dialog.cpp" line="268"/>
         <source>Tray icon settings (experimental)</source>
-        <translation>系統匣圖示設定（實驗特性）</translation>
+        <translation>託盤圖示設置 (實驗特性)</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="194"/>
+        <location filename="options_dialog.cpp" line="271"/>
         <source>Close to tray</source>
-        <translation>關閉至系統匣</translation>
+        <translation>關閉至託盤</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="195"/>
+        <location filename="options_dialog.cpp" line="272"/>
         <source>Start in the system tray</source>
+        <oldsource>Start into the system tray</oldsource>
         <translation>啟動至系統匣</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="213"/>
+        <location filename="options_dialog.cpp" line="290"/>
         <source>Edit Comic Vine API key</source>
-        <translation>編輯 Comic Vine API 密鑰</translation>
+        <translation>編輯Comic Vine API 密匙</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="216"/>
+        <location filename="options_dialog.cpp" line="293"/>
         <source>Comic Vine API key</source>
-        <translation>Comic Vine API 密鑰</translation>
+        <translation>Comic Vine API 密匙</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="221"/>
+        <location filename="options_dialog.cpp" line="298"/>
         <source>ComicInfo.xml legacy support</source>
-        <translation>ComicInfo.xml 遺留支援</translation>
+        <translation>ComicInfo.xml 遺留支持</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="223"/>
+        <location filename="options_dialog.cpp" line="300"/>
         <source>Import metadata from ComicInfo.xml when adding new comics</source>
         <oldsource>Import metada from ComicInfo.xml when adding new comics</oldsource>
-        <translation>新增漫畫時從 ComicInfo.xml 匯入元資料</translation>
+        <translation>新增漫畫時從 ComicInfo.xml 匯入元數據</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="233"/>
+        <location filename="options_dialog.cpp" line="310"/>
         <source>Consider &apos;recent&apos; items added or updated since X days ago</source>
-        <translation>將自 X 天前起新增或更新的項目視為「最近」項目</translation>
+        <translation>考慮自 X 天前新增或更新的「最近」項目</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="245"/>
+        <location filename="options_dialog.cpp" line="322"/>
         <source>Third party reader</source>
         <translation>第三方閱讀器</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="247"/>
+        <location filename="options_dialog.cpp" line="324"/>
         <source>Write {comic_file_path} where the path should go in the command</source>
-        <translation>在命令中應出現路徑的位置寫入 {comic_file_path}</translation>
+        <translation>在命令中應將路徑寫入 {comic_file_path}</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="248"/>
+        <location filename="options_dialog.cpp" line="325"/>
         <source>Clear</source>
         <translation>清空</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="272"/>
+        <location filename="options_dialog.cpp" line="390"/>
         <source>Update libraries at startup</source>
         <translation>啟動時更新庫</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="277"/>
+        <location filename="options_dialog.cpp" line="395"/>
         <source>Try to detect changes automatically</source>
         <translation>嘗試自動偵測變化</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="282"/>
+        <location filename="options_dialog.cpp" line="400"/>
         <source>Update libraries periodically</source>
         <translation>定期更新庫</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="288"/>
+        <location filename="options_dialog.cpp" line="406"/>
         <source>Interval:</source>
         <translation>間隔：</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="290"/>
+        <location filename="options_dialog.cpp" line="408"/>
         <source>30 minutes</source>
         <translation>30分鐘</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="291"/>
+        <location filename="options_dialog.cpp" line="409"/>
         <source>1 hour</source>
         <translation>1小時</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="292"/>
+        <location filename="options_dialog.cpp" line="410"/>
         <source>2 hours</source>
         <translation>2小時</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="293"/>
+        <location filename="options_dialog.cpp" line="411"/>
         <source>4 hours</source>
         <translation>4小時</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="294"/>
+        <location filename="options_dialog.cpp" line="412"/>
         <source>8 hours</source>
         <translation>8小時</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="295"/>
+        <location filename="options_dialog.cpp" line="413"/>
         <source>12 hours</source>
         <translation>12小時</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="296"/>
+        <location filename="options_dialog.cpp" line="414"/>
         <source>daily</source>
-        <translation>每日</translation>
+        <translation>日常的</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="303"/>
+        <location filename="options_dialog.cpp" line="421"/>
         <source>Update libraries at certain time</source>
         <translation>定時更新庫</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="309"/>
+        <location filename="options_dialog.cpp" line="427"/>
         <source>Time:</source>
         <translation>時間：</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="338"/>
+        <location filename="options_dialog.cpp" line="456"/>
         <source>WARNING! During library updates, writes to the database are disabled!
 Don&apos;t schedule updates while you may be actively using the app.
 During automatic updates, the app will block some of the actions until the update is finished.
 To stop an automatic update, tap on the loading indicator next to the Libraries title.</source>
         <oldsource>WARNING! During library updates writes to the database are disabled!
 Don&apos;t schedule updates while you may be using the app actively.
+During automatic updates the app will block some of the actions until the update is finished.
 To stop an automatic update tap on the loading indicator next to the Libraries title.</oldsource>
-        <translation>警告！在庫更新期間，將停用對資料庫的寫入！
-當您可能正在積極使用應用程式時，請勿安排更新。
-在自動更新期間，應用程式將阻止某些操作，直到更新完成。
-若要停止自動更新，請點選庫標題旁的載入指示器。</translation>
+        <translation>警告！庫更新期間，資料庫寫入已停用！
+在可能正在使用應用程式時，請不要安排更新。
+自動更新期間，應用程式會封鎖部分操作，直到更新完成。
+要停止自動更新，請點擊「庫」標題旁的載入指示器。</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="348"/>
+        <location filename="options_dialog.cpp" line="466"/>
         <source>Modifications detection</source>
-        <translation>修改偵測</translation>
+        <translation>修改檢測</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="350"/>
+        <location filename="options_dialog.cpp" line="468"/>
         <source>Compare the modified date of files when updating a library (not recommended)</source>
-        <translation>更新庫時比較檔案的修改日期（不建議）</translation>
+        <translation>更新庫時比較文件的修改日期（不建議）</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="389"/>
+        <location filename="options_dialog.cpp" line="489"/>
+        <source>Comics per page:</source>
+        <translation>每頁漫畫數：</translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="502"/>
+        <source>History pages at most:</source>
+        <translation>最多歷史頁數：</translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="510"/>
+        <source>Paged lists</source>
+        <translation>分頁列表</translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="513"/>
+        <source>Open &quot;All libraries&quot; at startup</source>
+        <translation>啟動時開啟「全部資料庫」</translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="521"/>
+        <source>All libraries</source>
+        <translation>全部資料庫</translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="526"/>
+        <source>Move to Trash (recommended)</source>
+        <translation>移到回收站（推薦）</translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="527"/>
+        <source>Move to the recycle bin</source>
+        <translation>移到系統回收站</translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="531"/>
+        <source>Manage trash…</source>
+        <translation>管理回收站…</translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="544"/>
+        <source>Why a Trash folder?</source>
+        <translation>為什麼用回收站資料夾？</translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="547"/>
+        <source>The recycle bin keeps the file outside the library and gives no easy way back. The Trash keeps deleted comics inside their library: they stay readable, can be restored, and are only erased when you delete them permanently. Comics moved to the recycle bin do not appear in the Trash.</source>
+        <translation>系統回收站會把檔案放到資料庫之外，恢復起來不方便。回收站資料夾把刪除的漫畫留在資料庫內：它們仍可閱讀、可以還原，只有在你永久刪除時才會被抹掉。移到系統回收站的漫畫不會出現在回收站裡。</translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="560"/>
+        <source>Deleting comics</source>
+        <translation>刪除漫畫</translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="595"/>
         <source>Enable background image</source>
         <translation>啟用背景圖片</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="391"/>
+        <location filename="options_dialog.cpp" line="597"/>
         <source>Opacity level</source>
-        <translation>不透明度</translation>
+        <translation>透明度</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="396"/>
+        <location filename="options_dialog.cpp" line="602"/>
         <source>Blur level</source>
-        <translation>模糊程度</translation>
+        <translation>模糊</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="401"/>
+        <location filename="options_dialog.cpp" line="607"/>
         <source>Use selected comic cover as background</source>
         <translation>使用選定的漫畫封面做背景</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="403"/>
+        <location filename="options_dialog.cpp" line="609"/>
         <source>Restore defaults</source>
-        <translation>恢復預設值</translation>
+        <oldsource>Restore defautls</oldsource>
+        <translation>恢復預設</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="414"/>
+        <location filename="options_dialog.cpp" line="620"/>
         <source>Background</source>
         <translation>背景</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="417"/>
+        <location filename="options_dialog.cpp" line="623"/>
         <source>Display continue reading banner</source>
         <translation>顯示繼續閱讀橫幅</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="418"/>
+        <location filename="options_dialog.cpp" line="624"/>
         <source>Display current comic banner</source>
         <translation>顯示目前漫畫橫幅</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="424"/>
+        <location filename="options_dialog.cpp" line="630"/>
         <source>Continue reading</source>
         <translation>繼續閱讀</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="427"/>
+        <location filename="options_dialog.cpp" line="633"/>
         <source>Mix folders and comics</source>
         <translation>混合顯示資料夾和漫畫</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="428"/>
+        <location filename="options_dialog.cpp" line="634"/>
         <source>Start comics on a new row</source>
         <translation>從新一行開始顯示漫畫</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="434"/>
+        <location filename="options_dialog.cpp" line="640"/>
         <source>Content</source>
         <translation>內容</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="35"/>
+        <location filename="options_dialog.cpp" line="54"/>
         <source>Comic Flow</source>
         <translation>Comic Flow</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="34"/>
-        <location filename="options_dialog.cpp" line="345"/>
+        <location filename="options_dialog.cpp" line="35"/>
+        <source>Save and restart</source>
+        <oldsource>Restart now</oldsource>
+        <translation>保存並重新啟動</translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="53"/>
+        <location filename="options_dialog.cpp" line="463"/>
         <source>Libraries</source>
         <translation>庫</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="36"/>
+        <location filename="options_dialog.cpp" line="55"/>
         <source>Grid view</source>
-        <translation>網格檢視</translation>
+        <translation>網格視圖</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="33"/>
+        <location filename="options_dialog.cpp" line="52"/>
         <source>General</source>
         <translation>常規</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="37"/>
+        <location filename="options_dialog.cpp" line="56"/>
         <source>Appearance</source>
-        <translation>外觀</translation>
+        <translation>外貌</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="51"/>
+        <location filename="options_dialog.cpp" line="71"/>
         <source>Options</source>
         <translation>選項</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="42"/>
+        <location filename="options_dialog.cpp" line="333"/>
+        <source>Search history</source>
+        <translation>搜尋歷史</translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="334"/>
+        <source>Keep the search history</source>
+        <translation>保留搜尋歷史</translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="335"/>
+        <source>Show it when the search box is empty; turning this off restores the plain search menu.</source>
+        <translation>搜尋框為空時顯示歷史；關閉後恢復原本的搜尋選單。</translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="342"/>
+        <source>Keep at most</source>
+        <translation>最多保留</translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="344"/>
+        <source>searches</source>
+        <translation>條搜尋記錄</translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="339"/>
+        <source>Clear history</source>
+        <translation>清除歷史</translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="33"/>
         <source>Restart is needed</source>
         <translation>需要重啟</translation>
     </message>
@@ -3583,7 +4532,7 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
     <message>
         <location filename="organize_files/organize_files_coordinator.cpp" line="138"/>
         <source>This folder does not contain any comics.</source>
-        <translation>此資料夾不包含任何漫畫。</translation>
+        <translation>此檔夾不包含任何漫畫。</translation>
     </message>
     <message>
         <location filename="organize_files/organize_files_coordinator.cpp" line="212"/>
@@ -3598,7 +4547,7 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
     <message>
         <location filename="organize_files/organize_files_coordinator.cpp" line="228"/>
         <source>a folder entry could not be restored</source>
-        <translation>無法還原某個資料夾記錄</translation>
+        <translation>無法還原某個檔夾記錄</translation>
     </message>
     <message>
         <location filename="organize_files/organize_files_coordinator.cpp" line="239"/>
@@ -3618,7 +4567,7 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
     <message>
         <location filename="organize_files/organize_files_coordinator.cpp" line="331"/>
         <source>the folder %1 could not be created</source>
-        <translation>無法建立資料夾 %1</translation>
+        <translation>無法建立檔夾 %1</translation>
     </message>
     <message numerus="yes">
         <location filename="organize_files/organize_files_coordinator.cpp" line="379"/>
@@ -3699,7 +4648,7 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
     <message>
         <location filename="organize_files/organize_files_dialog.cpp" line="290"/>
         <source>selected folder</source>
-        <translation>所選資料夾</translation>
+        <translation>所選檔夾</translation>
     </message>
     <message>
         <location filename="organize_files/organize_files_dialog.cpp" line="294"/>
@@ -3784,7 +4733,7 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
     <message>
         <location filename="organize_files/organize_files_dialog.cpp" line="614"/>
         <source>Save current format as preset...</source>
-        <translation>將目前格式儲存為預設組合...</translation>
+        <translation>將目前格式保存為預設組合...</translation>
     </message>
     <message>
         <location filename="organize_files/organize_files_dialog.cpp" line="619"/>
@@ -3794,17 +4743,17 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
     <message>
         <location filename="organize_files/organize_files_dialog.cpp" line="625"/>
         <source>Save preset</source>
-        <translation>儲存預設組合</translation>
+        <translation>保存預設組合</translation>
     </message>
     <message>
         <location filename="organize_files/organize_files_dialog.cpp" line="625"/>
         <source>Preset name:</source>
-        <translation>預設組合名稱：</translation>
+        <translation>預設組合名稱:</translation>
     </message>
     <message>
         <location filename="organize_files/organize_files_dialog.cpp" line="645"/>
         <source>A filename format cannot contain &quot;/&quot;. Use Organize files to move comics into folders.</source>
-        <translation>檔名格式不能包含「/」。請使用「整理檔案」把漫畫移動到資料夾中。</translation>
+        <translation>檔名格式不能包含 &quot;/&quot;。請使用「整理檔案」把漫畫移動到檔夾中。</translation>
     </message>
     <message>
         <location filename="organize_files/organize_files_dialog.cpp" line="647"/>
@@ -3814,12 +4763,12 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
     <message>
         <location filename="organize_files/organize_files_dialog.cpp" line="798"/>
         <source>new folder</source>
-        <translation>新資料夾</translation>
+        <translation>新檔夾</translation>
     </message>
     <message>
         <location filename="organize_files/organize_files_dialog.cpp" line="799"/>
         <source>This folder does not exist yet. It will be created.</source>
-        <translation>此資料夾尚不存在，將會被建立。</translation>
+        <translation>此檔夾尚不存在，將會被建立。</translation>
     </message>
     <message>
         <location filename="organize_files/organize_files_dialog.cpp" line="824"/>
@@ -3902,7 +4851,7 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
         <location filename="organize_files/organize_files_dialog.cpp" line="901"/>
         <source>%n new folder(s)</source>
         <translation>
-            <numerusform>%n 個新資料夾</numerusform>
+            <numerusform>%n 個新檔夾</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -3926,7 +4875,7 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
         <location filename="organize_files/organize_files_dialog.cpp" line="914"/>
         <source>%n file(s) will be renamed. The folders do not change. You can undo it afterwards.</source>
         <translation>
-            <numerusform>將重新命名 %n 個檔案。資料夾不會改變。之後可以復原。</numerusform>
+            <numerusform>將重新命名 %n 個檔案。檔夾不會改變。之後可以復原。</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -4067,7 +5016,7 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
         <location filename="organize_files/organize_files_dialog.cpp" line="1249"/>
         <source>%n empty folder(s) were removed.</source>
         <translation>
-            <numerusform>已移除 %n 個空資料夾。</numerusform>
+            <numerusform>已移除 %n 個空檔夾。</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -4153,17 +5102,17 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
         <location filename="organize_files/organize_files_dialog.cpp" line="1447"/>
         <location filename="organize_files/organize_files_dialog.cpp" line="1452"/>
         <source>Folders</source>
-        <translation>資料夾</translation>
+        <translation>檔夾</translation>
     </message>
     <message>
         <location filename="organize_files/organize_files_dialog.cpp" line="1448"/>
         <source>A filename format cannot contain a slash. Every comic keeps its current folder. Use Organize into folders to move comics.</source>
-        <translation>檔名格式不能包含斜線。每本漫畫都保留在目前資料夾中。請使用「整理到資料夾」來移動漫畫。</translation>
+        <translation>檔名格式不能包含斜線。每本漫畫都保留在目前檔夾中。請使用「整理到檔夾」來移動漫畫。</translation>
     </message>
     <message>
         <location filename="organize_files/organize_files_dialog.cpp" line="1453"/>
         <source>Each part separated by a slash becomes a folder. The last part becomes the file name. The original extension is always kept.</source>
-        <translation>用斜線分隔的每一部分都會變成一個資料夾。最後一部分是檔名。原有副檔名一律保留。</translation>
+        <translation>用斜線分隔的每一部分都會變成一個檔夾。最後一部分是檔名。原有副檔名一律保留。</translation>
     </message>
 </context>
 <context>
@@ -4191,7 +5140,7 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
     <message>
         <location filename="properties_dialog.cpp" line="113"/>
         <source>Notes</source>
-        <translation>備註</translation>
+        <translation>筆記</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="122"/>
@@ -4221,12 +5170,12 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
     <message>
         <location filename="properties_dialog.cpp" line="189"/>
         <source>Series:</source>
-        <translation>系列：</translation>
+        <translation>系列:</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="190"/>
         <source>Title:</source>
-        <translation>標題：</translation>
+        <translation>標題:</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="195"/>
@@ -4238,33 +5187,33 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
         <location filename="properties_dialog.cpp" line="220"/>
         <location filename="properties_dialog.cpp" line="231"/>
         <source>of:</source>
-        <translation>共：</translation>
+        <translation>的：</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="209"/>
         <location filename="properties_dialog.cpp" line="825"/>
         <source>Issue number:</source>
-        <translation>期號：</translation>
+        <translation>發行數量:</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="211"/>
         <source>Volume:</source>
-        <translation>卷：</translation>
+        <translation>卷:</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="218"/>
         <source>Arc number:</source>
-        <translation>故事線編號：</translation>
+        <translation>世界線數量:</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="224"/>
         <source>Story arc:</source>
-        <translation>故事線：</translation>
+        <translation>故事線:</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="229"/>
         <source>alt. number:</source>
-        <translation>替代編號：</translation>
+        <translation>替代。數字：</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="235"/>
@@ -4280,17 +5229,17 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
         <location filename="properties_dialog.cpp" line="239"/>
         <source>Genre:</source>
         <oldsource>Genere:</oldsource>
-        <translation>題材：</translation>
+        <translation>類型:</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="241"/>
         <source>Size:</source>
-        <translation>大小：</translation>
+        <translation>大小:</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="261"/>
         <source>Writer(s):</source>
-        <translation>編劇：</translation>
+        <translation>作者:</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="264"/>
@@ -4300,22 +5249,22 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
     <message>
         <location filename="properties_dialog.cpp" line="271"/>
         <source>Inker(s):</source>
-        <translation>墨稿：</translation>
+        <translation>墨稿:</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="274"/>
         <source>Colorist(s):</source>
-        <translation>上色：</translation>
+        <translation>上色:</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="281"/>
         <source>Letterer(s):</source>
-        <translation>嵌字：</translation>
+        <translation>文本:</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="284"/>
         <source>Cover Artist(s):</source>
-        <translation>封面設計：</translation>
+        <translation>封面設計:</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="291"/>
@@ -4325,42 +5274,42 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
     <message>
         <location filename="properties_dialog.cpp" line="294"/>
         <source>Imprint:</source>
-        <translation>出版品牌：</translation>
+        <translation>印記：</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="315"/>
         <source>Day:</source>
-        <translation>日：</translation>
+        <translation>日:</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="319"/>
         <source>Month:</source>
-        <translation>月：</translation>
+        <translation>月:</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="323"/>
         <source>Year:</source>
-        <translation>年：</translation>
+        <translation>年:</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="331"/>
         <source>Publisher:</source>
-        <translation>出版社：</translation>
+        <translation>出版者:</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="332"/>
         <source>Format:</source>
-        <translation>格式：</translation>
+        <translation>格式:</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="333"/>
         <source>Color/BW:</source>
-        <translation>彩色/黑白：</translation>
+        <translation>彩色/黑白:</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="334"/>
         <source>Age rating:</source>
-        <translation>年齡分級：</translation>
+        <translation>年齡等級:</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="335"/>
@@ -4483,17 +5432,17 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
     <message>
         <location filename="properties_dialog.cpp" line="1545"/>
         <source>The image is invalid.</source>
-        <translation>該影像無效。</translation>
+        <translation>該圖像無效。</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="357"/>
         <source>Synopsis:</source>
-        <translation>簡介：</translation>
+        <translation>概要:</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="364"/>
         <source>Characters:</source>
-        <translation>角色：</translation>
+        <translation>角色:</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="367"/>
@@ -4513,12 +5462,12 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
     <message>
         <location filename="properties_dialog.cpp" line="401"/>
         <source>Review:</source>
-        <translation>評論：</translation>
+        <translation>審查：</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="402"/>
         <source>Notes:</source>
-        <translation>備註：</translation>
+        <translation>筆記:</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="403"/>
@@ -4528,7 +5477,7 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
     <message>
         <location filename="properties_dialog.cpp" line="506"/>
         <source>Comic Vine link: &lt;a style=&apos;color: #FFCB00; text-decoration:none; font-weight:bold;&apos; href=&quot;http://www.comicvine.com/comic/4000-%1/&quot;&gt; view &lt;/a&gt;</source>
-        <translation>Comic Vine 連結：&lt;a style=&apos;color: #FFCB00; text-decoration:none; font-weight:bold;&apos; href=&quot;http://www.comicvine.com/comic/4000-%1/&quot;&gt; 查看 &lt;/a&gt;</translation>
+        <translation>Comic Vine 連接: &lt;a style=&apos;color: #FFCB00; text-decoration:none; font-weight:bold;&apos; href=&quot;http://www.comicvine.com/comic/4000-%1/&quot;&gt; 查看 &lt;/a&gt;</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="528"/>
@@ -4538,12 +5487,12 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
     <message>
         <location filename="properties_dialog.cpp" line="528"/>
         <source>Comic not found. You should update your library.</source>
-        <translation>未找到漫畫，請先更新您的庫。</translation>
+        <translation>未找到漫畫,請先更新您的庫.</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="671"/>
         <source>Edit selected comics information</source>
-        <translation>編輯選取的漫畫資訊</translation>
+        <translation>編輯選中的漫畫資訊</translation>
     </message>
     <message>
         <location filename="properties_dialog.cpp" line="604"/>
@@ -4556,12 +5505,12 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
     <message>
         <location filename="../common/exit_check.cpp" line="13"/>
         <source>7z lib not found</source>
-        <translation>找不到 7z 函式庫</translation>
+        <translation>未找到 7z 庫檔</translation>
     </message>
     <message>
         <location filename="../common/exit_check.cpp" line="13"/>
         <source>unable to load 7z lib from ./utils</source>
-        <translation>無法從 ./utils 載入 7z 函式庫</translation>
+        <translation>無法從 ./utils 載入 7z 庫檔</translation>
     </message>
     <message>
         <location filename="../common/yacreader_global_gui.cpp" line="156"/>
@@ -4591,7 +5540,7 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
     <message>
         <location filename="../custom_widgets/yacreader_sidebar.cpp" line="150"/>
         <source>Folders</source>
-        <translation>資料夾</translation>
+        <translation>檔夾</translation>
     </message>
     <message>
         <location filename="../custom_widgets/yacreader_sidebar.cpp" line="151"/>
@@ -4604,13 +5553,13 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
     <message>
         <location filename="reading_list_management_coordinator.cpp" line="52"/>
         <source>Add new reading lists</source>
-        <translation>新增新的閱讀列表</translation>
+        <translation>添加新的閱讀列表</translation>
     </message>
     <message>
         <location filename="reading_list_management_coordinator.cpp" line="53"/>
         <location filename="reading_list_management_coordinator.cpp" line="192"/>
         <source>List name:</source>
-        <translation>列表名稱：</translation>
+        <translation>列表名稱:</translation>
     </message>
     <message>
         <location filename="reading_list_management_coordinator.cpp" line="69"/>
@@ -4651,17 +5600,17 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
     <message>
         <location filename="reading_list_management_coordinator.cpp" line="154"/>
         <source>Delete list/label</source>
-        <translation>刪除列表/標籤</translation>
+        <translation>刪除 列表/標籤</translation>
     </message>
     <message>
         <location filename="reading_list_management_coordinator.cpp" line="155"/>
         <source>The selected item will be deleted, your comics or folders will NOT be deleted from your disk. Are you sure?</source>
-        <translation>所選項目將被刪除，您的漫畫或資料夾將不會從您的磁碟中刪除。您確定嗎？</translation>
+        <translation>所選項目將被刪除，您的漫畫或檔夾將不會從您的磁片中刪除。 你確定嗎?</translation>
     </message>
     <message>
         <location filename="reading_list_management_coordinator.cpp" line="191"/>
         <source>Rename list name</source>
-        <translation>重新命名列表</translation>
+        <translation>重命名列表</translation>
     </message>
     <message>
         <location filename="reading_list_management_coordinator.cpp" line="191"/>
@@ -4735,6 +5684,24 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
     </message>
 </context>
 <context>
+    <name>ReadingListModel</name>
+    <message>
+        <location filename="db/reading_list_model.cpp" line="742"/>
+        <source>Reading</source>
+        <translation>閱讀中</translation>
+    </message>
+    <message>
+        <location filename="db/reading_list_model.cpp" line="743"/>
+        <source>Recent</source>
+        <translation>最近</translation>
+    </message>
+    <message>
+        <location filename="db/reading_list_model.cpp" line="744"/>
+        <source>History</source>
+        <translation>歷史</translation>
+    </message>
+</context>
+<context>
     <name>ReadingListPage</name>
     <message numerus="yes">
         <location filename="reading_list_page.cpp" line="110"/>
@@ -4766,12 +5733,13 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
     <message>
         <location filename="rename_library_dialog.cpp" line="15"/>
         <source>New Library Name: </source>
+        <oldsource>New Library Name : </oldsource>
         <translation>新庫名： </translation>
     </message>
     <message>
         <location filename="rename_library_dialog.cpp" line="20"/>
         <source>Rename</source>
-        <translation>重新命名</translation>
+        <translation>重命名</translation>
     </message>
     <message>
         <location filename="rename_library_dialog.cpp" line="24"/>
@@ -4781,7 +5749,7 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
     <message>
         <location filename="rename_library_dialog.cpp" line="49"/>
         <source>Rename current library</source>
-        <translation>重新命名目前庫</translation>
+        <translation>重命名當前庫</translation>
     </message>
 </context>
 <context>
@@ -4789,6 +5757,7 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
     <message>
         <location filename="comic_vine/scraper_results_paginator.cpp" line="20"/>
         <source>Number of volumes found: %1</source>
+        <oldsource>Number of volumes found : %1</oldsource>
         <translation>找到的卷數：%1</translation>
     </message>
     <message>
@@ -4800,6 +5769,7 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
     <message>
         <location filename="comic_vine/scraper_results_paginator.cpp" line="44"/>
         <source>Number of %1 found: %2</source>
+        <oldsource>Number of %1 found : %2</oldsource>
         <translation>找到的 %1 數量：%2</translation>
     </message>
 </context>
@@ -4963,7 +5933,7 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
     <message>
         <location filename="db/search_field_registry.cpp" line="129"/>
         <source>Comic genre</source>
-        <translation>漫畫題材</translation>
+        <translation>漫畫類型</translation>
     </message>
     <message>
         <location filename="db/search_field_registry.cpp" line="130"/>
@@ -5082,17 +6052,17 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
         <location filename="comic_vine/search_single_comic.cpp" line="14"/>
         <source>Please provide some additional information for this comic.</source>
         <oldsource>Please provide some additional information.</oldsource>
-        <translation>請提供附加資訊。</translation>
+        <translation>請提供附加資訊.</translation>
     </message>
     <message>
         <location filename="comic_vine/search_single_comic.cpp" line="18"/>
         <source>Series:</source>
-        <translation>系列：</translation>
+        <translation>系列:</translation>
     </message>
     <message>
         <location filename="comic_vine/search_single_comic.cpp" line="21"/>
         <source>Use exact match search. Disable if you want to find volumes that match some of the words in the name.</source>
-        <translation>使用精確匹配搜尋。如果您想要尋找與名稱中某些單字相符的卷，請停用。</translation>
+        <translation>使用精確匹配搜尋。如果您想要尋找與名稱中某些單字相符的捲，請停用。</translation>
     </message>
 </context>
 <context>
@@ -5262,9 +6232,7 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
         <source>Tips:
 Spaces act like AND, and searches are not case-sensitive.
 Use quotes to include spaces in a value.</source>
-        <translation>提示：
-空格等同於 AND，搜尋不區分大小寫。
-使用引號可在一個值內包含空格。</translation>
+        <translation>提示：空格等同於 AND，搜尋不區分大小寫。使用引號可在一個值內包含空格。</translation>
     </message>
     <message>
         <location filename="search_syntax_dialog.cpp" line="251"/>
@@ -5299,7 +6267,7 @@ Use quotes to include spaces in a value.</source>
     <message>
         <location filename="search_syntax_dialog.cpp" line="329"/>
         <source>Examples show the pattern—replace the values with your own.</source>
-        <translation>範例會顯示格式；請將值換成您自己的值。</translation>
+        <translation>範例會顯示格式；請將值換成你自己的值。</translation>
     </message>
     <message>
         <location filename="search_syntax_dialog.cpp" line="335"/>
@@ -5402,17 +6370,17 @@ Use quotes to include spaces in a value.</source>
     <message>
         <location filename="comic_vine/search_volume.cpp" line="12"/>
         <source>Please provide some additional information.</source>
-        <translation>請提供附加資訊。</translation>
+        <translation>請提供附加資訊.</translation>
     </message>
     <message>
         <location filename="comic_vine/search_volume.cpp" line="14"/>
         <source>Series:</source>
-        <translation>系列：</translation>
+        <translation>系列:</translation>
     </message>
     <message>
         <location filename="comic_vine/search_volume.cpp" line="17"/>
         <source>Use exact match search. Disable if you want to find volumes that match some of the words in the name.</source>
-        <translation>使用精確匹配搜尋。如果您想要尋找與名稱中某些單字相符的卷，請停用。</translation>
+        <translation>使用精確匹配搜尋。如果您想要尋找與名稱中某些單字相符的捲，請停用。</translation>
     </message>
 </context>
 <context>
@@ -5420,6 +6388,7 @@ Use quotes to include spaces in a value.</source>
     <message>
         <location filename="comic_vine/select_comic.cpp" line="16"/>
         <source>Please select the right comic info.</source>
+        <oldsource>Please, select the right comic info.</oldsource>
         <translation>請正確選擇漫畫資訊。</translation>
     </message>
     <message>
@@ -5430,12 +6399,12 @@ Use quotes to include spaces in a value.</source>
     <message>
         <location filename="comic_vine/select_comic.cpp" line="106"/>
         <source>loading cover</source>
-        <translation>載入封面</translation>
+        <translation>加載封面</translation>
     </message>
     <message>
         <location filename="comic_vine/select_comic.cpp" line="107"/>
         <source>loading description</source>
-        <translation>載入描述</translation>
+        <translation>加載描述</translation>
     </message>
     <message>
         <location filename="comic_vine/select_comic.cpp" line="157"/>
@@ -5448,6 +6417,7 @@ Use quotes to include spaces in a value.</source>
     <message>
         <location filename="comic_vine/select_volume.cpp" line="31"/>
         <source>Please select the right series for your comic.</source>
+        <oldsource>Please, select the right series for your comic.</oldsource>
         <translation>請選擇正確的漫畫系列。</translation>
     </message>
     <message>
@@ -5463,17 +6433,17 @@ Use quotes to include spaces in a value.</source>
     <message>
         <location filename="comic_vine/select_volume.cpp" line="144"/>
         <source>Nothing found, clear the filter if any.</source>
-        <translation>未找到任何內容，如果有，請清除篩選器。</translation>
+        <translation>未找到任何內容，如果有，請清除過濾器。</translation>
     </message>
     <message>
         <location filename="comic_vine/select_volume.cpp" line="150"/>
         <source>loading cover</source>
-        <translation>載入封面</translation>
+        <translation>加載封面</translation>
     </message>
     <message>
         <location filename="comic_vine/select_volume.cpp" line="151"/>
         <source>loading description</source>
-        <translation>載入描述</translation>
+        <translation>加載描述</translation>
     </message>
     <message>
         <location filename="comic_vine/select_volume.cpp" line="203"/>
@@ -5546,6 +6516,7 @@ Use quotes to include spaces in a value.</source>
     <message>
         <location filename="comic_vine/series_question.cpp" line="12"/>
         <source>You are trying to get information for various comics at once. Are they part of the same series?</source>
+        <oldsource>You are trying to get information for various comics at once, are they part of the same series?</oldsource>
         <translation>您正在嘗試同時獲取多本漫畫的資訊，它們是同一系列的嗎？</translation>
     </message>
     <message>
@@ -5581,7 +6552,7 @@ Use quotes to include spaces in a value.</source>
     <message>
         <location filename="server_config_dialog.cpp" line="54"/>
         <source>Devices on this network can reach your library at the address below.</source>
-        <translation>此網絡中的裝置可透過以下地址存取您的庫。</translation>
+        <translation>此網絡中的裝置可透過以下地址存取你的資料庫。</translation>
     </message>
     <message>
         <location filename="server_config_dialog.cpp" line="68"/>
@@ -5591,7 +6562,7 @@ Use quotes to include spaces in a value.</source>
     <message>
         <location filename="server_config_dialog.cpp" line="69"/>
         <source>Port</source>
-        <translation>連接埠</translation>
+        <translation>端口</translation>
     </message>
     <message>
         <location filename="server_config_dialog.cpp" line="96"/>
@@ -5652,6 +6623,7 @@ Use quotes to include spaces in a value.</source>
     <message>
         <location filename="comic_vine/sort_volume_comics.cpp" line="60"/>
         <source>Please sort the list of comics on the left until it matches the comics&apos; information.</source>
+        <oldsource>Please, sort the list of comics on the left until it matches the comics&apos; information.</oldsource>
         <translation>請在左側對漫畫列表進行排序，直到它與漫畫的資訊相符。</translation>
     </message>
     <message>
@@ -5662,7 +6634,7 @@ Use quotes to include spaces in a value.</source>
     <message>
         <location filename="comic_vine/sort_volume_comics.cpp" line="99"/>
         <source>issues</source>
-        <translation>期</translation>
+        <translation>發行</translation>
     </message>
     <message>
         <location filename="comic_vine/sort_volume_comics.cpp" line="132"/>
@@ -5702,7 +6674,7 @@ Use quotes to include spaces in a value.</source>
     <message>
         <location filename="../common/themes/theme_editor_dialog.cpp" line="68"/>
         <source>i</source>
-        <translation>i</translation>
+        <translation>我</translation>
     </message>
     <message>
         <location filename="../common/themes/theme_editor_dialog.cpp" line="72"/>
@@ -5717,7 +6689,7 @@ Use quotes to include spaces in a value.</source>
     <message>
         <location filename="../common/themes/theme_editor_dialog.cpp" line="74"/>
         <source>Hold to flash the selected value in the UI (magenta / toggled / 0↔10). Releases restore the original.</source>
-        <translation>按住可在 UI 中閃爍所選值（洋紅色/切換/0↔10）。放開後恢復原樣。</translation>
+        <translation>按住可在 UI 中閃爍所選值（洋紅色/切換/0↔10）。發布後恢復原樣。</translation>
     </message>
     <message>
         <location filename="../common/themes/theme_editor_dialog.cpp" line="79"/>
@@ -5727,12 +6699,12 @@ Use quotes to include spaces in a value.</source>
     <message>
         <location filename="../common/themes/theme_editor_dialog.cpp" line="97"/>
         <source>Light</source>
-        <translation>淺色</translation>
+        <translation>亮度</translation>
     </message>
     <message>
         <location filename="../common/themes/theme_editor_dialog.cpp" line="98"/>
         <source>Dark</source>
-        <translation>深色</translation>
+        <translation>黑暗的</translation>
     </message>
     <message>
         <location filename="../common/themes/theme_editor_dialog.cpp" line="101"/>
@@ -5752,27 +6724,27 @@ Use quotes to include spaces in a value.</source>
     <message>
         <location filename="../common/themes/theme_editor_dialog.cpp" line="105"/>
         <source>Theme info</source>
-        <translation>主題資訊</translation>
+        <translation>主題訊息</translation>
     </message>
     <message>
         <location filename="../common/themes/theme_editor_dialog.cpp" line="128"/>
         <source>Parameter</source>
-        <translation>參數</translation>
+        <translation>範圍</translation>
     </message>
     <message>
         <location filename="../common/themes/theme_editor_dialog.cpp" line="128"/>
         <source>Value</source>
-        <translation>值</translation>
+        <translation>價值</translation>
     </message>
     <message>
         <location filename="../common/themes/theme_editor_dialog.cpp" line="153"/>
         <source>Save and apply</source>
-        <translation>儲存並套用</translation>
+        <translation>儲存並應用</translation>
     </message>
     <message>
         <location filename="../common/themes/theme_editor_dialog.cpp" line="154"/>
         <source>Export to file...</source>
-        <translation>匯出到檔案...</translation>
+        <translation>匯出到文件...</translation>
     </message>
     <message>
         <location filename="../common/themes/theme_editor_dialog.cpp" line="155"/>
@@ -5797,7 +6769,7 @@ Use quotes to include spaces in a value.</source>
         <location filename="../common/themes/theme_editor_dialog.cpp" line="539"/>
         <location filename="../common/themes/theme_editor_dialog.cpp" line="570"/>
         <source>true</source>
-        <translation>true</translation>
+        <translation>真的</translation>
     </message>
     <message>
         <location filename="../common/themes/theme_editor_dialog.cpp" line="222"/>
@@ -5805,12 +6777,12 @@ Use quotes to include spaces in a value.</source>
         <location filename="../common/themes/theme_editor_dialog.cpp" line="539"/>
         <location filename="../common/themes/theme_editor_dialog.cpp" line="570"/>
         <source>false</source>
-        <translation>false</translation>
+        <translation>錯誤的</translation>
     </message>
     <message>
         <location filename="../common/themes/theme_editor_dialog.cpp" line="220"/>
         <source>Double-click to toggle</source>
-        <translation>雙擊切換</translation>
+        <translation>按兩下切換</translation>
     </message>
     <message>
         <location filename="../common/themes/theme_editor_dialog.cpp" line="225"/>
@@ -5820,13 +6792,13 @@ Use quotes to include spaces in a value.</source>
     <message>
         <location filename="../common/themes/theme_editor_dialog.cpp" line="240"/>
         <source>Missing</source>
-        <translation type="unfinished">缺少</translation>
+        <translation>缺少</translation>
     </message>
     <message numerus="yes">
         <location filename="../common/themes/theme_editor_dialog.cpp" line="247"/>
         <source>%n value(s) missing</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>缺少 %n 個值</numerusform>
         </translation>
     </message>
     <message>
@@ -5850,13 +6822,13 @@ Use quotes to include spaces in a value.</source>
     <message>
         <location filename="../common/themes/theme_editor_dialog.cpp" line="476"/>
         <source>Save failed</source>
-        <translation>儲存失敗</translation>
+        <translation>保存失敗</translation>
     </message>
     <message>
         <location filename="../common/themes/theme_editor_dialog.cpp" line="476"/>
         <source>Could not open file for writing:
 %1</source>
-        <translation>無法開啟檔案進行寫入：
+        <translation>無法開啟文件進行寫入：
 %1</translation>
     </message>
     <message>
@@ -5896,7 +6868,131 @@ Use quotes to include spaces in a value.</source>
     <message>
         <location filename="comic_vine/title_header.cpp" line="27"/>
         <source>SEARCH</source>
-        <translation>搜尋</translation>
+        <translation>搜索</translation>
+    </message>
+</context>
+<context>
+    <name>TrashDialog</name>
+    <message>
+        <location filename="trash_dialog.cpp" line="63"/>
+        <source>Location:</source>
+        <translation>位置：</translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="73"/>
+        <source>... and %1 more</source>
+        <translation>……還有 %1 個</translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="88"/>
+        <source>Open containing folder</source>
+        <translation>開啟所在資料夾</translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="122"/>
+        <source>Trash</source>
+        <translation>回收站</translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="127"/>
+        <source>Comic</source>
+        <translation>漫畫</translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="127"/>
+        <source>Original folder</source>
+        <translation>原始文件夾</translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="127"/>
+        <source>Trashed</source>
+        <translation>刪除時間</translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="127"/>
+        <source>Size</source>
+        <translation>大小</translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="138"/>
+        <source>Restore</source>
+        <translation>還原</translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="139"/>
+        <location filename="trash_dialog.cpp" line="279"/>
+        <source>Move to the recycle bin</source>
+        <translation>移到系統回收站</translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="140"/>
+        <source>Delete permanently</source>
+        <translation>徹底刪除</translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="141"/>
+        <source>Refresh</source>
+        <translation>重新整理</translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="142"/>
+        <source>Close</source>
+        <translation>關閉</translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="189"/>
+        <source>%1 item(s)</source>
+        <translation>%1 項</translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="192"/>
+        <source>Open trash folder</source>
+        <translation>開啟回收站資料夾</translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="212"/>
+        <source>Missing file</source>
+        <translation>文件缺失</translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="263"/>
+        <source>Unable to restore</source>
+        <translation>無法還原</translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="280"/>
+        <source>The selected comics will be moved to the recycle bin and removed from the trash. Are you sure?</source>
+        <translation>選取的漫畫將被移到系統回收站，並從回收站中移除。確定嗎？</translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="299"/>
+        <source>Unable to move to the recycle bin</source>
+        <translation>無法移到系統回收站</translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="308"/>
+        <source>The selected comics will be permanently deleted from your disk. This cannot be undone.</source>
+        <translation>所選漫畫將從磁碟中徹底刪除。此操作無法撤銷。</translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="315"/>
+        <source>Delete comics permanently</source>
+        <translation>徹底刪除漫畫</translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="333"/>
+        <source>Unable to delete</source>
+        <translation>無法刪除</translation>
+    </message>
+</context>
+<context>
+    <name>UnifiedLibrary::DirectoryModel</name>
+    <message numerus="yes">
+        <location filename="unified_library/unified_directory_model.cpp" line="232"/>
+        <source>%n comic(s)</source>
+        <translation>
+            <numerusform>%n 本漫畫</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -5904,6 +7000,7 @@ Use quotes to include spaces in a value.</source>
     <message>
         <location filename="create_library_dialog.cpp" line="165"/>
         <source>Updating...</source>
+        <oldsource>Updating....</oldsource>
         <translation>更新中...</translation>
     </message>
     <message>
@@ -5943,12 +7040,228 @@ Use quotes to include spaces in a value.</source>
     <message>
         <location filename="comic_vine/model/volumes_model.cpp" line="120"/>
         <source>issues</source>
-        <translation>期</translation>
+        <translation>發行</translation>
     </message>
     <message>
         <location filename="comic_vine/model/volumes_model.cpp" line="122"/>
         <source>publisher</source>
-        <translation>出版社</translation>
+        <translation>出版者</translation>
+    </message>
+</context>
+<context>
+    <name>YACReader</name>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="180"/>
+        <source>The destination folder could not be created.</source>
+        <translation>無法建立目標資料夾。</translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="183"/>
+        <location filename="db/comic_deletion.cpp" line="344"/>
+        <location filename="db/comic_deletion.cpp" line="487"/>
+        <source>The comic file could not be moved. Close any program using it and try again.</source>
+        <translation>無法移動漫畫文件。請關閉正在使用它的程序後重試。</translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="266"/>
+        <location filename="db/comic_deletion.cpp" line="269"/>
+        <location filename="db/comic_deletion.cpp" line="275"/>
+        <source>The comic could not be removed from the trash.</source>
+        <translation>無法把漫畫從回收站中移除。</translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="307"/>
+        <location filename="db/comic_deletion.cpp" line="383"/>
+        <location filename="db/comic_deletion.cpp" line="424"/>
+        <location filename="db/comic_deletion.cpp" line="454"/>
+        <location filename="db/comic_deletion.cpp" line="530"/>
+        <location filename="db/comic_deletion.cpp" line="567"/>
+        <source>The library is not configured.</source>
+        <translation>資料庫未配置。</translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="311"/>
+        <location filename="db/comic_deletion.cpp" line="387"/>
+        <location filename="db/comic_deletion.cpp" line="428"/>
+        <location filename="db/comic_deletion.cpp" line="458"/>
+        <location filename="db/comic_deletion.cpp" line="536"/>
+        <location filename="db/comic_deletion.cpp" line="573"/>
+        <source>The library database could not be opened.</source>
+        <translation>無法打開資料庫數據庫。</translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="316"/>
+        <source>The comic is not part of this library any more.</source>
+        <translation>這本漫畫已不在該資料庫中。</translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="320"/>
+        <source>The comic is not inside the library.</source>
+        <translation>這本漫畫不在資料庫內。</translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="334"/>
+        <source>The comic could not be removed from the library.</source>
+        <translation>無法從資料庫中移除這本漫畫。</translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="405"/>
+        <source>The comic file could not be deleted. Close any program using it and try again.</source>
+        <translation>無法刪除漫畫文件。請關閉正在使用它的程序後重試。</translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="330"/>
+        <location filename="db/comic_deletion.cpp" line="438"/>
+        <source>The comic file could not be moved to the recycle bin. Close any program using it and try again.</source>
+        <translation>無法把漫畫檔案移到系統回收站。請關閉正在使用它的程式後再試一次。</translation>
+    </message>
+    <message>
+        <location filename="yacreader_local_server.cpp" line="699"/>
+        <location filename="db/comic_deletion.cpp" line="326"/>
+        <source>A comic can only be deleted permanently from the Trash.</source>
+        <translation>只有回收站中的漫畫才能被徹底刪除。</translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="338"/>
+        <source>The file was deleted, but the library could not forget the comic.</source>
+        <translation>文件已刪除，但資料庫無法移除這本漫畫。</translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="348"/>
+        <source>deleted</source>
+        <translation>已刪除</translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="360"/>
+        <location filename="db/comic_deletion.cpp" line="366"/>
+        <source>The comic could not be moved to the trash. The file was put back.</source>
+        <translation>無法把漫畫移到回收站。檔案已放回原處。</translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="380"/>
+        <source>The comic is already in the trash. Delete it permanently with Shift+Delete.</source>
+        <translation>這本漫畫已經在回收站裡。請用 Shift+Delete 永久刪除。</translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="391"/>
+        <location filename="db/comic_deletion.cpp" line="395"/>
+        <location filename="db/comic_deletion.cpp" line="432"/>
+        <location filename="db/comic_deletion.cpp" line="436"/>
+        <location filename="db/comic_deletion.cpp" line="462"/>
+        <source>The comic is not in the trash any more.</source>
+        <translation>這本漫畫已不在回收站裡。</translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="403"/>
+        <source>deleting</source>
+        <translation>正在刪除</translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="443"/>
+        <source>The file was moved to the recycle bin, but the library could not forget the comic.</source>
+        <translation>檔案已移入系統回收站，但資料庫無法忘記這本漫畫。</translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="466"/>
+        <source>The metadata of this comic is not in the library any more.</source>
+        <translation>這本漫畫的元數據已不在資料庫中。</translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="483"/>
+        <source>The file of this comic is not in the trash any more.</source>
+        <translation>這本漫畫的檔案已不在回收站裡。</translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="488"/>
+        <source>restored</source>
+        <translation>已還原</translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="492"/>
+        <location filename="db/comic_deletion.cpp" line="518"/>
+        <source>The comic could not be restored. The file was left in the trash.</source>
+        <translation>無法還原這本漫畫。檔案仍留在回收站裡。</translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="544"/>
+        <source>The trash could not be read.</source>
+        <translation>無法讀取回收站。</translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="587"/>
+        <source>The comics of this folder could not be read.</source>
+        <translation>無法讀取此文件夾中的漫畫。</translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="604"/>
+        <source>Some comics of this folder could not be deleted.</source>
+        <translation>此文件夾中的部分漫畫無法刪除。</translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="163"/>
+        <source>Delete comic</source>
+        <translation>刪除漫畫</translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="168"/>
+        <source>The comic will be moved to the recycle bin.</source>
+        <translation>漫畫將被移到系統回收站。</translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="165"/>
+        <source>The comic will be moved to the trash of its library.</source>
+        <translation>漫畫將被移到所屬資料庫的回收站。</translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="58"/>
+        <source>Location:</source>
+        <translation>位置：</translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="68"/>
+        <source>... and %1 more</source>
+        <translation>……還有 %1 個</translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="166"/>
+        <source>It can still be read, restored, or deleted permanently from the Trash. The file stays in the library folder until you delete it for good.</source>
+        <translation>它仍然可以閱讀、還原，或從回收站永久刪除。檔案會留在資料庫資料夾裡，直到你將其永久刪除。</translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="169"/>
+        <source>The library will forget it, so it will not appear in the Trash. Restoring it is up to the recycle bin of your system.</source>
+        <translation>資料庫會忘記它，因此它不會出現在回收站裡。要恢復它只能依靠系統的回收站。</translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="184"/>
+        <source>Delete comic permanently</source>
+        <translation>徹底刪除漫畫</translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="185"/>
+        <source>The comic will be permanently deleted from your disk.</source>
+        <translation>漫畫將從磁盤中徹底刪除。</translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="186"/>
+        <source>This cannot be undone.</source>
+        <translation>此操作無法撤銷。</translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="193"/>
+        <location filename="../common/delete_warning.cpp" line="219"/>
+        <source>Open containing folder</source>
+        <translation>開啟所在資料夾</translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="214"/>
+        <source>Comic already in the Trash</source>
+        <translation>漫畫已在回收站中</translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="215"/>
+        <source>This comic is already in the Trash and only waits for a permanent deletion. Use Shift+Delete to delete it for good.</source>
+        <translation>這本漫畫已在回收站中，只等待永久刪除。請用 Shift+Delete 將其徹底刪除。</translation>
     </message>
 </context>
 <context>
@@ -5956,7 +7269,7 @@ Use quotes to include spaces in a value.</source>
     <message>
         <location filename="../custom_widgets/yacreader_3d_flow_config_widget.cpp" line="19"/>
         <source>Presets:</source>
-        <translation>預設：</translation>
+        <translation>預設:</translation>
     </message>
     <message>
         <location filename="../custom_widgets/yacreader_3d_flow_config_widget.cpp" line="21"/>
@@ -5986,12 +7299,12 @@ Use quotes to include spaces in a value.</source>
     <message>
         <location filename="../custom_widgets/yacreader_3d_flow_config_widget.cpp" line="77"/>
         <source>Show advanced settings</source>
-        <translation>顯示進階選項</translation>
+        <translation>顯示高級選項</translation>
     </message>
     <message>
         <location filename="../custom_widgets/yacreader_3d_flow_config_widget.cpp" line="86"/>
         <source>Custom:</source>
-        <translation>自訂：</translation>
+        <translation>自定義:</translation>
     </message>
     <message>
         <location filename="../custom_widgets/yacreader_3d_flow_config_widget.cpp" line="89"/>
@@ -6016,7 +7329,7 @@ Use quotes to include spaces in a value.</source>
     <message>
         <location filename="../custom_widgets/yacreader_3d_flow_config_widget.cpp" line="113"/>
         <source>Zoom</source>
-        <translation>Zoom</translation>
+        <translation>縮放</translation>
     </message>
     <message>
         <location filename="../custom_widgets/yacreader_3d_flow_config_widget.cpp" line="119"/>
@@ -6036,12 +7349,12 @@ Use quotes to include spaces in a value.</source>
     <message>
         <location filename="../custom_widgets/yacreader_3d_flow_config_widget.cpp" line="137"/>
         <source>Visibility</source>
-        <translation>可見度</translation>
+        <translation>透明度</translation>
     </message>
     <message>
         <location filename="../custom_widgets/yacreader_3d_flow_config_widget.cpp" line="143"/>
         <source>Light</source>
-        <translation>光照</translation>
+        <translation>亮度</translation>
     </message>
     <message>
         <location filename="../custom_widgets/yacreader_3d_flow_config_widget.cpp" line="149"/>
@@ -6051,12 +7364,12 @@ Use quotes to include spaces in a value.</source>
     <message>
         <location filename="../custom_widgets/yacreader_3d_flow_config_widget.cpp" line="181"/>
         <source>Low Performance</source>
-        <translation>低效能</translation>
+        <translation>低性能</translation>
     </message>
     <message>
         <location filename="../custom_widgets/yacreader_3d_flow_config_widget.cpp" line="183"/>
         <source>High Performance</source>
-        <translation>高效能</translation>
+        <translation>高性能</translation>
     </message>
     <message>
         <location filename="../custom_widgets/yacreader_3d_flow_config_widget.cpp" line="194"/>
@@ -6066,7 +7379,7 @@ Use quotes to include spaces in a value.</source>
     <message>
         <location filename="../custom_widgets/yacreader_3d_flow_config_widget.cpp" line="202"/>
         <source>Performance:</source>
-        <translation>效能：</translation>
+        <translation>性能:</translation>
     </message>
 </context>
 <context>
@@ -6074,17 +7387,17 @@ Use quotes to include spaces in a value.</source>
     <message>
         <location filename="trayicon_controller.cpp" line="51"/>
         <source>&amp;Restore</source>
-        <translation>還原(&amp;R)</translation>
+        <translation>複位(&amp;R)</translation>
     </message>
     <message>
         <location filename="trayicon_controller.cpp" line="78"/>
         <source>Systray</source>
-        <translation>系統匣</translation>
+        <translation>系統託盤</translation>
     </message>
     <message>
         <location filename="trayicon_controller.cpp" line="79"/>
         <source>YACReaderLibrary will keep running in the system tray. To terminate the program, choose &lt;b&gt;Quit&lt;/b&gt; in the context menu of the system tray icon.</source>
-        <translation>YACReaderLibrary 將繼續在系統匣中執行。想要終止程式，請在系統匣圖示的快顯功能表中選擇&lt;b&gt;退出&lt;/b&gt;。</translation>
+        <translation>YACReaderLibrary 將繼續在系統託盤中運行. 想要終止程式, 請在系統託盤圖示的上下文菜單中選擇&lt;b&gt;退出&lt;/b&gt;.</translation>
     </message>
 </context>
 <context>
@@ -6139,6 +7452,19 @@ Use quotes to include spaces in a value.</source>
     </message>
 </context>
 <context>
+    <name>YACReaderContentViewsManager</name>
+    <message>
+        <location filename="yacreader_content_views_manager.cpp" line="254"/>
+        <source>No comics in any library</source>
+        <translation>任何資料庫中都沒有漫畫</translation>
+    </message>
+    <message>
+        <location filename="yacreader_content_views_manager.cpp" line="262"/>
+        <source>Trash is empty</source>
+        <translation>回收站是空的</translation>
+    </message>
+</context>
+<context>
     <name>YACReaderFieldEdit</name>
     <message>
         <location filename="../custom_widgets/yacreader_field_edit.cpp" line="9"/>
@@ -6149,7 +7475,7 @@ Use quotes to include spaces in a value.</source>
     <message>
         <location filename="../custom_widgets/yacreader_field_edit.cpp" line="11"/>
         <source>Restore to default</source>
-        <translation>恢復預設</translation>
+        <translation>恢復默認</translation>
     </message>
 </context>
 <context>
@@ -6167,7 +7493,15 @@ Use quotes to include spaces in a value.</source>
     <message>
         <location filename="../custom_widgets/yacreader_field_plain_text_edit.cpp" line="10"/>
         <source>Restore to default</source>
-        <translation>恢復預設</translation>
+        <translation>恢復默認</translation>
+    </message>
+</context>
+<context>
+    <name>YACReaderLibrary</name>
+    <message>
+        <location filename="yacreader_local_server.cpp" line="506"/>
+        <source>YACReader Library is running without a window, so it cannot show comics.</source>
+        <translation>YACReader 資料庫正在無視窗執行，無法顯示漫畫。</translation>
     </message>
 </context>
 <context>
@@ -6175,7 +7509,7 @@ Use quotes to include spaces in a value.</source>
     <message>
         <location filename="../custom_widgets/yacreader_options_dialog.cpp" line="21"/>
         <source>Save</source>
-        <translation>儲存</translation>
+        <translation>保存</translation>
     </message>
     <message>
         <location filename="../custom_widgets/yacreader_options_dialog.cpp" line="22"/>
@@ -6206,14 +7540,14 @@ Use quotes to include spaces in a value.</source>
 <context>
     <name>YACReaderSearchLineEdit</name>
     <message>
-        <location filename="../custom_widgets/yacreader_search_line_edit.cpp" line="27"/>
+        <location filename="../custom_widgets/yacreader_search_line_edit.cpp" line="29"/>
         <source>Search filters</source>
         <translation>搜尋篩選器</translation>
     </message>
     <message>
-        <location filename="../custom_widgets/yacreader_search_line_edit.cpp" line="47"/>
+        <location filename="../custom_widgets/yacreader_search_line_edit.cpp" line="52"/>
         <source>type to search</source>
-        <translation>輸入以搜尋</translation>
+        <translation>搜索類型</translation>
     </message>
 </context>
 </TS>

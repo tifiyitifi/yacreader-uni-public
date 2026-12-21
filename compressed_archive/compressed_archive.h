@@ -1,6 +1,8 @@
 #ifndef COMPRESSED_ARCHIVE_H
 #define COMPRESSED_ARCHIVE_H
 
+#include "../common/archive_solid.h"
+
 #include <QObject>
 
 class ExtractDelegate;
@@ -31,6 +33,9 @@ public slots:
     QList<QString> getFileNames();
     bool isValid();
     bool toolsLoaded();
+    // Whether the opened archive stores its entries as one solid stream. The
+    // 7z backend asks the archive; a backend that cannot tell says Unknown.
+    ArchiveSolid isSolid() const;
 
 private:
     SevenZipInterface *szInterface;

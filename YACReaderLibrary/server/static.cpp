@@ -22,7 +22,7 @@ LibrariesUpdateCoordinator *Static::librariesUpdateCoordinator = nullptr;
 
 QString Static::getConfigFileName()
 {
-    return QString("%1/%2.ini").arg(getConfigDir()).arg(QCoreApplication::applicationName());
+    return QString("%1/YACReaderLibrary.ini").arg(getConfigDir());
 }
 
 QString Static::getConfigDir()
@@ -37,7 +37,7 @@ QString Static::getConfigDir()
     QString binDir = QCoreApplication::applicationDirPath();
 #endif
     QString organization = QCoreApplication::organizationName();
-    QString configFileName = QCoreApplication::applicationName() + ".ini";
+    QString configFileName = "YACReaderLibrary.ini";
 
     QStringList searchList;
     searchList.append(QDir::cleanPath(binDir));

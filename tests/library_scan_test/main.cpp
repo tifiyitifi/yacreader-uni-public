@@ -110,6 +110,9 @@ private slots:
     void folderUpdateDeletesTheMissingComicsOfRemovedFolders();
     void updateGivesANewFileItsMissingComic();
     void folderUpdateGivesANewFileItsMissingComic();
+    void folderUpdateAtTheRootUpdatesTheWholeLibrary();
+    void folderUpdateRefusesAFolderTheLibraryDoesNotKnow();
+    void folderUpdateInheritsTheRecordOfTheOriginal();
     void updateKeepsTheRowsAfterANewNumberedName();
     void updateTakesAChangedNameAsANewFile();
     void updateDoesNotEnterALoopOfLinks();
@@ -224,10 +227,14 @@ bool LibraryScanTest::scanFolder(const QString &relativePath)
     bool failed = false;
     connect(&creator, &LibraryCreator::failedOpeningDB, this, [&failed](const QString &error) { qWarning() << error; failed = true; }, Qt::DirectConnection);
 
-    const auto folderId = value(QString("SELECT id FROM folder WHERE path = '/%1'").arg(relativePath)).toULongLong();
-    creator.updateFolder(source, LibraryPaths::libraryDataPath(source), source + "/" + relativePath, folderId);
+    const auto folderPath = relativePath.isEmpty() ? QStringLiteral("/") : QStringLiteral("/") + relativePath;
+    const auto folderId = value(QStringLiteral("SELECT id FROM folder WHERE path = '%1'").arg(folderPath)).toULongLong();
+    if (folderId == 0)
+        return false;
+    if (!creator.updateFolder(source, LibraryPaths::libraryDataPath(source), folderId))
+        return false;
     creator.start();
-    return folderId != 0 && creator.wait(120000) && !failed;
+    return creator.wait(120000) && !failed;
 }
 
 bool LibraryScanTest::addMissingComics()
@@ -637,6 +644,113 @@ void LibraryScanTest::folderUpdateGivesANewFileItsMissingComic()
 
     QCOMPARE(value("SELECT ci.number FROM comic c INNER JOIN comic_info ci ON ci.id = c.comicInfoId WHERE c.path = '/c/d/Dee #2.cbz'"), QString("2"));
     QCOMPARE(rows("SELECT COUNT(*) FROM placeholder"), QStringList({ "0" }));
+}
+
+void LibraryScanTest::folderUpdateInheritsTheRecordOfTheOriginal()
+{
+    // The copy the reader registered is a new file in the folder. The scan has
+    // to insert it and write the record of the original on it, in the same
+    // transaction, before any model reads the folder again.
+    const QString sourceInfo = value("SELECT comicInfoId FROM comic WHERE path = '/a.cbz'");
+    QVERIFY(!sourceInfo.isEmpty());
+    QVERIFY(withDatabase([&](QSqlDatabase &db) {
+        QSqlQuery query(db);
+        return query.exec("UPDATE comic_info SET title = 'Source title', writer = 'Writer', tags = 'a,b', "
+                          "type = 3, rating = 4.5 WHERE id = " +
+                          sourceInfo) &&
+                query.exec("INSERT INTO reading_list (id, name) VALUES (1, 'List')") &&
+                query.exec("INSERT INTO reading_list_entry (reading_list_id, ordering, comic_info_id) VALUES (1, 0, " + sourceInfo + ")");
+    }));
+
+    QVERIFY(writeComic("a-edit.cbz", Qt::red));
+
+    QSettings settings(root->filePath("settings.ini"), QSettings::IniFormat);
+    settings.setValue(COMPARE_MODIFIED_DATE_ON_LIBRARY_UPDATES, false);
+    settings.sync();
+
+    LibraryCreator creator(&settings);
+    bool failed = false;
+    connect(&creator, &LibraryCreator::failedOpeningDB, this, [&failed](const QString &error) {
+        qWarning() << error;
+        failed = true; }, Qt::DirectConnection);
+
+    CopyInheritance inherit;
+    inherit.sourceComicInfoId = sourceInfo.toLongLong();
+    inherit.copyRelativePath = QStringLiteral("/a-edit.cbz");
+    inherit.metadata = true;
+    inherit.lists = true;
+    QVERIFY(creator.updateFolder(source, LibraryPaths::libraryDataPath(source), 1, inherit));
+    creator.start();
+    QVERIFY(creator.wait(120000));
+    QVERIFY(!failed);
+
+    const QString copyInfo = value("SELECT comicInfoId FROM comic WHERE path = '/a-edit.cbz'");
+    QVERIFY(!copyInfo.isEmpty());
+    QCOMPARE(value("SELECT title || '|' || writer || '|' || tags || '|' || type || '|' || rating "
+                   "FROM comic_info WHERE id = " +
+                   copyInfo),
+             QString("Source title|Writer|a,b|3|4.5"));
+    QCOMPARE(value("SELECT COUNT(*) FROM reading_list_entry WHERE comic_info_id = " + copyInfo), QString("1"));
+    // The copy keeps its own identity and page count.
+    QCOMPARE(value("SELECT numPages FROM comic_info WHERE id = " + copyInfo),
+             value("SELECT numPages FROM comic_info WHERE id = " + sourceInfo));
+}
+
+void LibraryScanTest::folderUpdateAtTheRootUpdatesTheWholeLibrary()
+{
+    QSettings settings(root->filePath("settings.ini"), QSettings::IniFormat);
+    settings.setValue(COMPARE_MODIFIED_DATE_ON_LIBRARY_UPDATES, false);
+    settings.sync();
+
+    QVERIFY(writeComic("new-root.cbz", Qt::darkGreen));
+
+    // The root is the folder of the whole library: updating it has to find a file of the root
+    // itself, and to leave the count of the root right. The id of the root is what makes the
+    // count refresh at all: the old scan took the id of the caller, and the page had none.
+    LibraryCreator creator(&settings);
+    bool failed = false;
+    connect(&creator, &LibraryCreator::failedOpeningDB, this, [&failed](const QString &error) {
+        qWarning() << error;
+        failed = true; }, Qt::DirectConnection);
+
+    QVERIFY(creator.updateFolder(source, LibraryPaths::libraryDataPath(source), 1));
+    creator.start();
+    QVERIFY(creator.wait(120000));
+    QVERIFY(!failed);
+
+    QCOMPARE(value("SELECT COUNT(*) FROM comic WHERE path = '/new-root.cbz'"), QString("1"));
+    const auto children = value("SELECT COUNT(*) FROM folder WHERE parentId = 1 AND id <> 1").toInt() +
+            value("SELECT COUNT(*) FROM comic WHERE parentId = 1").toInt();
+    QCOMPARE(value("SELECT numChildren FROM folder WHERE id = 1").toInt(), children);
+}
+
+void LibraryScanTest::folderUpdateRefusesAFolderTheLibraryDoesNotKnow()
+{
+    QSettings settings(root->filePath("settings.ini"), QSettings::IniFormat);
+    settings.setValue(COMPARE_MODIFIED_DATE_ON_LIBRARY_UPDATES, false);
+    settings.sync();
+
+    // An id that names no folder of this library. The folder to update is resolved against the
+    // database, never taken from the caller: an id of another library, or 0, used to scan the
+    // root of the library, or the working directory when the path was empty.
+    QVERIFY(writeComic("outside/new.cbz", Qt::darkRed));
+    const auto comicsBefore = rows("SELECT id, path FROM comic ORDER BY id");
+    const auto foldersBefore = rows("SELECT id, path FROM folder ORDER BY id");
+
+    LibraryCreator creator(&settings);
+    bool failed = false;
+    connect(&creator, &LibraryCreator::failedOpeningDB, this, [&failed](const QString &error) {
+        qWarning() << error;
+        failed = true; }, Qt::DirectConnection);
+
+    const auto missingFolderId = value("SELECT MAX(id) FROM folder").toULongLong() + 1;
+    QVERIFY(!creator.updateFolder(source, LibraryPaths::libraryDataPath(source), missingFolderId));
+    QVERIFY(failed);
+    // The refusal has to happen before the thread starts: a started creator would run the
+    // paths of its previous call.
+    QVERIFY(!creator.isRunning());
+    QCOMPARE(rows("SELECT id, path FROM comic ORDER BY id"), comicsBefore);
+    QCOMPARE(rows("SELECT id, path FROM folder ORDER BY id"), foldersBefore);
 }
 
 // "9" sorts before "10", so a new "9" must not make the rows of "10" and "11" look missing

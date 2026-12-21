@@ -1,6 +1,7 @@
 #ifndef HEADER_MODEL_H
 #define HEADER_MODEL_H
 
+#include <QMenu>
 #include <QObject>
 #include <QString>
 
@@ -32,6 +33,10 @@ public:
 
     QString folderName() const { return currentFolderName; }
     void setFolderName(const QString &name);
+    // The folder name is elided to the header width, so a long one or a page that names
+    // several libraries puts the rest in a tooltip.
+    QString folderNameToolTip() const { return folderNameToolTipText; }
+    void setFolderNameToolTip(const QString &toolTip);
 
     bool isEnabled() const { return enabled; }
     void setEnabled(bool enabled);
@@ -51,6 +56,7 @@ public:
 
 signals:
     void folderNameChanged(const QString &name);
+    void folderNameToolTipChanged(const QString &toolTip);
     void enabledChanged(bool enabled);
     // Views show the text without reporting it back.
     void searchTextSet(const QString &text);
@@ -63,6 +69,7 @@ signals:
 private:
     HeaderActions headerActions;
     QString currentFolderName;
+    QString folderNameToolTipText;
     QString currentSearchText;
     QMenu *menu = nullptr;
     bool enabled = true;

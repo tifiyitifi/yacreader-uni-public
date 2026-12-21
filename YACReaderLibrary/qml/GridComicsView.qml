@@ -14,6 +14,20 @@ import QtQuick.Controls.Basic
 import QtQml.Models
 
 SplitView {
+    id: gridViewRoot
+
+    // locate-in-library: the row the view has to scroll to. It is called once the model reset
+    // of the folder load has been handled, so the delegate of the row exists.
+    function revealLocateTarget() {
+        const sourceRow = currentIndexHelper.locateSourceRow
+        if (sourceRow < 0)
+            return
+        const viewRow = currentIndexHelper.viewRowForComicRow(sourceRow)
+        if (viewRow < 0 || viewRow >= grid.count)
+            return
+        grid.positionViewAtIndex(viewRow, GridView.Center)
+    }
+
     orientation: Qt.Horizontal
     handle: Rectangle {
         border.width : 0
@@ -119,9 +133,14 @@ SplitView {
                     onFocusViewRowRequested: viewRow => grid.focusItemFromPointer(viewRow)
                     onRateRequested: (sourceRow, rating) => comicRatingHelper.rate(sourceRow, rating)
                     onSelectRangeRequested: (from, to) => currentIndexHelper.selectComicRange(from, to)
-                    onSetCurrentViewRowRequested: viewRow => grid.setCurrentIndexFromPointer(viewRow)
+                    onSetCurrentViewRowRequested: viewRow => {
+                        grid.setCurrentIndexFromPointer(viewRow)
+                        currentIndexHelper.setCurrentViewRow(viewRow)
+                    }
                     onSetCurrentComicRowRequested: sourceRow => {
-                        grid.setCurrentIndexFromPointer(currentIndexHelper.viewRowForComicRow(sourceRow))
+                        const viewRow = currentIndexHelper.viewRowForComicRow(sourceRow)
+                        grid.setCurrentIndexFromPointer(viewRow)
+                        currentIndexHelper.setCurrentViewRow(viewRow)
                     }
                     onStartDragRequested: dragManager.startDrag()
                 }
@@ -356,7 +375,7 @@ SplitView {
                                     id: currentComicInfoPages
                                     color: currentComicDetailsFlowView.infoFlowTextColor
                                     font: currentComicDetailsFlowView.infoFont
-                                    text: (currentComicInfo.numPages ? currentComicInfo.numPages : "") + " pages"
+                                    text: currentComicInfo.numPages ? qsTr("%1 pages").arg(currentComicInfo.numPages) : ""
                                     rightPadding: 20
                                     visible: currentComicInfo.numPages ? true : false
                                 }
@@ -365,7 +384,7 @@ SplitView {
                                     id: currentComicInfoShowInComicVine
                                     font: currentComicDetailsFlowView.infoFont
                                     color: themeLinkColor
-                                    text: "Show in Comic Vine"
+                                    text: qsTr("Show in Comic Vine")
                                     visible: currentComicInfo.comicVineID ? true : false
                                     MouseArea {
                                         anchors.fill: parent
@@ -482,7 +501,7 @@ SplitView {
 
                         Button {
                             containmentMask: null
-                            text: "Read"
+                            text: qsTr("Read")
                             id: readButton
                             x: currentCoverElement.anchors.rightMargin + currentCoverElement.paintedWidth + currentCoverElement.anchors.rightMargin
                             anchors.bottom: currentCoverElement.bottom
@@ -555,6 +574,10 @@ SplitView {
 
                 currentIndex: -1
                 cacheBuffer: 0
+                // The page of the grid is replaced by a reset whenever the source changes, and
+                // resetting throws away every delegate on screen. Reusing them makes the next
+                // page take the ones the reset released instead of building them again.
+                reuseItems: true
                 readonly property var wheelAwareHeader: headerItem
 
                 interactive: true

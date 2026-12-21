@@ -10,6 +10,7 @@
 #include "db_helper.h"
 #include "descriptive_comic_metadata.h"
 #include "search_query.h"
+#include "unified_library_order.h"
 #include "yacreader_global.h"
 #include "yacreader_libraries.h"
 #include "yacreader_server_data_helper.h"
@@ -256,6 +257,19 @@ QList<Loader> loaders()
                  return -1;
              const auto rows = model->rowCount();
              held = model;
+             return rows;
+         } },
+        // unified-library: the order of every library, which the unified page is built from
+        { "desktop", "unified order", [=](const QString &path, qulonglong, std::shared_ptr<void> &held, qint64 &) {
+             UnifiedLibrary::LibraryRef library;
+             library.name = "benchmark";
+             library.path = path;
+             library.dataPath = dataPath(path);
+
+             auto result = std::make_shared<UnifiedLibrary::OrderBuilder::Result>(
+                     UnifiedLibrary::OrderBuilder::build({ library }));
+             const auto rows = static_cast<int>(result->rows.size());
+             held = result;
              return rows;
          } },
         { "server", "folder content", [](const QString &, qulonglong libraryId, std::shared_ptr<void> &held, qint64 &jsonBytes) { return heldJson(libraryId, DBHelper::getFolderComicsFromLibrary(libraryId, 2), held, jsonBytes); } },

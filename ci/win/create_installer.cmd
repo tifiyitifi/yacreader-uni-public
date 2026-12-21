@@ -23,6 +23,11 @@ copy %exe_path%\YACReader.exe .
 copy %exe_path%\YACReaderLibrary.exe .
 copy %exe_path%\YACReaderLibraryServer.exe .
 
+rem OCR capture: the reader launches yacreader-ocr.exe and loads RapidOCR, ONNX
+rem Runtime, OpenCC and the models from the ocr\ folder next to the executables.
+copy %exe_path%\yacreader-ocr.exe .
+xcopy %exe_path%\ocr .\ocr /i /e
+
 rem WINDEPLOYQT_EXTRA_ARGS lets cross builds point the host windeployqt at the
 rem target Qt (e.g. --qtpaths C:\Qt\<ver>\msvc2022_arm64\bin\qtpaths.bat),
 rem otherwise it deploys DLLs for the host architecture.
@@ -56,10 +61,12 @@ for /r %src_path%\build %%f in (*.qm) do (
 copy %src_path%\vc_redist.%ARCH%.exe .
 
 set /p VERSION=<%src_path%\VERSION
+set /p UPSTREAM_VERSION=<%src_path%\UPSTREAM_VERSION
 echo %VERSION%
+echo %UPSTREAM_VERSION%
 
 echo "iscc start"
-iscc /DVERSION=%VERSION% /DPLATFORM=%ARCH% /DCOMPRESSED_ARCHIVE_BACKEND=%COMPRESSION% /DBUILD_NUMBER=%BUILD_NUMBER% build_installer_qt6.iss || exit /b
+iscc /DVERSION=%VERSION% /DUPSTREAM_VERSION=%UPSTREAM_VERSION% /DPLATFORM=%ARCH% /DCOMPRESSED_ARCHIVE_BACKEND=%COMPRESSION% /DBUILD_NUMBER=%BUILD_NUMBER% build_installer_qt6.iss || exit /b
 echo "iscc done!"
 
 cd ..

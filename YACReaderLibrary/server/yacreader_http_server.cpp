@@ -31,7 +31,7 @@ void YACReaderHttpServer::start(quint16 port)
 {
     // Initialize the core application
     QCoreApplication *app = QCoreApplication::instance();
-    QString configFileName = YACReader::getSettingsPath() + "/" + QCoreApplication::applicationName() + ".ini";
+    QString configFileName = YACReader::getSettingsPath() + "/YACReaderLibrary.ini";
 
     Static::yacreaderSessionStore = new YACReaderHttpSessionStore(app);
 

@@ -24,6 +24,7 @@
 
 #include <QActionGroup>
 #include <QMenu>
+#include <QStyle>
 #include <QtCore>
 
 LibraryWindowActions::LibraryWindowActions()
@@ -76,6 +77,12 @@ void LibraryWindowActions::createActions(LibraryWindow *window, QSettings *setti
     updateLibraryAction->setToolTip(tr("Update current library"));
     updateLibraryAction->setData(UPDATE_LIBRARY_ACTION_YL);
     updateLibraryAction->setShortcut(ShortcutsManager::getShortcutsManager().getShortcut(UPDATE_LIBRARY_ACTION_YL));
+
+    // No shortcut: it empties a library on purpose, so it is only reached from a
+    // menu, and only while the loaded library's folder is empty.
+    emptyLibraryAction = new QAction(tr("Clear library contents..."), window);
+    emptyLibraryAction->setToolTip(tr("Remove every comic and folder from the current library and keep its folder"));
+    emptyLibraryAction->setDisabled(true);
 
     backupLibraryAction = new QAction(tr("Back up library database"), window);
     backupLibraryAction->setToolTip(tr("Create a backup of the current library database"));
@@ -136,6 +143,26 @@ void LibraryWindowActions::createActions(LibraryWindow *window, QSettings *setti
     saveCoversToAction->setToolTip(tr("Save covers of the selected comics as JPG files"));
     saveCoversToAction->setData(SAVE_COVERS_TO_ACTION_YL);
     saveCoversToAction->setShortcut(ShortcutsManager::getShortcutsManager().getShortcut(SAVE_COVERS_TO_ACTION_YL));
+
+    // compare: needs exactly two selected comics, which is why it starts disabled
+    compareComicsAction = new QAction(tr("Compare two comics"), window);
+    compareComicsAction->setToolTip(tr("Open the two selected comics in one reader window, left and right"));
+    compareComicsAction->setData(COMPARE_COMICS_ACTION_YL);
+    // The key is the user's (Shift+P by default) and the menus show it: the action carries it,
+    // and QMenu draws the current binding at the right of the entry.
+    compareComicsAction->setShortcut(ShortcutsManager::getShortcutsManager().getShortcut(COMPARE_COMICS_ACTION_YL));
+    compareComicsAction->setEnabled(false);
+    // compare: the window carries the action so its shortcut works without a menu bar, and
+    // the comics context menu is what shows it.
+    window->addAction(compareComicsAction);
+
+    // page-edit: the two selected files in the same-source pair window. It is
+    // only in the comic context menus: no shortcut, no main menu entry.
+    compareCutCopiesAction = new QAction(tr("Compare cut copies"), window);
+    compareCutCopiesAction->setObjectName(QStringLiteral("compareCutCopiesAction"));
+    compareCutCopiesAction->setToolTip(tr("Walk a comic against one of its cut copies, page by page"));
+    compareCutCopiesAction->setEnabled(false);
+    window->addAction(compareCutCopiesAction);
 
     setAsReadAction = new QAction(tr("Set as read"), window);
     setAsReadAction->setToolTip(tr("Set comic as read"));
@@ -253,6 +280,82 @@ void LibraryWindowActions::createActions(LibraryWindow *window, QSettings *setti
     }
 
     //----
+
+    // One button for the whole folder panel: the menu is the single control of what it
+    // lists, and its icon is the mode that is on.
+    folderPanelModeAction = new QAction(tr("Folder panel"), window);
+    folderPanelModeAction->setToolTip(tr("What the folder panel lists"));
+
+    auto *folderPanelMenu = new QMenu(window);
+    auto *folderPanelModes = new QActionGroup(folderPanelMenu);
+    folderPanelModes->setExclusive(true);
+
+    pathTreeModeAction = folderPanelMenu->addAction(tr("Path tree"));
+    pathTreeModeAction->setToolTip(tr("The folders of the library, as they are on disk"));
+    pathTreeModeAction->setCheckable(true);
+    folderPanelModes->addAction(pathTreeModeAction);
+
+    allDirectoriesModeAction = folderPanelMenu->addAction(tr("All directories"));
+    allDirectoriesModeAction->setToolTip(tr("Every folder that holds comics, of every library"));
+    allDirectoriesModeAction->setCheckable(true);
+    folderPanelModes->addAction(allDirectoriesModeAction);
+
+    allItemsModeAction = folderPanelMenu->addAction(tr("All items"));
+    allItemsModeAction->setToolTip(tr("One row per library, with all of its comics in one list"));
+    allItemsModeAction->setCheckable(true);
+    folderPanelModes->addAction(allItemsModeAction);
+
+    // The modes are three answers to the same question, and the reason the panel keeps a
+    // library row in All directories is not obvious from the outside: the menu explains it.
+    folderPanelMenu->addSeparator();
+    folderModesHelpAction = folderPanelMenu->addAction(tr("About"));
+    folderModesHelpAction->setToolTip(tr("How the three folder views differ"));
+
+    folderPanelModeAction->setMenu(folderPanelMenu);
+
+    showHistoryAction = new QAction(tr("Reading history"), window);
+    showHistoryAction->setToolTip(tr("Show the comics that were opened, the most recent first"));
+    showHistoryAction->setData(SHOW_HISTORY_ACTION_YL);
+    showHistoryAction->setShortcut(ShortcutsManager::getShortcutsManager().getShortcut(SHOW_HISTORY_ACTION_YL));
+    showHistoryAction->setShortcutContext(Qt::WindowShortcut);
+    showHistoryAction->setCheckable(true);
+    // The action lives in the toolbar of the comics view, which the grid embeds. The window
+    // holds it too, so the key works whatever has the focus.
+    window->addAction(showHistoryAction);
+
+    // The "?" of every panel: what the panel is for, so the sections of the window explain
+    // themselves where they are used.
+    librariesHelpAction = new QAction(tr("About this panel"), window);
+    librariesHelpAction->setToolTip(tr("What this panel is for"));
+    foldersHelpAction = new QAction(tr("About this panel"), window);
+    foldersHelpAction->setToolTip(tr("What this panel is for"));
+    readingListsHelpAction = new QAction(tr("About this panel"), window);
+    readingListsHelpAction->setToolTip(tr("What this panel is for"));
+    historyHelpAction = new QAction(tr("About the reading history"), window);
+    historyHelpAction->setToolTip(tr("How this page is built"));
+
+    previousPageAction = new QAction(tr("Previous page"), window);
+    previousPageAction->setToolTip(tr("Show the previous page of the list"));
+    previousPageAction->setShortcut(QKeySequence(QStringLiteral("Ctrl+PgUp")));
+    nextPageAction = new QAction(tr("Next page"), window);
+    nextPageAction->setToolTip(tr("Show the next page of the list"));
+    nextPageAction->setShortcut(QKeySequence(QStringLiteral("Ctrl+PgDown")));
+
+    firstPageAction = new QAction(tr("First page"), window);
+    firstPageAction->setToolTip(tr("Show the first page of the list"));
+    lastPageAction = new QAction(tr("Last page"), window);
+    lastPageAction->setToolTip(tr("Show the last page of the list"));
+
+    openWithinLibraryAction = new QAction(tr("Open within this library"), window);
+    openWithinLibraryAction->setToolTip(tr("Open the comic and read the list of its own library"));
+    openWithinSearchAction = new QAction(tr("Open within search results"), window);
+    openWithinSearchAction->setToolTip(tr("Open the comic and read the current search results"));
+    showInLibraryAction = new QAction(tr("Show in library"), window);
+    showInLibraryAction->setToolTip(tr("Leave the unified list and show the folder of this comic"));
+
+    // The pager is not part of the theme: a skip icon says what the buttons do.
+    firstPageAction->setIcon(window->style()->standardIcon(QStyle::SP_MediaSkipBackward));
+    lastPageAction->setIcon(window->style()->standardIcon(QStyle::SP_MediaSkipForward));
 
     openContainingFolderAction = new QAction(window);
     openContainingFolderAction->setText(tr("Open folder..."));
@@ -376,6 +479,18 @@ void LibraryWindowActions::createActions(LibraryWindow *window, QSettings *setti
     deleteComicsAction->setText(tr("Delete selected comics"));
     deleteComicsAction->setData(DELETE_COMICS_ACTION_YL);
     deleteComicsAction->setShortcut(ShortcutsManager::getShortcutsManager().getShortcut(DELETE_COMICS_ACTION_YL));
+
+    deleteComicsPermanentlyAction = new QAction(window);
+    deleteComicsPermanentlyAction->setText(tr("Delete selected comics permanently"));
+    deleteComicsPermanentlyAction->setData(DELETE_COMICS_PERMANENTLY_ACTION_YL);
+    deleteComicsPermanentlyAction->setShortcut(ShortcutsManager::getShortcutsManager().getShortcut(DELETE_COMICS_PERMANENTLY_ACTION_YL));
+    window->addAction(deleteComicsPermanentlyAction);
+
+    restoreComicsAction = new QAction(window);
+    restoreComicsAction->setText(tr("Restore selected comics"));
+    restoreComicsAction->setData(RESTORE_COMICS_ACTION_YL);
+    restoreComicsAction->setShortcut(ShortcutsManager::getShortcutsManager().getShortcut(RESTORE_COMICS_ACTION_YL));
+    window->addAction(restoreComicsAction);
 
     deleteMetadataAction = new QAction(window);
     deleteMetadataAction->setText(tr("Delete metadata from selected comics"));
@@ -536,7 +651,8 @@ void LibraryWindowActions::createConnections(
         LibraryManagementCoordinator *libraryManagementCoordinator,
         LibraryDatabaseMaintenanceCoordinator *libraryDatabaseMaintenanceCoordinator,
         LibraryRepairCoordinator *libraryRepairCoordinator,
-        RenameLibraryDialog *renameLibraryDialog)
+        RenameLibraryDialog *renameLibraryDialog,
+        const LibraryUpdateScope &updateScope)
 {
     QObject::connect(backAction, &QAction::triggered, navigationController, &YACReaderNavigationController::backward);
     QObject::connect(forwardAction, &QAction::triggered, navigationController, &YACReaderNavigationController::forward);
@@ -624,6 +740,8 @@ void LibraryWindowActions::createConnections(
     QObject::connect(deleteMetadataAction, &QAction::triggered, comicManagementCoordinator, &ComicManagementCoordinator::deleteMetadataFromSelectedComics);
 
     QObject::connect(deleteComicsAction, &QAction::triggered, comicManagementCoordinator, &ComicManagementCoordinator::deleteSelectedComics);
+    QObject::connect(deleteComicsPermanentlyAction, &QAction::triggered, comicManagementCoordinator, &ComicManagementCoordinator::permanentlyDeleteSelectedComics);
+    QObject::connect(restoreComicsAction, &QAction::triggered, comicManagementCoordinator, &ComicManagementCoordinator::restoreSelectedComics);
 
     QObject::connect(getInfoAction, &QAction::triggered, comicManagementCoordinator, &ComicManagementCoordinator::showComicVineScraper);
 
@@ -648,7 +766,18 @@ void LibraryWindowActions::createConnections(
     QObject::connect(addLabelAction, &QAction::triggered, readingListManagementCoordinator, &ReadingListManagementCoordinator::addLabel);
     QObject::connect(renameListAction, &QAction::triggered, readingListManagementCoordinator, &ReadingListManagementCoordinator::renameCurrentList);
 
-    QObject::connect(updateLibraryAction, &QAction::triggered, libraryManagementCoordinator, &LibraryManagementCoordinator::updateCurrentLibrary);
+    QObject::connect(updateLibraryAction, &QAction::triggered, libraryManagementCoordinator, [this, libraryManagementCoordinator, updateScope] {
+        // With every library on screen there is no current library to update, so the entry
+        // updates all of them, one after another.
+        if (updateScope.showsEveryLibrary && updateScope.showsEveryLibrary()) {
+            if (updateScope.updateEveryLibrary)
+                updateScope.updateEveryLibrary();
+            return;
+        }
+
+        libraryManagementCoordinator->updateCurrentLibrary();
+    });
+    QObject::connect(emptyLibraryAction, &QAction::triggered, libraryManagementCoordinator, &LibraryManagementCoordinator::emptyCurrentLibrary);
     QObject::connect(recoverLibraryAccessAction, &QAction::triggered, libraryManagementCoordinator, &LibraryManagementCoordinator::recoverCurrentLibraryAccess);
     QObject::connect(repairLibraryDatabaseAction, &QAction::triggered, libraryDatabaseMaintenanceCoordinator, &LibraryDatabaseMaintenanceCoordinator::repairCurrentLibraryDatabase);
     QObject::connect(backupLibraryAction, &QAction::triggered, libraryDatabaseMaintenanceCoordinator, [this, libraryDatabaseMaintenanceCoordinator] {
@@ -694,6 +823,10 @@ void LibraryWindowActions::createConnections(
     // save covers
     QObject::connect(saveCoversToAction, &QAction::triggered, comicManagementCoordinator, &ComicManagementCoordinator::saveSelectedCoversTo);
 
+    QObject::connect(compareComicsAction, &QAction::triggered, comicManagementCoordinator, &ComicManagementCoordinator::compareSelectedComics);
+
+    QObject::connect(compareCutCopiesAction, &QAction::triggered, comicManagementCoordinator, &ComicManagementCoordinator::compareSelectedCutCopies);
+
     QObject::connect(toogleShowRecentIndicatorAction, &QAction::toggled, recentVisibilityCoordinator, &RecentVisibilityCoordinator::toggleVisibility);
 }
 
@@ -717,6 +850,7 @@ void LibraryWindowActions::setUpShortcutsManagement(EditShortcutsDialog *editSho
 
     tmpList = QList<QAction *>()
             << openComicAction
+            << compareComicsAction
             << saveCoversToAction
             << setAsReadAction
             << setAsNonReadAction
@@ -731,6 +865,8 @@ void LibraryWindowActions::setUpShortcutsManagement(EditShortcutsDialog *editSho
             << asignOrderAction
             << deleteMetadataAction
             << deleteComicsAction
+            << deleteComicsPermanentlyAction
+            << restoreComicsAction
             << getInfoAction;
     if (!YACReader::FeatureFlags::organizeFiles) {
         tmpList.removeOne(renameComicsFilesAction);
@@ -775,7 +911,8 @@ void LibraryWindowActions::setUpShortcutsManagement(EditShortcutsDialog *editSho
                                                  << importReadingListsAction
                                                  << deleteReadingListAction
                                                  << addLabelAction
-                                                 << renameListAction);
+                                                 << renameListAction
+                                                 << showHistoryAction);
     allActions << tmpList;
 
     editShortcutsDialog->addActionsGroup("General", theme.shortcutsIcons.generalIcon,
@@ -828,6 +965,25 @@ void LibraryWindowActions::setUpShortcutsManagement(EditShortcutsDialog *editSho
     ShortcutsManager::getShortcutsManager().registerActions(allActions);
 }
 
+void LibraryWindowActions::syncFolderPanelMode(YACReader::FolderPanelMode mode)
+{
+    QAction *current = pathTreeModeAction;
+    switch (mode) {
+    case YACReader::FolderPanelMode::AllDirectories:
+        current = allDirectoriesModeAction;
+        break;
+    case YACReader::FolderPanelMode::AllItems:
+        current = allItemsModeAction;
+        break;
+    case YACReader::FolderPanelMode::PathTree:
+        break;
+    }
+
+    current->setChecked(true);
+    folderPanelModeAction->setIcon(current->icon());
+    folderPanelModeAction->setToolTip(QCoreApplication::translate("LibraryWindowActions", "Folder panel: %1").arg(current->text()));
+}
+
 void LibraryWindowActions::setComicActionsDisabled(bool disabled)
 {
     // if there aren't comics, no fullscreen option will be available
@@ -847,6 +1003,9 @@ void LibraryWindowActions::setComicSelectionActionsEnabled(bool enabled)
 {
     openComicAction->setEnabled(enabled);
     saveCoversToAction->setEnabled(enabled);
+    compareComicsAction->setEnabled(false);
+    if (compareCutCopiesAction != nullptr)
+        compareCutCopiesAction->setEnabled(false);
     editSelectedComicsAction->setEnabled(enabled);
     asignOrderAction->setEnabled(enabled);
     setAsReadAction->setEnabled(enabled);
@@ -858,6 +1017,9 @@ void LibraryWindowActions::setComicSelectionActionsEnabled(bool enabled)
     setYonkomaAction->setEnabled(enabled);
     deleteMetadataAction->setEnabled(enabled);
     deleteComicsAction->setEnabled(enabled);
+    deleteComicsPermanentlyAction->setEnabled(false);
+    deleteComicsPermanentlyAction->setVisible(false);
+    restoreComicsAction->setEnabled(enabled);
     openContainingFolderComicAction->setEnabled(enabled);
     renameComicsFilesAction->setEnabled(enabled);
     organizeComicsFilesAction->setEnabled(enabled);
@@ -865,6 +1027,9 @@ void LibraryWindowActions::setComicSelectionActionsEnabled(bool enabled)
     getInfoAction->setEnabled(enabled);
     addToMenuAction->setEnabled(enabled);
     addToFavoritesAction->setEnabled(enabled);
+    openWithinLibraryAction->setEnabled(enabled);
+    openWithinSearchAction->setEnabled(enabled);
+    showInLibraryAction->setEnabled(enabled);
 }
 void LibraryWindowActions::setComicSelectionActionsEnabled(const ComicModel &model, const QModelIndexList &selection, const QModelIndex &current)
 {
@@ -875,6 +1040,13 @@ void LibraryWindowActions::setComicSelectionActionsEnabled(const ComicModel &mod
     openComicAction->setEnabled(model.supports(current, ComicAction::Open));
     openContainingFolderComicAction->setEnabled(model.supports(current, ComicAction::OpenContainingFolder));
     saveCoversToAction->setEnabled(anySupports(ComicAction::SaveCover));
+    // compare: two comics, and both have to be files the reader can open
+    const bool compareSelection = selection.size() == 2 && std::all_of(selection.cbegin(), selection.cend(), [&](const QModelIndex &index) {
+                                      return model.supports(index, ComicAction::Open);
+                                  });
+    compareComicsAction->setEnabled(compareSelection);
+    if (compareCutCopiesAction != nullptr)
+        compareCutCopiesAction->setEnabled(compareSelection);
     editSelectedComicsAction->setEnabled(anySupports(ComicAction::EditMetadata));
     asignOrderAction->setEnabled(anySupports(ComicAction::AssignNumbers));
     const bool setReadState = anySupports(ComicAction::SetReadState);
@@ -889,12 +1061,28 @@ void LibraryWindowActions::setComicSelectionActionsEnabled(const ComicModel &mod
     setYonkomaAction->setEnabled(setType);
     deleteMetadataAction->setEnabled(anySupports(ComicAction::DeleteMetadata));
     const bool changeFile = anySupports(ComicAction::ChangeFile);
-    deleteComicsAction->setEnabled(anySupports(ComicAction::RemoveFromList) || changeFile || anySupports(ComicAction::RemoveFromFolder));
-    renameComicsFilesAction->setEnabled(changeFile);
-    organizeComicsFilesAction->setEnabled(changeFile);
+    // Renaming and organizing move the files of one source: the unified page mixes libraries,
+    // and its rows are read with the folder of no single one of them.
+    const bool oneSource = !model.holdsRowsOfSeveralDatabases();
+    // A deleted comic has no file operation left, but Delete still has to answer with the
+    // explanation that Shift+Delete is the only way to erase it.
+    const bool restore = anySupports(ComicAction::Restore);
+    const bool permanent = anySupports(ComicAction::DeletePermanently);
+    deleteComicsAction->setEnabled(anySupports(ComicAction::RemoveFromList) || changeFile || anySupports(ComicAction::RemoveFromFolder) || restore || permanent);
+    deleteComicsPermanentlyAction->setEnabled(permanent);
+    deleteComicsPermanentlyAction->setVisible(permanent);
+    restoreComicsAction->setEnabled(restore);
+    renameComicsFilesAction->setEnabled(changeFile && oneSource);
+    organizeComicsFilesAction->setEnabled(changeFile && oneSource);
     getInfoAction->setEnabled(anySupports(ComicAction::SearchComicVine));
     addToMenuAction->setEnabled(anySupports(ComicAction::AddToList));
     addToFavoritesAction->setEnabled(anySupports(ComicAction::AddToFavorites));
+
+    // unified-library: these only make sense on a row of the unified list, and the model
+    // says so through supports()
+    openWithinLibraryAction->setEnabled(model.supports(current, ComicAction::Open));
+    openWithinSearchAction->setEnabled(model.supports(current, ComicAction::Open));
+    showInLibraryAction->setEnabled(model.supports(current, ComicAction::ShowInLibrary));
 }
 
 void LibraryWindowActions::disableLibrariesActions(bool disabled)
@@ -948,6 +1136,8 @@ void LibraryWindowActions::disableAllActions()
     setComicActionsDisabled(true);
     disableLibrariesActions(true);
     disableFoldersActions(true);
+    // Not part of the library actions: it is enabled only by the read-only state.
+    emptyLibraryAction->setDisabled(true);
 }
 
 QAction *LibraryWindowActions::comicsViewAction(YACReader::ComicsViewStatus status) const
@@ -986,10 +1176,26 @@ void LibraryWindowActions::updateTheme(const Theme &theme)
     addLabelAction->setIcon(sidebarIcons.addLabelIcon);
     renameListAction->setIcon(sidebarIcons.renameListIcon);
 
+    // folder panel: the icon of each mode, and the button takes the one that is on
+    pathTreeModeAction->setIcon(sidebarIcons.pathTreeIcon);
+    allDirectoriesModeAction->setIcon(menuIcons.openContainingFolderIcon);
+    allItemsModeAction->setIcon(mainToolbar.viewModeSelector.gridIcon);
+
+    // unified-library: the pages of the unified list
+    showHistoryAction->setIcon(readingListIcons.readingListIcon);
+    previousPageAction->setIcon(mainToolbar.backIcon);
+    nextPageAction->setIcon(mainToolbar.forwardIcon);
+
     // Main toolbar icons
     backAction->setIcon(mainToolbar.backIcon);
     forwardAction->setIcon(mainToolbar.forwardIcon);
     helpAboutAction->setIcon(mainToolbar.sidebarButtons.helpIcon);
+    librariesHelpAction->setIcon(mainToolbar.sidebarButtons.helpIcon);
+    foldersHelpAction->setIcon(mainToolbar.sidebarButtons.helpIcon);
+    readingListsHelpAction->setIcon(mainToolbar.sidebarButtons.helpIcon);
+    historyHelpAction->setIcon(mainToolbar.sidebarButtons.helpIcon);
+    // The same "?" every About entry of the panels carries.
+    folderModesHelpAction->setIcon(mainToolbar.sidebarButtons.helpIcon);
     optionsAction->setIcon(mainToolbar.sidebarButtons.settingsIcon);
     serverConfigAction->setIcon(mainToolbar.sidebarButtons.serverIcon);
     gridViewAction->setIcon(mainToolbar.viewModeSelector.gridIcon);

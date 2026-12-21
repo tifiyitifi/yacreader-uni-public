@@ -1,6 +1,8 @@
 #include "comic.h"
 #include "comic_db.h"
 
+#include <QBuffer>
+#include <QDataStream>
 #include <QDir>
 #include <QFile>
 #include <QImage>
@@ -19,6 +21,8 @@ private slots:
     void initTestCase();
     void opensFolderComics_data();
     void opensFolderComics();
+    void namesFolderPagesByTheirFiles();
+    void namesArchivePagesByTheirEntries();
     void loadsTheLastReadPage_data();
     void loadsTheLastReadPage();
 #ifndef NO_PDF
@@ -59,6 +63,63 @@ void writeBlankPdf(const QString &path)
     }
 }
 
+quint32 crc32(const QByteArray &data)
+{
+    quint32 crc = 0xFFFFFFFF;
+    for (const auto byte : data) {
+        crc ^= static_cast<quint8>(byte);
+        for (int bit = 0; bit < 8; bit++) {
+            crc = (crc & 1) ? (crc >> 1) ^ 0xEDB88320 : crc >> 1;
+        }
+    }
+    return ~crc;
+}
+
+// A ZIP archive with stored (uncompressed) entries, enough for the 7zip backend.
+QByteArray storedZip(const QList<QPair<QString, QByteArray>> &entries)
+{
+    QByteArray archive;
+    QByteArray centralDirectory;
+    QDataStream out(&archive, QIODevice::WriteOnly);
+    out.setByteOrder(QDataStream::LittleEndian);
+    QDataStream central(&centralDirectory, QIODevice::WriteOnly);
+    central.setByteOrder(QDataStream::LittleEndian);
+
+    for (const auto &[name, data] : entries) {
+        const auto fileName = name.toUtf8();
+        const auto crc = crc32(data);
+        const auto offset = static_cast<quint32>(archive.size());
+
+        out << quint32(0x04034b50) << quint16(20) << quint16(0) << quint16(0) << quint16(0) << quint16(0x21)
+            << crc << quint32(data.size()) << quint32(data.size()) << quint16(fileName.size()) << quint16(0);
+        out.writeRawData(fileName.constData(), fileName.size());
+        out.writeRawData(data.constData(), data.size());
+
+        central << quint32(0x02014b50) << quint16(20) << quint16(20) << quint16(0) << quint16(0) << quint16(0) << quint16(0x21)
+                << crc << quint32(data.size()) << quint32(data.size()) << quint16(fileName.size()) << quint16(0) << quint16(0)
+                << quint16(0) << quint16(0) << quint32(0) << offset;
+        central.writeRawData(fileName.constData(), fileName.size());
+    }
+
+    const auto centralOffset = static_cast<quint32>(archive.size());
+    out.writeRawData(centralDirectory.constData(), centralDirectory.size());
+    out << quint32(0x06054b50) << quint16(0) << quint16(0) << quint16(entries.size()) << quint16(entries.size())
+        << quint32(centralDirectory.size()) << centralOffset << quint16(0);
+
+    return archive;
+}
+
+QByteArray pagePng()
+{
+    QImage image(10, 10, QImage::Format_RGB32);
+    image.fill(Qt::white);
+    QByteArray data;
+    QBuffer buffer(&data);
+    buffer.open(QIODevice::WriteOnly);
+    image.save(&buffer, "PNG");
+    return data;
+}
+
 }
 
 void ComicFirstPageTest::initTestCase()
@@ -78,8 +139,20 @@ void ComicFirstPageTest::initTestCase()
         QVERIFY(page.save(dir.filePath(QStringLiteral("folder/%1.png").arg(number))));
     }
 
-    // FileComic::load only checks that the file exists
-    QVERIFY(QFile(archivePath).open(QIODevice::WriteOnly));
+    // A real archive for the page-name test; load() only checks that the file
+    // exists, so the bookmark tests do not read it.
+    {
+        const QByteArray png = pagePng();
+        QList<QPair<QString, QByteArray>> entries;
+        // Written out of order on purpose: the reader's natural sort is what
+        // decides the reading order, not the archive directory.
+        for (int number = pageCount; number >= 1; --number) {
+            entries.append({ QStringLiteral("book/page%1.png").arg(number), png });
+        }
+        QFile archive(archivePath);
+        QVERIFY(archive.open(QIODevice::WriteOnly));
+        archive.write(storedZip(entries));
+    }
 
     writeBlankPdf(pdfPath);
 }
@@ -110,6 +183,34 @@ void ComicFirstPageTest::opensFolderComics()
     comic.bm->setLastPage(savedPage, QImage());
 
     QCOMPARE(openedPages(comic), QList<int> { expectedPage });
+}
+
+void ComicFirstPageTest::namesFolderPagesByTheirFiles()
+{
+    FolderComic comic;
+    QVERIFY(comic.load(folderPath));
+    comic.process();
+
+    QCOMPARE(comic.numPages(), unsigned(pageCount));
+    for (int page = 0; page < pageCount; ++page) {
+        QCOMPARE(comic.pageFileName(page), QStringLiteral("%1.png").arg(page + 1));
+    }
+    QCOMPARE(comic.pageFileName(pageCount), QString());
+    QCOMPARE(comic.pageFileName(-1), QString());
+}
+
+void ComicFirstPageTest::namesArchivePagesByTheirEntries()
+{
+    FileComic comic;
+    QVERIFY(comic.load(archivePath));
+    comic.process();
+
+    QCOMPARE(comic.numPages(), unsigned(pageCount));
+    // The full entry, directories included: only the display strips them.
+    for (int page = 0; page < pageCount; ++page) {
+        QCOMPARE(comic.pageFileName(page), QStringLiteral("book/page%1.png").arg(page + 1));
+    }
+    QCOMPARE(comic.pageFileName(pageCount), QString());
 }
 
 void ComicFirstPageTest::loadsTheLastReadPage_data()

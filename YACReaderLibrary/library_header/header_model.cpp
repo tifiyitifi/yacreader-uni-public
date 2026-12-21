@@ -13,6 +13,14 @@ void HeaderModel::setFolderName(const QString &name)
     emit folderNameChanged(name);
 }
 
+void HeaderModel::setFolderNameToolTip(const QString &toolTip)
+{
+    if (toolTip == folderNameToolTipText)
+        return;
+    folderNameToolTipText = toolTip;
+    emit folderNameToolTipChanged(toolTip);
+}
+
 void HeaderModel::setEnabled(bool enabled)
 {
     if (enabled == this->enabled)

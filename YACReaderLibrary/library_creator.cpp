@@ -99,6 +99,9 @@ void LibraryCreator::createLibrary(const QString &source, const QString &target)
     canceled = false;
     creation = true;
     partialUpdate = false;
+    folderUpdateRefused = false;
+    emptySource = false;
+    purgeMetadataOnEmpty = false;
     checkModifiedDatesOnUpdate = settings->value(COMPARE_MODIFIED_DATE_ON_LIBRARY_UPDATES, false).toBool();
     processLibrary(source, target);
 }
@@ -110,75 +113,143 @@ void LibraryCreator::updateLibrary(const QString &source, const QString &target)
     creation = false;
     checkModifiedDatesOnUpdate = settings->value(COMPARE_MODIFIED_DATE_ON_LIBRARY_UPDATES, false).toBool();
     partialUpdate = false;
+    folderUpdateRefused = false;
+    emptySource = false;
+    purgeMetadataOnEmpty = false;
     _source = source;
     _target = target;
     _mode = UPDATER;
 }
 
-void LibraryCreator::updateFolder(const QString &source, const QString &target, const QString &sourceFolder, qulonglong folderId)
+void LibraryCreator::emptyLibrary(const QString &source, const QString &target, bool purgeMetadata)
+{
+    // The ordinary update path with two answers changed: the empty root is
+    // accepted, and the entries of the lists that point at the removed comics
+    // are deleted (the scan itself never touches them).
+    updateLibrary(source, target);
+    emptySource = true;
+    purgeMetadataOnEmpty = purgeMetadata;
+}
+
+bool LibraryCreator::updateFolder(const QString &source, const QString &target, qulonglong folderId,
+                                  const CopyInheritance &inherit)
 {
     stopRunning = false;
     canceled = false;
     creation = false;
     checkModifiedDatesOnUpdate = settings->value(COMPARE_MODIFIED_DATE_ON_LIBRARY_UPDATES, false).toBool();
     partialUpdate = true;
+    folderUpdateRefused = false;
+    emptySource = false;
+    purgeMetadataOnEmpty = false;
+    _inherit = inherit;
     _folderDestinationId = folderId;
-    _sourceFolder = sourceFolder;
+
+    // The folder is resolved by id inside this library, not by a path string the caller built:
+    // a folder id is only unique in its own library, and a page that has no folder at all (the
+    // all-items list) must not turn the update into one of the whole library, or of the
+    // working directory. Only the id is checked here; the chain is built in the worker thread
+    // by prepareFolderUpdate(), after the maintenance lock is taken.
+    QString failure;
+    bool known = false;
+    QString connectionName;
+    {
+        QSqlDatabase db = DataBaseManagement::loadDatabase(target);
+        connectionName = db.connectionName();
+
+        if (!db.isValid() || !db.isOpen()) {
+            failure = QStringLiteral("The library database is missing: %1. Restore a backup or recreate the library before updating.").arg(target);
+        } else if (const auto destination = DBHelper::loadFolder(folderId, db);
+                   !destination || destination->id.value() == 0) {
+            failure = QStringLiteral("The folder %1 does not belong to the library: %2").arg(folderId).arg(source);
+        } else {
+            known = true;
+        }
+        db.close();
+    }
+    if (!connectionName.isEmpty())
+        QSqlDatabase::removeDatabase(connectionName);
+
+    if (!known) {
+        QLOG_ERROR() << failure;
+        folderUpdateRefused = true;
+        emit failedOpeningDB(failure);
+        return false;
+    }
+
     processLibrary(source, target);
+    return true;
 }
 
 bool LibraryCreator::prepareFolderUpdate()
 {
     _currentPathFolders.clear();
 
-    QString relativeFolderPath = _sourceFolder;
-    relativeFolderPath = relativeFolderPath.remove(QDir::cleanPath(_source));
-
-    if (relativeFolderPath.startsWith("/")) {
-        relativeFolderPath = relativeFolderPath.remove(0, 1); // remove firts '/'
-    }
-
-    QStringList folders;
-
-    if (!relativeFolderPath.isEmpty()) // updating root
-    {
-        folders = relativeFolderPath.split('/');
-    }
-
-    QLOG_DEBUG() << "folders found in relative path : " << folders << "-" << relativeFolderPath;
-    QString connectionName = "";
+    // The folder is resolved by id inside this library, not by a path string the caller built:
+    // a folder id is only unique in its own library, and a page that has no folder at all (the
+    // all-items list) must not turn the update into one of the whole library, or of the
+    // working directory.
+    QString failure;
+    bool resolved = false;
+    QString connectionName;
     {
         QSqlDatabase db = DataBaseManagement::loadDatabase(_target);
+        connectionName = db.connectionName();
 
         if (!db.isValid() || !db.isOpen()) {
-            QString error = "Unable to find database at: " + _target;
-            QLOG_ERROR() << error;
-            emit failedOpeningDB(error);
-            return false;
-        }
-
-        _currentPathFolders.append({ rootFolder(db), true });
-
-        for (const auto &folderName : std::as_const(folders)) {
-            if (folderName.isEmpty()) {
-                break;
+            failure = QStringLiteral("Unable to find database at: %1").arg(_target);
+        } else if (const auto destination = DBHelper::loadFolder(_folderDestinationId, db);
+                   !destination || destination->id.value() == 0) {
+            failure = QStringLiteral("The folder %1 does not belong to the library: %2").arg(_folderDestinationId).arg(_source);
+        } else {
+            // The chain root -> folder, in the order the scan walks it. The names give the
+            // folder its place on disk, which is where the scan starts.
+            QList<Folder> chain;
+            QSet<qulonglong> visited;
+            auto folder = *destination;
+            bool broken = false;
+            while (true) {
+                if (visited.contains(folder.id.value())) {
+                    broken = true;
+                    break;
+                }
+                visited.insert(folder.id.value());
+                chain.prepend(folder);
+                if (folder.id.value() == 1) // the root is its own parent
+                    break;
+                const auto parent = DBHelper::loadFolder(folder.parentId.value(), db);
+                if (!parent || parent->id.value() == 0) {
+                    broken = true;
+                    break;
+                }
+                folder = *parent;
             }
-            qulonglong parentId = _currentPathFolders.last().folder.id.value();
-            if (auto folder = DBHelper::loadFolder(folderName, parentId, db)) {
-                _currentPathFolders.append({ *folder, true });
+
+            if (broken) {
+                failure = QStringLiteral("The folder %1 has no path to the root of the library: %2").arg(_folderDestinationId).arg(_source);
             } else {
-                Folder missing;
-                missing.parentId = FolderId(parentId);
-                _currentPathFolders.append({ missing, false });
+                QStringList names;
+                for (const auto &entry : std::as_const(chain)) {
+                    _currentPathFolders.append({ entry, true });
+                    if (entry.id.value() != 1)
+                        names.append(entry.name);
+                }
+                const auto relativePath = names.isEmpty() ? QStringLiteral("/") : QStringLiteral("/") + names.join('/');
+                _sourceFolder = QDir::cleanPath(_source + relativePath);
+                resolved = true;
+                QLOG_DEBUG() << "Folder to update : " << _folderDestinationId << relativePath;
             }
-            const auto &appended = _currentPathFolders.last().folder;
-            QLOG_DEBUG() << "Folder appended : " << appended.id.value() << " " << appended.name << " with parent" << appended.parentId.value();
         }
-        connectionName = db.connectionName();
+        db.close();
     }
-    QSqlDatabase::removeDatabase(connectionName);
+    if (!connectionName.isEmpty())
+        QSqlDatabase::removeDatabase(connectionName);
 
-    QLOG_DEBUG() << "Relative path : " << relativeFolderPath;
+    if (!resolved) {
+        QLOG_ERROR() << failure;
+        emit failedOpeningDB(failure);
+        return false;
+    }
 
     return true;
 }
@@ -195,6 +266,9 @@ void LibraryCreator::run()
 {
     lastMaintenanceFailure = { };
     _currentCanonicalPaths.clear();
+    // updateFolder() already refused this request and told its caller why.
+    if (folderUpdateRefused)
+        return;
     if (creation) {
         if (!QDir().mkpath(_target)) {
             emit failedCreatingDB(tr("Unable to create the library data folder: %1. Check folder access and available disk space.").arg(_target));
@@ -255,6 +329,18 @@ void LibraryCreator::run()
         }
         if (partialUpdate && !prepareFolderUpdate())
             return;
+        // A root that holds nothing but its own metadata folder is not a library whose
+        // comics were deleted: it is a library whose files are away for a moment (an
+        // unplugged drive, an unmounted share, a folder being moved). The scan would take
+        // every row it cannot see with it, so it refuses and leaves the database alone.
+        // A creation is asked for on purpose, and retrying one after a recovery may run
+        // in update mode with a recovered database: an empty source there means an empty
+        // library, not a lost one. emptyLibrary() is the reader's explicit answer to the
+        // same question, so it is the one update that may run on an empty root.
+        if (!creation && !emptySource && !YACReader::LibraryPaths::libraryRootHasContent(_source)) {
+            emit failedOpeningDB(tr("The library folder is empty: %1. Nothing was changed. Restore the library files (an external drive or network location may be disconnected) and try again.").arg(_source));
+            return;
+        }
     }
 
     if (_mode == CREATOR) {
@@ -266,11 +352,11 @@ void LibraryCreator::run()
             return;
         }
         _currentPathFolders.clear();
-        // se crean los directorios .yacreaderlibrary y .yacreaderlibrary/covers
+        // se crean los directorios .yacreaderunilibrary y .yacreaderunilibrary/covers
         QDir dir;
         dir.mkpath(LibraryPaths::libraryCoversPathFromLibraryDataPath(_target));
 
-        // se crea la base de datos .yacreaderlibrary/library.ydb
+        // se crea la base de datos .yacreaderunilibrary/library.ydb
         bool committed = false;
         QString commitError;
         {
@@ -367,6 +453,12 @@ void LibraryCreator::run()
                 update(QDir(_source));
             }
 
+            // The reader asked for the library to be emptied: the entries that point
+            // at the comics the scan just removed go with them. A normal scan never
+            // reaches this, so a list keeps the entry of a file deleted on purpose.
+            if (emptySource && !canceled)
+                DBHelper::removeListEntriesOfRemovedComics(_database);
+
             QStringList unusedCoverHashes;
             QStringList unusedPlaceholderCoverKeys;
             if (!canceled) {
@@ -375,7 +467,10 @@ void LibraryCreator::run()
                     DBHelper::propagateFolderUpdatesToParent(folder, _database);
                 } else {
                     DBHelper::updateChildrenInfo(_database);
-                    unusedCoverHashes = cleanup(_database, _target);
+                    // Without the metadata the comic info is kept on purpose: it is
+                    // what the files find when they come back, covers included.
+                    if (!emptySource || purgeMetadataOnEmpty)
+                        unusedCoverHashes = cleanup(_database);
                 }
                 // removed folders took their placements with them
                 unusedPlaceholderCoverKeys = DBHelper::removeUnusedPlaceholders(_database).value_or(QStringList());
@@ -430,14 +525,10 @@ void LibraryCreator::cancel()
     stopRunning = true;
 }
 
-QStringList LibraryCreator::cleanup(QSqlDatabase &db, const QString &target)
+QStringList LibraryCreator::cleanup(QSqlDatabase &db)
 {
-    auto coversPath = LibraryPaths::libraryCoversPathFromLibraryDataPath(target);
-    QDir coversDir(coversPath);
-    if (!coversDir.exists()) {
-        return { };
-    }
-
+    // Every unused comic info goes, even when there is no cover folder: a library
+    // without covers still has rows to purge. Removing a missing cover is a no-op.
     return DBHelper::removeUnusedComicInfo(db);
 }
 
@@ -586,6 +677,12 @@ bool LibraryCreator::insertComic(const QString &relativePath, const QFileInfo &f
         const auto comicId = DBHelper::insert(&comic, _database, parsed);
         if (comicId == 0)
             return false;
+        // page-edit: the file the reader registered is the copy it just wrote.
+        // The scan holds the connection, so the record is in place before any
+        // model reads the folder again.
+        if (_inherit.valid() && QDir::cleanPath(QDir::fromNativeSeparators(relativePath)) == _inherit.copyRelativePath) {
+            DBHelper::inheritComicMetadata(ComicInfoId(_inherit.sourceComicInfoId), comic.info.id, _inherit.lists, _database);
+        }
         if (matchMissingComics) {
             comic.file.id = ComicId(comicId);
             missingComicMatcher.match(comic, _target, _database, missingComicMatchFiles);
@@ -824,7 +921,7 @@ void LibraryCreator::update(QDir dirS)
                 } else if (comparation < 0) // nameS doesn't exist on DB
                 {
 
-                    if (nameS != "/.yacreaderlibrary") {
+                    if (!LibraryPaths::isLibraryDataDirectoryName(nameS.section('/', -1))) {
                     // QLOG_WARN() << "dir source < dest" << nameS << nameD;
 #ifdef Q_OS_MACOS
                         QStringList src = _source.split("/");
@@ -844,7 +941,7 @@ void LibraryCreator::update(QDir dirS)
                     i++;
                 } else // nameD no longer available on Source folder...
                 {
-                    if (nameS != "/.yacreaderlibrary") {
+                    if (!LibraryPaths::isLibraryDataDirectoryName(nameS.section('/', -1))) {
                         // QLOG_WARN() << "dir source > dest" << nameS << nameD;
                         DBHelper::removeFromDB(fileInfoD, _database);
                         j++;
@@ -854,7 +951,7 @@ void LibraryCreator::update(QDir dirS)
             else // one of them(or both) is a file
                 if (fileInfoS.isDir()) // this folder doesn't exist on library
                 {
-                    if (nameS != "/.yacreaderlibrary") // skip .yacreaderlibrary folder
+                    if (!LibraryPaths::isLibraryDataDirectoryName(nameS.section('/', -1))) // skip the metadata folder of either version
                     {
                         // QLOG_WARN() << "one of them(or both) is a file" << nameS << nameD;
 #ifdef Q_OS_MACOS

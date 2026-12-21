@@ -1,0 +1,250 @@
+name: Release (Windows x64)
+
+# This workflow only runs on push-ci-release, which is a mirror of squash-release: every commit
+# there is a release snapshot, one per version. Development happens on unified_library and is
+# squashed into squash-release first, so nothing here sees work in progress.
+on:
+  push:
+    branches:
+      - push-ci-release
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  # Reads VERSION and UPSTREAM_VERSION and decides whether this push publishes a release or only builds.
+  check:
+    name: Check version and tag
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.decide.outputs.version }}
+      upstream: ${{ steps.decide.outputs.upstream }}
+      build: ${{ steps.decide.outputs.build }}
+      release: ${{ steps.decide.outputs.release }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Decide what to do
+        id: decide
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          version="$(tr -d '\r\n' < VERSION)"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "VERSION must be a plain x.y.z version, found '$version'" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+          upstream="$(tr -d '\r\n' < UPSTREAM_VERSION)"
+          if ! [[ "$upstream" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "UPSTREAM_VERSION must be a plain x.y.z version, found '$upstream'" >&2
+            exit 1
+          fi
+          echo "upstream=$upstream" >> "$GITHUB_OUTPUT"
+
+          # push-ci-release only ever receives squash-release commits: guard against a stray push.
+          subject="$(git log -1 --pretty=%s)"
+          if ! [[ "$subject" =~ ^YACReader[[:space:]]Uni[[:space:]][0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Unexpected commit on push-ci-release: '$subject'" >&2
+            echo "Push squash-release to push-ci-release instead of committing here." >&2
+            exit 1
+          fi
+
+          # The release notes section belongs to unified_library, so it is part of the snapshot.
+          escaped_version="${version//./\\.}"
+          if ! grep -qE "^## ${escaped_version}([^0-9.]|$)" CHANGELOG.md; then
+            echo "CHANGELOG.md has no '## $version' section: add it on unified_library first." >&2
+            exit 1
+          fi
+
+          tag_exists=false
+          if [ -n "$(git ls-remote --tags origin "refs/tags/v$version")" ]; then
+            tag_exists=true
+          fi
+
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            # A manual run only builds and uploads artifacts, it never creates a release.
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          elif [ "$tag_exists" = "true" ]; then
+            echo "Tag v$version already exists: nothing to publish, skipping the build." >&2
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    name: Build Windows x64
+    needs: check
+    if: needs.check.outputs.build == 'true'
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.10'
+          architecture: 'x64'
+
+      # Same Qt installation the upstream Windows job uses, so the build is the tested one.
+      - name: Install Qt
+        shell: cmd
+        run: |
+          pip install -U pip
+          pip install aqtinstall
+          mkdir C:\Qt
+          python -m aqt install-qt windows desktop 6.9.3 win64_msvc2022_64 -O c:\Qt -m qt5compat qtmultimedia qtimageformats qtshadertools qtspeech || exit /b 1
+          dir C:\Qt\6.9.3\msvc2022_64\bin
+          where iscc
+
+      - name: Generate build number
+        id: build_number
+        shell: pwsh
+        run: |
+          $number = "$((Get-Date).ToString('yyMMdd'))${{ github.run_number }}"
+          "number=$number" >> $env:GITHUB_OUTPUT
+          "Build number: $number"
+
+      - name: Download VC++ redistributable
+        shell: pwsh
+        run: |
+          curl.exe -L --retry 5 --retry-delay 5 --retry-all-errors `
+            "https://aka.ms/vs/17/release/vc_redist.x64.exe" `
+            -o "$env:GITHUB_WORKSPACE\vc_redist.x64.exe"
+
+      - name: Build
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release ^
+            -DDECOMPRESSION_BACKEND=7zip ^
+            -DPDF_BACKEND=pdfium ^
+            -DBUILD_NUMBER=${{ steps.build_number.outputs.number }} ^
+            -DCMAKE_PREFIX_PATH=C:\Qt\6.9.3\msvc2022_64
+          cmake --build build --parallel
+
+      # .qm files are not part of the default target; create_installer.cmd collects them from the
+      # build tree, so without this step the installer has no languages and iscc fails.
+      - name: Build translations
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          set PATH=C:\Qt\6.9.3\msvc2022_64\bin;%PATH%
+          cmake --build build --target release_translations
+
+      - name: Check translations were built
+        shell: pwsh
+        run: |
+          $qm = @(Get-ChildItem -Path build -Recurse -Filter *.qm | Where-Object { $_.Name -notmatch '_source\.qm$' })
+          Write-Host "Found $($qm.Count) .qm files"
+          if ($qm.Count -lt 20) {
+            throw "Expected the translated .qm files in the build tree, found $($qm.Count)"
+          }
+
+      - name: Run tests
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          set PATH=%GITHUB_WORKSPACE%\dependencies\pdfium\win\x64;C:\Qt\6.9.3\msvc2022_64\bin;%PATH%
+          ctest --test-dir build --output-on-failure
+
+      - name: Create installer
+        shell: cmd
+        working-directory: ci/win
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          set PATH=C:\Qt\6.9.3\msvc2022_64\bin;%PATH%
+          .\create_installer.cmd x64 7z ${{ steps.build_number.outputs.number }}
+
+      - name: Create portable zip
+        shell: pwsh
+        run: |
+          $version = "${{ needs.check.outputs.version }}"
+          $upstream = "${{ needs.check.outputs.upstream }}"
+          $zip = "YACReaderUni-$version-upstream-$upstream-winx64-portable.zip"
+
+          Remove-Item -Recurse -Force portable -ErrorAction SilentlyContinue
+          Remove-Item -Force $zip -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory portable | Out-Null
+          Copy-Item -Path "ci/win/installer_contents/*" -Destination portable -Recurse -Force
+
+          # create_installer.cmd starts with "copy * installer_contents": drop the installer inputs
+          # and the redistributable it copied there, keeping only what runs.
+          Remove-Item -Force portable/*.iss, portable/*.cmd, portable/*.ico, portable/*.bmp, portable/vc_redist*.exe -ErrorAction SilentlyContinue
+
+          Compress-Archive -Path "portable/*" -DestinationPath $zip
+          Get-Item $zip | Format-List Name, Length
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v6
+        with:
+          name: windows-x64-installer
+          path: ci/win/Output/YACReaderUni-*.exe
+          retention-days: 3
+
+      - name: Upload portable zip
+        uses: actions/upload-artifact@v6
+        with:
+          name: windows-x64-portable
+          path: YACReaderUni-*-winx64-portable.zip
+          retention-days: 3
+
+  release:
+    name: Publish prerelease
+    needs: [check, build]
+    if: needs.check.outputs.release == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: staging
+          merge-multiple: true
+
+      - name: Extract release notes
+        id: release_notes
+        uses: ./.github/actions/extract-release-notes
+        with:
+          version: ${{ needs.check.outputs.version }}
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.check.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: YACReader Uni ${{ needs.check.outputs.version }}-upstream-${{ needs.check.outputs.upstream }}
+          prerelease: true
+          body: |
+            Unofficial fork build of YACReader (YACReader Uni), Windows x64 only. The binaries are
+            not code signed, so Windows SmartScreen may warn about them.
+
+            This build is based on upstream YACReader ${{ needs.check.outputs.upstream }}.
+
+            It installs next to an official YACReader and keeps its own configuration, logs and
+            library list in `%LOCALAPPDATA%\YACReader\YACReaderLibraryUni`. It does not register
+            `.cbz`/`.cbr`, so those keep opening with the official build, and both library windows
+            can run at the same time.
+
+            A folder that already holds a library created by the official YACReader is offered as a
+            copy: Uni copies its database, covers and deleted items into its own
+            `.yacreaderunilibrary` folder and leaves the original untouched, so the official build
+            keeps working.
+
+            ${{ steps.release_notes.outputs.notes }}
+          files: |
+            staging/YACReaderUni-*.exe
+            staging/YACReaderUni-*-portable.zip

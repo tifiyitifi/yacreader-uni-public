@@ -33,7 +33,7 @@ const QByteArray &settingsCsrfToken()
 
 QString settingsFilePath()
 {
-    return QDir(YACReader::getSettingsPath()).filePath(QCoreApplication::applicationName() + ".ini");
+    return QDir(YACReader::getSettingsPath()).filePath("YACReaderLibrary.ini");
 }
 
 QString requestPort(const HttpRequest &request)

@@ -68,12 +68,10 @@ YACReaderLibraryItemWidget::YACReaderLibraryItemWidget(QString n /*ame*/, QStrin
 
 void YACReaderLibraryItemWidget::applyTheme(const Theme &theme)
 {
-    const auto &icons = theme.sidebarIcons;
     const auto &li = theme.libraryItem;
 
     // Update icon based on current selection state
-    QIcon iconToUse = isSelected ? li.libraryIconSelected : icons.libraryIcon;
-    icon->setPixmap(iconToUse.pixmap(16, 16));
+    icon->setPixmap(iconForState().pixmap(16, 16));
 
     // Update options icon (uses libraryItem theme since it's only shown when selected)
     QPixmap optionsPixmap = li.libraryOptionsIcon.pixmap(8, 8);
@@ -142,7 +140,7 @@ void YACReaderLibraryItemWidget::deselect()
                                  .arg(theme.libraryItem.textColor.name());
     setStyleSheet(styleSheet);
 
-    icon->setPixmap(theme.sidebarIcons.libraryIcon.pixmap(16, 16));
+    icon->setPixmap(iconForState().pixmap(16, 16));
 
     /*up->setHidden(true);
         down->setHidden(true);*/
@@ -161,9 +159,31 @@ void YACReaderLibraryItemWidget::select()
 
     options->setHidden(false);
 
-    icon->setPixmap(theme.libraryItem.libraryIconSelected.pixmap(16, 16));
+    icon->setPixmap(iconForState().pixmap(16, 16));
 
     isSelected = true;
+}
+
+void YACReaderLibraryItemWidget::setPinned(bool value)
+{
+    pinned = value;
+    options->setHidden(true);
+}
+
+void YACReaderLibraryItemWidget::setTrashIcon(bool value)
+{
+    usesTrashIcon = value;
+    icon->setPixmap(iconForState().pixmap(16, 16));
+}
+
+QIcon YACReaderLibraryItemWidget::iconForState() const
+{
+    // The trash is not a library: the same recycle bin names it whether the entry
+    // is selected or not, and the selection is already said by the background.
+    if (usesTrashIcon)
+        return theme.sidebarIcons.trashIcon;
+
+    return isSelected ? theme.libraryItem.libraryIconSelected : theme.sidebarIcons.libraryIcon;
 }
 
 void YACReaderLibraryItemWidget::setName(const QString &name)

@@ -71,6 +71,11 @@ QList<ComicItem> loadReadingList(ReadingListId readingListId, QSqlDatabase &db, 
 std::optional<QList<ComicItem>> loadSmartList(SmartListId smartListId, QSqlDatabase &db);
 // the comics with a file added in the last `days` days, the newest first
 QList<ComicItem> loadRecent(qint64 days, QSqlDatabase &db);
+// the comics that were opened, the most recently opened first; `offset` and `limit` are the
+// page of the history on screen, so a page never depends on the rows before it
+QList<ComicItem> loadHistory(QSqlDatabase &db, int limit, int offset);
+// how many comics of the library were opened, which is what the history pages cover
+int historyCount(QSqlDatabase &db);
 // the comics of the Favorites list, in their order
 QList<ComicItem> loadFavorites(QSqlDatabase &db);
 // the comics that were opened and are not read, the last opened first
@@ -103,6 +108,9 @@ enum class ComicAction {
     RemoveFromList,
     RemoveFromFolder, // a missing comic of a folder
     MatchToLibraryComic, // a missing entry or a deleted comic gets a comic with a file
+    ShowInLibrary, // unified-library: leave the list and show the folder of the comic
+    Restore, // a comic waiting in `trash` goes back to the library
+    DeletePermanently, // a comic waiting in `trash` is erased
 };
 
 #endif

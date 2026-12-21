@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 16 16">
+  <defs>
+    <style>
+      .st0 {
+        fill: #f0f;
+        stroke: #0ff;
+        stroke-width: 1px;
+      }
+    </style>
+  </defs>
+  <!-- Three covers, offset: the collection of every item, not a folder. -->
+  <rect class="st0" x="6.8" y="1" width="8" height="10" rx="1.5"/>
+  <rect class="st0" x="4.3" y="3" width="8" height="10" rx="1.5"/>
+  <rect class="st0" x="1.8" y="5" width="8" height="10" rx="1.5"/>
+</svg>

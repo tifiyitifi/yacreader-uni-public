@@ -119,6 +119,13 @@ bool YACReaderContentViewsManager::isComicsViewVisible() const
     return comicsViewStack->currentWidget() == comicsView;
 }
 
+ComicsView *YACReaderContentViewsManager::visibleComicsView() const
+{
+    if (auto *view = qobject_cast<ComicsView *>(comicsViewStack->currentWidget()))
+        return view;
+    return comicsView;
+}
+
 void YACReaderContentViewsManager::prepareToClose()
 {
     const auto saveIfInactive = [this](ComicsView *view) {
@@ -143,6 +150,17 @@ void YACReaderContentViewsManager::restoreViewState(const ContentViewState &stat
 {
     if (auto *view = qobject_cast<ComicsView *>(comicsViewStack->currentWidget()))
         view->restoreViewState(state);
+}
+
+void YACReaderContentViewsManager::revealComic(const QModelIndex &index)
+{
+    if (!index.isValid())
+        return;
+
+    // The directory page shows the grid without it being the comics view: the row is only
+    // in the folder model when the folder itself is on screen, which is what locate asks for.
+    if (comicsView != nullptr)
+        comicsView->revealComic(index);
 }
 
 void YACReaderContentViewsManager::updateCurrentComicView()
@@ -206,6 +224,9 @@ void YACReaderContentViewsManager::showEmptySpecialList(ReadingListModel::TypeSp
     case ReadingListModel::TypeSpecialList::Recent:
         emptySpecialList->showRecent();
         break;
+    case ReadingListModel::TypeSpecialList::History:
+        emptySpecialList->showHistory();
+        break;
     }
 
     showStackWidget(emptySpecialList, true);
@@ -223,6 +244,22 @@ void YACReaderContentViewsManager::showEmptyListFolder()
 
 void YACReaderContentViewsManager::showEmptyFolder()
 {
+    emptyFolderWidget->setMessage(EmptyFolderWidget::folderMessage());
+    showStackWidget(emptyFolderWidget, false);
+}
+
+void YACReaderContentViewsManager::showEmptyUnifiedLibrary()
+{
+    // no folder to name: the page mixes every library, and all of them are empty
+    emptyFolderWidget->setMessage(tr("No comics in any library"));
+    showStackWidget(emptyFolderWidget, false);
+}
+
+void YACReaderContentViewsManager::showEmptyTrash()
+{
+    // The trash is kept apart from the comics of the library, so an empty folder
+    // says more than "no comics": nothing is waiting there.
+    emptyFolderWidget->setMessage(tr("Trash is empty"));
     showStackWidget(emptyFolderWidget, false);
 }
 
@@ -351,18 +388,35 @@ void YACReaderContentViewsManager::applyComicSelectionActions()
     if (model == nullptr || model->rowCount() == 0)
         return;
 
-    // The grid can have a folder focused instead of a comic. The other views act on the
-    // first comic when nothing is selected (LibraryWindow::getSelectedComics).
-    if (comicsView == gridComicsView && !gridComicsView->hasComicSelection()) {
+    // The grid can have a folder focused instead of a comic. The other views always have a
+    // current row, even when nothing is selected, and the actions work on that one.
+    auto *view = visibleComicsView();
+    if (view == nullptr || view->selectionModel() == nullptr) {
         libraryWindow->actions.setComicSelectionActionsEnabled(false);
         return;
     }
 
-    auto selection = comicsView->selectionModel()->selectedRows();
-    if (selection.isEmpty())
-        selection.append(model->index(0, 0));
-    const auto current = comicsView->currentIndex();
+    if (view == gridComicsView && !gridComicsView->hasComicSelection()) {
+        libraryWindow->actions.setComicSelectionActionsEnabled(false);
+        return;
+    }
+
+    auto selection = view->selectionModel()->selectedRows();
+    const auto current = view->currentIndex();
+    if (selection.isEmpty()) {
+        if (!current.isValid()) {
+            libraryWindow->actions.setComicSelectionActionsEnabled(false);
+            return;
+        }
+        selection.append(current);
+    }
     libraryWindow->actions.setComicSelectionActionsEnabled(*model, selection, current.isValid() ? current : selection.first());
+
+    // A file of the trash page is not where its row says it is, so the reader cannot be
+    // handed that path: the entry stays disabled there. A row of the all-items page resolves
+    // against its own library, so the pair is opened like one of a folder.
+    if (comicManagementCoordinator != nullptr && comicManagementCoordinator->isTrashPage())
+        libraryWindow->actions.compareComicsAction->setEnabled(false);
 }
 
 void YACReaderContentViewsManager::setToolBarOwner(ComicsView *view)

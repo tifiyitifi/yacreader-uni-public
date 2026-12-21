@@ -1,4 +1,5 @@
 #include "comic_db.h"
+#include "comic_item.h"
 #include "comic_model.h"
 #include "data_base_management.h"
 #include "db_helper.h"
@@ -54,6 +55,11 @@ private slots:
     void comicInfoActionsWriteDeletedComics();
     void reloadUpdatesChangedRows();
     void reloadAddsAndRemovesRows();
+    void refreshRowFromDatabaseUpdatesOnlyThatRow();
+    void markComicAsOpenedRecordsTheMoment();
+    void historyIsOrderedAndPaged();
+    void historyCountCountsOnlyComicsThatCanBeOpened();
+    void historyMergesLibrariesByMoment();
     void readingReloadKeepsTheLastOpenedOrder();
     void recentReloadKeepsTheAddedOrder();
     void comicUpdateChangesEveryRowOfTheComicInfo();
@@ -554,6 +560,191 @@ void ComicModelTest::reloadUpdatesChangedRows()
     QCOMPARE(changed.count(), 1);
     const auto row = changed.first().at(0).toModelIndex().row();
     QCOMPARE(model.data(model.index(row, ComicModel::Title), Qt::DisplayRole).toString(), QString("Changed"));
+}
+
+void ComicModelTest::historyIsOrderedAndPaged()
+{
+    QList<qulonglong> firstPage;
+    QList<qulonglong> thirdPage;
+    int count = 0;
+    QString name;
+    {
+        auto db = DataBaseManagement::loadDatabase(dataPath);
+        name = db.connectionName();
+        for (const auto &item : ComicItems::loadHistory(db, 2, 0))
+            firstPage.append(rowComic(item)->file.id.value());
+        for (const auto &item : ComicItems::loadHistory(db, 2, 2))
+            thirdPage.append(rowComic(item)->file.id.value());
+        count = ComicItems::historyCount(db);
+    }
+    QSqlDatabase::removeDatabase(name);
+
+    // opened at 2004, 2003 and so on: the most recently opened first
+    QCOMPARE(firstPage, QList<qulonglong>({ 4, 3 }));
+    // comic 5 is a second file of comic_info 1, so the same comic is listed once
+    QCOMPARE(thirdPage, QList<qulonglong>({ 2, 1 }));
+    QCOMPARE(count, 4);
+
+    ComicModel model;
+    model.setupHistoryModelData(dataPath, 3, 0);
+    QCOMPARE(model.rowCount(), 3);
+    QCOMPARE(model.data(model.index(0, ComicModel::FileName), Qt::DisplayRole).toString(), QString("c4.cbz"));
+    QCOMPARE(model.data(model.index(2, ComicModel::FileName), Qt::DisplayRole).toString(), QString("c2.cbz"));
+    QCOMPARE(model.getMode(), ComicModel::History);
+    QCOMPARE(model.comicSource(), YACReader::OpenComicSource::History);
+
+    // a page past the end holds nothing, and so does a library where nothing was opened
+    model.setupHistoryModelData(dataPath, 3, 9);
+    QCOMPARE(model.rowCount(), 0);
+}
+
+// The history is the list of comics that can be opened again. A comic whose last file row is
+// gone still has its comic_info with lastTimeOpened set, and counting it would promise a row
+// the page cannot show. The merged list reads a prefix of each library before it filters, so
+// such a comic must not eat one of those slots either.
+void ComicModelTest::historyCountCountsOnlyComicsThatCanBeOpened()
+{
+    QVERIFY(exec("DELETE FROM comic WHERE id = 4"));
+
+    QList<qulonglong> firstPage;
+    int count = 0;
+    QString name;
+    {
+        auto db = DataBaseManagement::loadDatabase(dataPath);
+        name = db.connectionName();
+        count = ComicItems::historyCount(db);
+        for (const auto &item : ComicItems::loadHistory(db, 2, 0))
+            firstPage.append(rowComic(item)->file.id.value());
+    }
+    QSqlDatabase::removeDatabase(name);
+
+    QCOMPARE(count, 3);
+    QCOMPARE(firstPage, QList<qulonglong>({ 3, 2 }));
+
+    const auto libraryRoot = QDir::cleanPath(root->filePath("library"));
+    const QList<HistorySource> sources = { HistorySource { 2, libraryRoot, dataPath } };
+    const auto first = DBHelper::history(sources, 2, 0);
+    QCOMPARE(first.size(), 2);
+    QCOMPARE(first.at(0).comic.file.id.value(), qulonglong(3));
+    QCOMPARE(first.at(1).comic.file.id.value(), qulonglong(2));
+
+    const auto second = DBHelper::history(sources, 2, 2);
+    QCOMPARE(second.size(), 1);
+    QCOMPARE(second.at(0).comic.file.id.value(), qulonglong(1));
+}
+
+void ComicModelTest::historyMergesLibrariesByMoment()
+{
+    // a second library, opened at 1000 and 5000; the first one is at 2001..2004
+    QTemporaryDir other;
+    QVERIFY(other.isValid());
+    const auto otherPath = QDir::cleanPath(other.filePath("other"));
+    QDir().mkpath(LibraryPaths::libraryDataPath(otherPath));
+
+    QString name;
+    {
+        auto db = DataBaseManagement::createDatabase(LibraryPaths::libraryDatabasePath(otherPath));
+        name = db.connectionName();
+        QSqlQuery query(db);
+        QVERIFY(query.exec("INSERT INTO folder (id, parentId, name, path) VALUES (2, 1, 'Other', '/Other')"));
+        QVERIFY(query.exec("INSERT INTO comic_info (id, hash, title, number, numPages, currentPage, read, hasBeenOpened, rating, added, lastTimeOpened) "
+                           "VALUES (1, 'other-1', 'Other 1', '1', 20, 1, 0, 1, 0, 1, 1000), "
+                           "(2, 'other-2', 'Other 2', '2', 20, 1, 0, 1, 0, 1, 5000)"));
+        QVERIFY(query.exec("INSERT INTO comic (id, parentId, comicInfoId, fileName, path) VALUES "
+                           "(1, 2, 1, 'o1.cbz', '/Other/o1.cbz'), (2, 2, 2, 'o2.cbz', '/Other/o2.cbz')"));
+    }
+    QSqlDatabase::removeDatabase(name);
+
+    const auto libraryRoot = QDir::cleanPath(root->filePath("library"));
+    const QList<HistorySource> sources = {
+        HistorySource { 2, libraryRoot, dataPath },
+        HistorySource { 7, otherPath, LibraryPaths::libraryDataPath(otherPath) },
+    };
+
+    // 7 -> 5000, 2 -> 2004, 2 -> 2003, ... , 7 -> 1000
+    const auto first = DBHelper::history(sources, 2, 0);
+    QCOMPARE(first.size(), 2);
+    QCOMPARE(first.at(0).libraryId, qulonglong(7));
+    QCOMPARE(first.at(0).comic.file.id.value(), qulonglong(2));
+    QCOMPARE(first.at(1).libraryId, qulonglong(2));
+    QCOMPARE(first.at(1).comic.file.id.value(), qulonglong(4));
+
+    // the page does not repeat what the one before it showed
+    const auto second = DBHelper::history(sources, 2, 2);
+    QCOMPARE(second.size(), 2);
+    QCOMPARE(second.at(0).comic.file.id.value(), qulonglong(3));
+    QCOMPARE(second.at(1).comic.file.id.value(), qulonglong(2));
+
+    // the library is where the file paths and the cover of a row come from
+    QCOMPARE(first.at(1).libraryPath, libraryRoot);
+    QVERIFY(second.at(1).coverPath.startsWith(libraryRoot));
+
+    // the whole list is 5000 (7), 2004..2001 (2), 1000 (7)
+    const auto tail = DBHelper::history(sources, 5, 4);
+    QCOMPARE(tail.size(), 2);
+    QCOMPARE(tail.at(0).libraryId, qulonglong(2));
+    QCOMPARE(tail.at(0).comic.file.id.value(), qulonglong(1));
+    QCOMPARE(tail.at(1).libraryId, qulonglong(7));
+    QCOMPARE(tail.at(1).comic.file.id.value(), qulonglong(1));
+}
+
+void ComicModelTest::markComicAsOpenedRecordsTheMoment()
+{
+    // Opening a comic is what puts it in the reading history, and it has to be recorded even
+    // when the reader never reports back.
+    QVERIFY(DBHelper::markComicAsOpened(dataPath, ComicId(2)));
+    QCOMPARE(ints("SELECT hasBeenOpened FROM comic_info WHERE id = 2"), QList<int>({ 1 }));
+    QVERIFY(ints("SELECT lastTimeOpened FROM comic_info WHERE id = 2").constFirst() > 2000 + 2);
+
+    // the comics around it keep their own moment
+    QCOMPARE(ints("SELECT lastTimeOpened FROM comic_info WHERE id = 3"), QList<int>({ 2003 }));
+    QCOMPARE(ints("SELECT lastTimeOpened FROM comic_info WHERE id = 4"), QList<int>({ 2004 }));
+
+    // a second file of the same comic shares its comic_info: opening either moves both rows
+    QVERIFY(DBHelper::markComicAsOpened(dataPath, ComicId(5)));
+    QVERIFY(ints("SELECT lastTimeOpened FROM comic_info WHERE id = 1").constFirst() > 2000 + 1);
+
+    // opening is not reading: the progress of the comic does not move
+    QCOMPARE(ints("SELECT currentPage FROM comic_info WHERE id = 1"), QList<int>({ 3 }));
+
+    // nothing to record
+    QVERIFY(!DBHelper::markComicAsOpened(dataPath, ComicId(999)));
+}
+
+void ComicModelTest::refreshRowFromDatabaseUpdatesOnlyThatRow()
+{
+    ComicModel model;
+    model.setupFolderModelData(2, dataPath);
+    QCOMPARE(model.rowCount(), 5);
+    QSignalSpy changed(&model, &ComicModel::dataChanged);
+
+    // a reader that saves its progress writes the database and lets the page refresh the
+    // row, without loading the folder again
+    QVERIFY(exec("UPDATE comic_info SET currentPage = 7, read = 1 WHERE id = 2"));
+    QVERIFY(model.refreshRowFromDatabase(dataPath, ComicInfoId(2)));
+
+    const auto rows = rowsOfComicInfo(model, 2);
+    QCOMPARE(rows.size(), 1);
+    QCOMPARE(model.index(rows.first(), ComicModel::CurrentPage).data(Qt::DisplayRole).toInt(), 7);
+    QCOMPARE(model.index(rows.first(), ComicModel::ReadColumn).data(Qt::DisplayRole).toBool(), true);
+    QCOMPARE(changed.count(), 1);
+    // only the row of that comic_info changed
+    QCOMPARE(changed.first().at(0).toModelIndex().row(), rows.first());
+    QCOMPARE(changed.first().at(1).toModelIndex().row(), rows.first());
+
+    // the rows of another comic_info keep what they had
+    const auto otherRows = rowsOfComicInfo(model, 3);
+    QCOMPARE(otherRows.size(), 1);
+    QCOMPARE(model.index(otherRows.first(), ComicModel::CurrentPage).data(Qt::DisplayRole).toInt(), 3);
+
+    // a comic the page does not hold costs nothing and is not an error: the next load of
+    // that page reads it anyway
+    QVERIFY(!model.refreshRowFromDatabase(dataPath, ComicInfoId(999)));
+    QCOMPARE(changed.count(), 1);
+
+    // the same id in another library is another comic
+    QVERIFY(!model.refreshRowFromDatabase(QStringLiteral("C:/another/.yacreaderunilibrary/library.ydb"), ComicInfoId(2)));
+    QCOMPARE(changed.count(), 1);
 }
 
 void ComicModelTest::reloadAddsAndRemovesRows()

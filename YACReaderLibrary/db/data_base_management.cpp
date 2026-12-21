@@ -11,6 +11,7 @@
 #include <QSqlRecord>
 #include <QtCore>
 
+#include <atomic>
 #include <utility>
 
 #ifdef Q_OS_WIN
@@ -249,6 +250,163 @@ bool copyDatabaseUnit(const QString &source, const QString &destination, QString
     return true;
 }
 
+bool copyDirectoryContents(const QString &source, const QString &destination, QString *error)
+{
+    QDir sourceDirectory(source);
+    if (!sourceDirectory.exists())
+        return true;
+    if (!QDir().mkpath(destination)) {
+        if (error)
+            *error = QString("Unable to create folder: %1").arg(destination);
+        return false;
+    }
+
+    const auto entries = sourceDirectory.entryInfoList(QDir::AllDirs | QDir::Files | QDir::NoDotAndDotDot | QDir::Hidden);
+    for (const auto &entry : entries) {
+        const auto target = QDir(destination).filePath(entry.fileName());
+        if (entry.isDir()) {
+            if (!copyDirectoryContents(entry.absoluteFilePath(), target, error))
+                return false;
+        } else if (!QFile::copy(entry.absoluteFilePath(), target)) {
+            if (error)
+                *error = QString("Unable to copy %1 to %2").arg(entry.absoluteFilePath(), target);
+            return false;
+        }
+    }
+    return true;
+}
+
+bool tableExists(QSqlDatabase &db, const QString &name)
+{
+    QSqlQuery query(db);
+    query.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = :name");
+    query.bindValue(":name", name);
+    return query.exec() && query.next();
+}
+
+// `trash_comic.storedPath` is relative to the library root, so it names the metadata folder it was
+// written under. A copy that keeps the old name would read the original folder's files.
+bool rewriteTrashComicPaths(const QString &databasePath, QString *error)
+{
+    QString connectionName;
+    bool success = true;
+    {
+        auto db = DataBaseManagement::loadDatabaseFromFile(databasePath);
+        connectionName = db.connectionName();
+        if (!db.isOpen()) {
+            if (error)
+                *error = QString("Unable to open database: %1").arg(databasePath);
+            success = false;
+        } else {
+            // A library copied before 10.7.1 still names the old table; both are rewritten the
+            // same way, so the copy is usable before and after its own upgrade.
+            const auto table = tableExists(db, QStringLiteral("trash_comic"))
+                    ? QStringLiteral("trash_comic")
+                    : (tableExists(db, QStringLiteral("removed_comic")) ? QStringLiteral("removed_comic") : QString());
+            if (!table.isEmpty()) {
+                const auto foreignFolder = '/' + LibraryPaths::foreignLibraryDataDirectoryName() + '/';
+                const auto ownFolder = '/' + LibraryPaths::libraryDataDirectoryName() + '/';
+                QSqlQuery update(db);
+                update.prepare(QStringLiteral("UPDATE %1 SET storedPath = replace(storedPath, :foreign, :own) WHERE storedPath LIKE :prefix").arg(table));
+                update.bindValue(":foreign", foreignFolder);
+                update.bindValue(":own", ownFolder);
+                update.bindValue(":prefix", foreignFolder + '%');
+                success = update.exec();
+                if (!success && error)
+                    *error = update.lastError().text();
+            }
+        }
+    }
+    if (!connectionName.isEmpty())
+        QSqlDatabase::removeDatabase(connectionName);
+    return success;
+}
+
+// The 10.7.1 upgrade renamed `to_remove` to `trash`. The rows name their folder, so the folder
+// moves before the transaction and is put back when the upgrade fails; a library is never left
+// with the new rows and the old folder. A run that stopped between the move and the commit finds
+// only `trash` and carries on, which is why no state file is needed.
+bool moveTrashFolderForUpgrade(const QString &libraryPath, bool *moved, QString *error)
+{
+    *moved = false;
+
+    const auto dataPath = LibraryPaths::libraryDataPath(libraryPath);
+    const auto oldPath = QDir(dataPath).filePath(QStringLiteral("to_remove"));
+    const auto newPath = LibraryPaths::trashFolderPathFromDataPath(dataPath);
+
+    if (!QDir(oldPath).exists())
+        return true;
+    if (QDir(newPath).exists()) {
+        if (error)
+            *error = QString("Both %1 and %2 exist; one of them has to be moved away by hand").arg(oldPath, newPath);
+        return false;
+    }
+    if (!QDir().rename(oldPath, newPath)) {
+        if (error)
+            *error = QString("Unable to rename %1 to %2").arg(oldPath, newPath);
+        return false;
+    }
+
+    *moved = true;
+    return true;
+}
+
+// The table, the column and the indexes of the trash, renamed inside the upgrade transaction.
+// `storedPath` is rewritten right after, because the folder moved before the transaction.
+bool renameTrashForUpgrade(QSqlDatabase &db, QString *error)
+{
+    const bool hasOldTable = tableExists(db, QStringLiteral("removed_comic"));
+    const bool hasNewTable = tableExists(db, QStringLiteral("trash_comic"));
+
+    if (hasOldTable && hasNewTable) {
+        if (error)
+            *error = QString("Both removed_comic and trash_comic exist");
+        QLOG_ERROR() << "Database upgrade blocked: both the old and the new trash table exist";
+        return false;
+    }
+
+    if (hasOldTable) {
+        QSqlQuery query(db);
+        const bool renamed = query.exec("ALTER TABLE removed_comic RENAME TO trash_comic") &&
+                query.exec("ALTER TABLE trash_comic RENAME COLUMN deletedAt TO trashedAt") &&
+                // SQLite follows the table rename in the indexes but keeps their names.
+                query.exec("DROP INDEX IF EXISTS removed_comic_comic_info_index") &&
+                query.exec("DROP INDEX IF EXISTS removed_comic_stored_path_index") &&
+                query.exec("CREATE INDEX IF NOT EXISTS trash_comic_comic_info_index ON trash_comic (comicInfoId)") &&
+                query.exec("CREATE UNIQUE INDEX IF NOT EXISTS trash_comic_stored_path_index ON trash_comic (storedPath)");
+        if (!renamed) {
+            if (error)
+                *error = query.lastError().text();
+            return false;
+        }
+    }
+
+    if (!hasOldTable && !hasNewTable)
+        return true;
+
+    const QList<QPair<QString, QString>> folderNames = {
+        // the folder of this library, as 10.7.0 wrote it
+        { '/' + LibraryPaths::libraryDataDirectoryName() + "/to_remove/", '/' + LibraryPaths::libraryDataDirectoryName() + "/trash/" },
+        // a copy of an official library kept the official data folder in its rows
+        { '/' + LibraryPaths::foreignLibraryDataDirectoryName() + "/to_remove/", '/' + LibraryPaths::libraryDataDirectoryName() + "/trash/" },
+    };
+
+    for (const auto &[from, to] : folderNames) {
+        QSqlQuery update(db);
+        update.prepare("UPDATE trash_comic SET storedPath = replace(storedPath, :from, :to) WHERE storedPath LIKE :prefix");
+        update.bindValue(":from", from);
+        update.bindValue(":to", to);
+        update.bindValue(":prefix", from + '%');
+        if (!update.exec()) {
+            if (error)
+                *error = update.lastError().text();
+            return false;
+        }
+    }
+
+    return true;
+}
+
 bool writeRestoreMarker(const QString &path, bool hadOriginal, const QString &stage, QString *error)
 {
     QSaveFile marker(path);
@@ -285,6 +443,17 @@ bool replaceFileAtomically(const QString &source, const QString &destination, QS
     if (!replaced && error)
         *error = QString("Unable to replace destination file: %1").arg(destination);
     return replaced;
+}
+
+// A connection used to be named after the database path and the thread, so opening the same
+// library a second time on that thread made QSqlDatabase::addDatabase() replace (close) the
+// connection the first caller still held. Every caller keeps the name it was given and removes
+// the connection by it, so the name only has to be unique, not predictable.
+QString uniqueConnectionName(const QString &databasePath)
+{
+    static std::atomic<quint64> nextConnection { 0 };
+    const auto threadId = QString::number(reinterpret_cast<quintptr>(QThread::currentThreadId()), 16);
+    return QStringLiteral("%1%2#%3").arg(databasePath, threadId).arg(nextConnection.fetch_add(1));
 }
 }
 
@@ -512,8 +681,7 @@ QSqlDatabase DataBaseManagement::createDatabase(QString name, QString path)
 
 QSqlDatabase DataBaseManagement::createDatabase(QString dest)
 {
-    QString threadId = QString::number((long long)QThread::currentThreadId(), 16);
-    QSqlDatabase db = QSqlDatabase::addDatabase("QSQLITE", dest + threadId);
+    QSqlDatabase db = QSqlDatabase::addDatabase("QSQLITE", uniqueConnectionName(dest));
     db.setDatabaseName(dest);
     if (!db.open())
         qDebug() << db.lastError();
@@ -543,8 +711,7 @@ QSqlDatabase DataBaseManagement::loadDatabase(QString libraryDataPath)
         return QSqlDatabase();
     }
 
-    QString threadId = QString::number((quintptr)QThread::currentThreadId(), 16);
-    QString connectionName = dbPath + threadId;
+    const QString connectionName = uniqueConnectionName(dbPath);
 
     QSqlDatabase db = QSqlDatabase::addDatabase("QSQLITE", connectionName);
     db.setConnectOptions("QSQLITE_BUSY_TIMEOUT=2000");
@@ -571,8 +738,7 @@ QSqlDatabase DataBaseManagement::loadDatabaseFromFile(QString filePath)
         return QSqlDatabase();
     }
 
-    QString threadId = QString::number((quintptr)QThread::currentThreadId(), 16);
-    QString connectionName = dbPath + threadId;
+    const QString connectionName = uniqueConnectionName(dbPath);
     QSqlDatabase db = QSqlDatabase::addDatabase("QSQLITE", connectionName);
     db.setConnectOptions("QSQLITE_BUSY_TIMEOUT=2000");
     db.setDatabaseName(dbPath);
@@ -600,6 +766,7 @@ bool DataBaseManagement::createTables(QSqlDatabase &database)
     {
         // COMIC INFO (representa la información de un cómic, cada cómic tendrá un idéntificador único formado por un hash sha1'de los primeros 512kb' + su tamaño en bytes)
         success = success && DataBaseManagement::createComicInfoTable(database, "comic_info");
+        success = success && DataBaseManagement::ensureHistoryIndex(database);
 
         // FOLDER (representa una carpeta en disco)
         QSqlQuery queryFolder(database);
@@ -646,6 +813,22 @@ bool DataBaseManagement::createTables(QSqlDatabase &database)
         // One schema change for entries, placeholders, smart lists, and list folders.
         success = success && DataBaseManagement::createV10_5Tables(database);
 
+        // Deleted comics that are still on disk, under `.yacreaderunilibrary/trash`.
+        success = success && DataBaseManagement::createTrashComicTable(database);
+
+        // webtoon: what the reader measured about a comic, and where it was.
+        success = success && DataBaseManagement::createWebtoonStateTable(database);
+
+        // page-edit: the cut plan of a comic and the copies it produced.
+        success = success && DataBaseManagement::createCutPlanTables(database);
+
+        // page-ops: the orientation of each page of a comic.
+        success = success && DataBaseManagement::createPageTransformTable(database);
+
+        // spread-join: the automatic scan of a page manga and the manual verdicts.
+        success = success && DataBaseManagement::createSpreadTables(database);
+
+        // The parent lookups of folders and comics and the added date of comics.
         success = success && DataBaseManagement::createV10_5_3Indexes(database);
     }
 
@@ -1024,9 +1207,12 @@ bool DataBaseManagement::createComicDeleteTrigger(QSqlDatabase &database)
 bool DataBaseManagement::createV10_5_3Indexes(QSqlDatabase &database)
 {
     QSqlQuery query(database);
-    return query.exec("CREATE INDEX folder_parent_index ON folder (parentId)") &&
-            query.exec("CREATE INDEX comic_parent_index ON comic (parentId)") &&
-            query.exec("CREATE INDEX comic_info_added_index ON comic_info (added)");
+    // The step runs on both the 10.5.3 boundary and the fork's own boundary: an
+    // official 10.5.3 library already has them, and a library older than 10.5.3
+    // reaches both boundaries in one upgrade.
+    return query.exec("CREATE INDEX IF NOT EXISTS folder_parent_index ON folder (parentId)") &&
+            query.exec("CREATE INDEX IF NOT EXISTS comic_parent_index ON comic (parentId)") &&
+            query.exec("CREATE INDEX IF NOT EXISTS comic_info_added_index ON comic_info (added)");
 }
 
 bool DataBaseManagement::createV10_5Tables(QSqlDatabase &database)
@@ -1081,6 +1267,191 @@ bool DataBaseManagement::createV10_5Tables(QSqlDatabase &database)
         success = success && checkLabelEntries.exec("PRAGMA foreign_key_check(label_entry)") && !checkLabelEntries.next();
     }
     return success;
+}
+
+bool DataBaseManagement::createWebtoonStateTable(QSqlDatabase &database)
+{
+    // webtoon: what the reader measured about a comic, so a comic that is a long
+    // vertical strip is cut into pages at once next time instead of being read
+    // through. `page_sizes` is a compact list of the size of each page; the
+    // slices are derived from it and from `aspect`.
+    QSqlQuery query(database);
+    if (!query.exec("CREATE TABLE IF NOT EXISTS webtoon_state ("
+                    "comic_info_id INTEGER PRIMARY KEY, "
+                    "decided INTEGER NOT NULL DEFAULT 0, "
+                    "is_webtoon INTEGER NOT NULL DEFAULT 0, "
+                    "complete INTEGER NOT NULL DEFAULT 0, "
+                    "aspect REAL NOT NULL DEFAULT 1.4, "
+                    "page_sizes BLOB, "
+                    // the seam between consecutive pages, one byte per pair: 1
+                    // continues, 0 does not, 2 one side is blank, -1 never
+                    // sampled. A run of joined pages is read as one strip, so a
+                    // slice may show the bottom of a page above the top of the
+                    // next one.
+                    "page_joins BLOB, "
+                    // the content measurement of every page: its blank bands and
+                    // a quietness profile, so a page is cut between drawings
+                    // instead of on a fixed grid.
+                    "page_content BLOB, "
+                    // the slices the reader turned sideways, as (page, row) marks
+                    "rotated_points BLOB, "
+                    // the page boundaries the reader marked by hand, as
+                    // (page, row) marks; the slicer never joins across them
+                    "forced_splits BLOB, "
+                    // the colour profile of every page and the background colours
+                    // the reader counts as paper: blank bands are derived from it
+                    // when the background changes, without measuring again
+                    "background_palette BLOB, "
+                    // the reader's own cut layer: the lines it drew and the ranges
+                    // it asked to drop, applied after the automatic table. The blob
+                    // has its own version, so a change of the cutting rules keeps it.
+                    "user_cuts BLOB, "
+                    // which rule sampled the seams: a stored seam of another
+                    // version is measured again instead of trusted
+                    "analysis_version INTEGER NOT NULL DEFAULT 0, "
+                    // the position inside the page the reader was on
+                    "slice_index INTEGER NOT NULL DEFAULT 0, "
+                    // exact virtual page, NULL until every page has been measured
+                    "virtual_page INTEGER, "
+                    "updated INTEGER, "
+                    "FOREIGN KEY(comic_info_id) REFERENCES comic_info(id) ON DELETE CASCADE)")) {
+        return false;
+    }
+
+    // The exact slice of a sliced webtoon the reader was on, apart from the
+    // measurement row: it is written on every close and debounced turn, while
+    // the measurement is written only when it changes (W135). The versions name
+    // the cut table the numbers belong to; another table falls back to the file
+    // page. Both stores are independent, so the position is stored even when
+    // the measurement lives next to the comic.
+    QSqlQuery position(database);
+    if (!position.exec("CREATE TABLE IF NOT EXISTS webtoon_position ("
+                       "comic_info_id INTEGER PRIMARY KEY, "
+                       "source_page INTEGER NOT NULL DEFAULT 0, "
+                       "slice_index INTEGER NOT NULL DEFAULT 0, "
+                       "virtual_page INTEGER NOT NULL DEFAULT -1, "
+                       "analysis_version INTEGER NOT NULL DEFAULT 0, "
+                       "slicing_version INTEGER NOT NULL DEFAULT 0, "
+                       "updated INTEGER, "
+                       "FOREIGN KEY(comic_info_id) REFERENCES comic_info(id) ON DELETE CASCADE)")) {
+        return false;
+    }
+
+    return true;
+}
+
+bool DataBaseManagement::createCutPlanTables(QSqlDatabase &database)
+{
+    // page-edit: the cut plan of a comic (its in/out ranges and the pages marked
+    // for removal) and the copies that plan produced. Keyed by comic_info like the
+    // reading progress: the marks belong to the content, so replacing the file
+    // does not lose them, and the row goes when the comic_info does.
+    QSqlQuery plan(database);
+    if (!plan.exec("CREATE TABLE IF NOT EXISTS cut_plan ("
+                   "comic_info_id INTEGER PRIMARY KEY, "
+                   "ranges TEXT, "
+                   "removed TEXT, "
+                   "last_rule INTEGER NOT NULL DEFAULT 1, "
+                   "updated INTEGER, "
+                   "FOREIGN KEY(comic_info_id) REFERENCES comic_info(id) ON DELETE CASCADE)"))
+        return false;
+
+    QSqlQuery copy(database);
+    if (!copy.exec("CREATE TABLE IF NOT EXISTS cut_copy ("
+                   "id INTEGER PRIMARY KEY, "
+                   "comic_info_id INTEGER NOT NULL, "
+                   "path TEXT NOT NULL, "
+                   "rule INTEGER NOT NULL DEFAULT 0, "
+                   "kept_pages INTEGER NOT NULL DEFAULT 0, "
+                   "source_pages INTEGER NOT NULL DEFAULT 0, "
+                   "saved_at INTEGER NOT NULL, "
+                   "FOREIGN KEY(comic_info_id) REFERENCES comic_info(id) ON DELETE CASCADE)"))
+        return false;
+
+    // One row per file: saving over the same name again updates its rule and page
+    // count instead of listing the same copy twice.
+    return copy.exec("CREATE UNIQUE INDEX IF NOT EXISTS cut_copy_path_index ON cut_copy (comic_info_id, path)");
+}
+
+bool DataBaseManagement::createPageTransformTable(QSqlDatabase &database)
+{
+    // page-ops: the orientation of a file page, keyed by comic_info like the
+    // reading progress. The transform is the 0..7 bit encoding of
+    // `webtoon_transform.h`; a page without a row is upright. The row goes when
+    // the comic_info does.
+    QSqlQuery query(database);
+    return query.exec("CREATE TABLE IF NOT EXISTS page_transform ("
+                      "comic_info_id INTEGER NOT NULL, "
+                      "page INTEGER NOT NULL, "
+                      "transform INTEGER NOT NULL, "
+                      "PRIMARY KEY (comic_info_id, page), "
+                      "FOREIGN KEY(comic_info_id) REFERENCES comic_info(id) ON DELETE CASCADE)");
+}
+
+bool DataBaseManagement::createSpreadTables(QSqlDatabase &database)
+{
+    // spread-join: the automatic scan of a page manga, so a book is not decoded
+    // from the first page on every open. The blob holds the page shapes and the
+    // verdict of every adjacent pair; the columns mirror the fields that decide
+    // whether the row is still the same measurement, so a row can be inspected
+    // without decoding it. The blob stays the authority the reader checks.
+    QSqlQuery state(database);
+    if (!state.exec("CREATE TABLE IF NOT EXISTS spread_state ("
+                    "comic_info_id INTEGER PRIMARY KEY, "
+                    "detector_version INTEGER NOT NULL DEFAULT 0, "
+                    "sensitivity INTEGER NOT NULL DEFAULT 0, "
+                    "max_overlap INTEGER NOT NULL DEFAULT 0, "
+                    "page_count INTEGER NOT NULL DEFAULT 0, "
+                    "scanned_through INTEGER NOT NULL DEFAULT -1, "
+                    "aborted INTEGER NOT NULL DEFAULT 0, "
+                    "state BLOB, "
+                    "updated INTEGER, "
+                    "FOREIGN KEY(comic_info_id) REFERENCES comic_info(id) ON DELETE CASCADE)"))
+        return false;
+
+    // spread-join: the reader's manual verdicts, a sparse map kept as the same
+    // blob the file fallback writes. A verdict is never dropped by a rescan.
+    QSqlQuery overrides(database);
+    return overrides.exec("CREATE TABLE IF NOT EXISTS spread_override ("
+                          "comic_info_id INTEGER PRIMARY KEY, "
+                          "verdicts BLOB, "
+                          "updated INTEGER, "
+                          "FOREIGN KEY(comic_info_id) REFERENCES comic_info(id) ON DELETE CASCADE)");
+}
+
+bool DataBaseManagement::createTrashComicTable(QSqlDatabase &database)
+{
+    QSqlQuery query(database);
+    if (!query.exec("CREATE TABLE IF NOT EXISTS trash_comic ("
+                    "id INTEGER PRIMARY KEY, "
+                    "comicInfoId INTEGER NOT NULL, "
+                    // the path the comic had inside the library, so a restore puts it back there
+                    "originalPath TEXT NOT NULL, "
+                    // the path it has now, inside `.yacreaderunilibrary/trash`
+                    "storedPath TEXT NOT NULL, "
+                    // the folder it belonged to, kept as a hint for the restore
+                    "originalFolderId INTEGER, "
+                    "originalName TEXT NOT NULL, "
+                    "trashedAt INTEGER NOT NULL, "
+                    "size INTEGER NOT NULL DEFAULT 0, "
+                    "FOREIGN KEY(comicInfoId) REFERENCES comic_info(id) ON DELETE RESTRICT)"))
+        return false;
+
+    if (!query.exec("CREATE INDEX IF NOT EXISTS trash_comic_comic_info_index ON trash_comic (comicInfoId)"))
+        return false;
+
+    return query.exec("CREATE UNIQUE INDEX IF NOT EXISTS trash_comic_stored_path_index ON trash_comic (storedPath)");
+}
+
+// The index was added by the pre-9.5 upgrade only, so a library created after 9.5 never got it
+// even though it has the column. The history list and "continue reading" both order by
+// `lastTimeOpened`; without the index that is a full scan plus a sort of every comic_info row,
+// which on a million-row library takes most of a second. `IF NOT EXISTS` keeps libraries that
+// already have it from failing the upgrade.
+bool DataBaseManagement::ensureHistoryIndex(QSqlDatabase &database)
+{
+    QSqlQuery queryIndexLastTimeOpened(database);
+    return queryIndexLastTimeOpened.exec("CREATE INDEX IF NOT EXISTS last_time_opened_index ON comic_info (lastTimeOpened)");
 }
 
 void DataBaseManagement::exportComicsInfo(QString source, QString dest)
@@ -1399,7 +1770,7 @@ bool DataBaseManagement::importComicsInfo(QString source, QString dest)
             getComic.bindValue(":hash", hash);
             getComic.exec();
             if (getComic.next()) {
-                QString basePath = QString(dest).remove("/.yacreaderlibrary/library.ydb");
+                QString basePath = LibraryPaths::libraryRootFromPath(dest);
                 QString path = basePath + getComic.record().value("path").toString();
                 int coverPage = getComic.record().value("coverPage").toInt();
                 auto coverPath = LibraryPaths::coverPath(basePath, hash);
@@ -1626,6 +1997,49 @@ bool DataBaseManagement::updateToCurrentVersion(const QString &libraryPath, bool
     const bool pre9_16 = compareVersions(oldVersion, "9.16.0") < 0;
     const bool pre10_5 = compareVersions(oldVersion, "10.5.0") < 0;
     const bool pre10_5_3 = compareVersions(oldVersion, "10.5.3") < 0;
+    const bool pre10_6 = compareVersions(oldVersion, "10.6.0") < 0;
+    const bool pre10_7 = compareVersions(oldVersion, "10.7.0") < 0;
+    const bool pre10_7_1 = compareVersions(oldVersion, "10.7.1") < 0;
+    const bool pre10_8 = compareVersions(oldVersion, "10.8.0") < 0;
+    const bool pre10_9 = compareVersions(oldVersion, "10.9.0") < 0;
+    const bool pre10_10 = compareVersions(oldVersion, "10.10.0") < 0;
+    // The manual page splits and the version of the seam analysis arrived during
+    // the 10.10 work, so they share its second component: only the third one
+    // moved while the release was in development.
+    const bool pre10_10_1 = compareVersions(oldVersion, "10.10.1") < 0;
+    // The background palette of a webtoon arrived next, still inside the same
+    // second component.
+    const bool pre10_10_2 = compareVersions(oldVersion, "10.10.2") < 0;
+    // The cut plan of a comic and the copies it produced moved from the reader's
+    // migration folder into the library database.
+    const bool pre10_10_3 = compareVersions(oldVersion, "10.10.3") < 0;
+    // The reader's own cut layer arrived next, still inside the same second
+    // component: its rows name the drawing, so it outlives a change of the rules.
+    const bool pre10_10_4 = compareVersions(oldVersion, "10.10.4") < 0;
+    // The orientation of a page that is not a webtoon slice arrived next, still
+    // inside the same second component.
+    const bool pre10_10_5 = compareVersions(oldVersion, "10.10.5") < 0;
+    // The automatic spread scan and the manual verdicts are kept with the comic.
+    const bool pre10_10_6 = compareVersions(oldVersion, "10.10.6") < 0;
+    // The parent lookups of folders and comics and the added date of comics arrived
+    // with upstream's 10.5.3 schema, after this fork was already stamped 10.10.6:
+    // they need their own boundary for the libraries of this fork.
+    const bool pre10_10_7 = compareVersions(oldVersion, "10.10.7") < 0;
+    // The exact reading position of a sliced webtoon is kept in its own table
+    // beside the measurement, so a measurement save never moves it (W135).
+    const bool pre10_10_8 = compareVersions(oldVersion, "10.10.8") < 0;
+
+    // The rows of the trash name their folder, so the folder moves before the transaction. It
+    // is put back below when anything fails, so the library never points at a folder that is
+    // not there.
+    bool movedTrashFolder = false;
+    if (pre10_7_1) {
+        QString trashFolderError;
+        if (!moveTrashFolderForUpgrade(libraryPath, &movedTrashFolder, &trashFolderError)) {
+            QLOG_ERROR() << "Database upgrade blocked:" << trashFolderError;
+            return false;
+        }
+    }
 
     QString connectionName = "";
     bool returnValue = true;
@@ -1848,8 +2262,189 @@ bool DataBaseManagement::updateToCurrentVersion(const QString &libraryPath, bool
                     }
                 }
 
+                // Runs after the pre-9.14 rebuild of comic_info, which drops the indexes of
+                // the table it replaces.
+                if (pre10_6) {
+                    returnValue = returnValue && ensureHistoryIndex(db);
+                }
+
+                if (pre10_7) {
+                    returnValue = returnValue && createTrashComicTable(db);
+                }
+
+                if (pre10_7_1) {
+                    QString trashError;
+                    const bool renamed = renameTrashForUpgrade(db, &trashError);
+                    if (!renamed)
+                        QLOG_ERROR() << "Failed to rename the trash of" << libraryPath << ':' << trashError;
+                    returnValue = returnValue && renamed;
+                }
+
+                if (pre10_8) {
+                    returnValue = returnValue && createWebtoonStateTable(db);
+                }
+
+                if (pre10_9) {
+                    // A 10.8.0 library already has the table, without the seams.
+                    // Every older version has just created it with the column, so
+                    // only an existing table needs the ALTER.
+                    bool hasJoins = false;
+                    QSqlQuery columns(db);
+                    if (columns.exec("SELECT name FROM pragma_table_info('webtoon_state')")) {
+                        while (columns.next()) {
+                            if (columns.value(0).toString() == "page_joins") {
+                                hasJoins = true;
+                            }
+                        }
+                    }
+                    if (!hasJoins) {
+                        QSqlQuery addJoins(db);
+                        if (!addJoins.exec("ALTER TABLE webtoon_state ADD COLUMN page_joins BLOB")) {
+                            QLOG_ERROR() << addJoins.lastError().text();
+                            returnValue = false;
+                        }
+                    }
+                }
+
+                if (pre10_10) {
+                    // A 10.9.0 library has the table and the seams; the content
+                    // measurement and the rotation marks arrived later. Every
+                    // older version has just created the table with them, so
+                    // only an existing table needs the ALTER.
+                    QStringList existing;
+                    QSqlQuery columns(db);
+                    if (columns.exec("SELECT name FROM pragma_table_info('webtoon_state')")) {
+                        while (columns.next()) {
+                            existing << columns.value(0).toString();
+                        }
+                    }
+                    for (const QString &column : { "page_content", "rotated_points" }) {
+                        if (existing.contains(column)) {
+                            continue;
+                        }
+                        QSqlQuery addColumn(db);
+                        if (!addColumn.exec("ALTER TABLE webtoon_state ADD COLUMN " + column + " BLOB")) {
+                            QLOG_ERROR() << addColumn.lastError().text();
+                            returnValue = false;
+                        }
+                    }
+                }
+
+                if (pre10_10_1) {
+                    // A 10.10.0 library has the content measurement and the
+                    // rotations but not the manual page splits, and its seams were
+                    // sampled by the first rule. Every older version has just
+                    // created the table with both columns, so only an existing
+                    // table needs the ALTER.
+                    QStringList existing;
+                    QSqlQuery columns(db);
+                    if (columns.exec("SELECT name FROM pragma_table_info('webtoon_state')")) {
+                        while (columns.next()) {
+                            existing << columns.value(0).toString();
+                        }
+                    }
+                    if (!existing.contains("forced_splits")) {
+                        QSqlQuery addColumn(db);
+                        if (!addColumn.exec("ALTER TABLE webtoon_state ADD COLUMN forced_splits BLOB")) {
+                            QLOG_ERROR() << addColumn.lastError().text();
+                            returnValue = false;
+                        }
+                    }
+                    if (!existing.contains("analysis_version")) {
+                        QSqlQuery addColumn(db);
+                        if (!addColumn.exec("ALTER TABLE webtoon_state ADD COLUMN analysis_version INTEGER NOT NULL DEFAULT 0")) {
+                            QLOG_ERROR() << addColumn.lastError().text();
+                            returnValue = false;
+                        }
+                    }
+                }
+
+                if (pre10_10_2) {
+                    // A 10.10.1 library measured the content by flatness alone;
+                    // the background palette and the colour profile arrived with
+                    // the colour-aware rule. Every older version has just created
+                    // the table with the column, so only an existing table needs
+                    // the ALTER.
+                    bool hasBackground = false;
+                    QSqlQuery columns(db);
+                    if (columns.exec("SELECT name FROM pragma_table_info('webtoon_state')")) {
+                        while (columns.next()) {
+                            if (columns.value(0).toString() == "background_palette") {
+                                hasBackground = true;
+                            }
+                        }
+                    }
+                    if (!hasBackground) {
+                        QSqlQuery addBackground(db);
+                        if (!addBackground.exec("ALTER TABLE webtoon_state ADD COLUMN background_palette BLOB")) {
+                            QLOG_ERROR() << addBackground.lastError().text();
+                            returnValue = false;
+                        }
+                    }
+                }
+
+                if (pre10_10_3) {
+                    // The cut plan used to live in a JSON file next to the reader's
+                    // settings. The table is created empty: the reader moves a plan
+                    // into it the first time it opens a comic that still has one.
+                    returnValue = returnValue && createCutPlanTables(db);
+                }
+
+                if (pre10_10_4) {
+                    // The reader's own cuts. Every older version has just created
+                    // the table with the column, so only an existing table needs
+                    // the ALTER. A 10.10.x library that never measured a webtoon
+                    // has no table here: nothing to add, and the next measurement
+                    // creates it with the column.
+                    bool hasTable = false;
+                    QSqlQuery tables(db);
+                    if (tables.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'webtoon_state'")) {
+                        hasTable = tables.next();
+                    }
+                    if (hasTable) {
+                        bool hasUserCuts = false;
+                        QSqlQuery columns(db);
+                        if (columns.exec("SELECT name FROM pragma_table_info('webtoon_state')")) {
+                            while (columns.next()) {
+                                if (columns.value(0).toString() == "user_cuts") {
+                                    hasUserCuts = true;
+                                }
+                            }
+                        }
+                        if (!hasUserCuts) {
+                            QSqlQuery addUserCuts(db);
+                            if (!addUserCuts.exec("ALTER TABLE webtoon_state ADD COLUMN user_cuts BLOB")) {
+                                QLOG_ERROR() << addUserCuts.lastError().text();
+                                returnValue = false;
+                            }
+                        }
+                    }
+                }
+
+                if (pre10_10_5) {
+                    // The orientation of a page manga or a spread. Every library
+                    // gets the table, whether it ever held one or not.
+                    returnValue = returnValue && createPageTransformTable(db);
+                }
+
+                if (pre10_10_6) {
+                    // The automatic scan of a page manga and the manual verdicts.
+                    // Every library gets both tables, whether it ever held one or
+                    // not; a reader that wrote a file while the table was missing
+                    // moves it in on the next open.
+                    returnValue = returnValue && createSpreadTables(db);
+                }
+
                 if (pre10_5_3) {
                     returnValue = returnValue && createV10_5_3Indexes(db);
+                }
+
+                if (pre10_10_7) {
+                    returnValue = returnValue && createV10_5_3Indexes(db);
+                }
+
+                if (pre10_10_8) {
+                    returnValue = returnValue && createWebtoonStateTable(db);
                 }
 
                 if (returnValue) {
@@ -1879,6 +2474,16 @@ bool DataBaseManagement::updateToCurrentVersion(const QString &libraryPath, bool
     }
 
     QSqlDatabase::removeDatabase(connectionName);
+
+    // The upgrade did not commit, so the rows still name the old folder: put the name back.
+    if (!returnValue && movedTrashFolder) {
+        const auto dataPath = LibraryPaths::libraryDataPath(libraryPath);
+        const auto oldPath = QDir(dataPath).filePath(QStringLiteral("to_remove"));
+        const auto newPath = LibraryPaths::trashFolderPathFromDataPath(dataPath);
+        if (!QDir().rename(newPath, oldPath))
+            QLOG_ERROR() << "The trash folder could not be moved back to" << oldPath;
+    }
+
     return returnValue;
 }
 
@@ -1973,6 +2578,71 @@ bool DataBaseManagement::backupLibrary(const QString &libraryPath, DatabaseBacku
     QLOG_INFO() << "Database backup created" << finalPath;
     if (destinationPath.isEmpty())
         removeOldBackups(backupsDirectory, reason, finalPath, protectedBackup);
+    return true;
+}
+
+bool DataBaseManagement::copyLibraryToOwnDataFolder(const QString &libraryPath, QString *error)
+{
+    const auto sourceDataPath = LibraryPaths::foreignLibraryDataPath(libraryPath);
+    const auto destinationDataPath = LibraryPaths::libraryDataPath(libraryPath);
+
+    if (!QDir(sourceDataPath).exists()) {
+        if (error)
+            *error = QString("The library has no database to copy: %1").arg(sourceDataPath);
+        return false;
+    }
+    if (QDir(destinationDataPath).exists()) {
+        if (error)
+            *error = QString("YACReader Uni already has a library in this folder: %1").arg(destinationDataPath);
+        return false;
+    }
+    if (!QDir().mkpath(destinationDataPath)) {
+        if (error)
+            *error = QString("Unable to create the library folder: %1").arg(destinationDataPath);
+        return false;
+    }
+
+    const auto failure = [&](const QString &message) {
+        QLOG_ERROR() << "Unable to copy the library into" << destinationDataPath << message;
+        QDir(destinationDataPath).removeRecursively();
+        if (error && error->isEmpty())
+            *error = message;
+        return false;
+    };
+
+    const auto sourceDatabasePath = QDir(sourceDataPath).filePath("library.ydb");
+    if (!vacuumDatabaseInto(sourceDatabasePath, QDir(destinationDataPath).filePath("library.ydb"), error))
+        return failure(error ? *error : QString());
+
+    if (!copyDirectoryContents(QDir(sourceDataPath).filePath("covers"), QDir(destinationDataPath).filePath("covers"), error))
+        return failure(error ? *error : QString());
+
+    // The OCR captures live beside the database, the same way the covers do, so a copy
+    // that left them behind would ask the reader to recognize those pages again.
+    if (!copyDirectoryContents(QDir(sourceDataPath).filePath("img"), QDir(destinationDataPath).filePath("img"), error))
+        return failure(error ? *error : QString());
+
+    // Keeping the library id means the reader's last opened library still resolves.
+    const auto sourceIdPath = QDir(sourceDataPath).filePath("id");
+    if (QFile::exists(sourceIdPath) && !QFile::copy(sourceIdPath, QDir(destinationDataPath).filePath("id")))
+        return failure(QString("Unable to copy %1").arg(sourceIdPath));
+
+    // A library left at 10.7.0 still keeps its comics in `to_remove`. The copy keeps the name
+    // its rows use and the upgrade of the copy moves the folder, so nothing has to be renamed
+    // here twice.
+    const auto trashFolderName = QDir(QDir(sourceDataPath).filePath(QStringLiteral("trash"))).exists()
+            ? QStringLiteral("trash")
+            : QStringLiteral("to_remove");
+    const auto sourceTrashPath = QDir(sourceDataPath).filePath(trashFolderName);
+    if (QDir(sourceTrashPath).exists()) {
+        if (!copyDirectoryContents(sourceTrashPath, QDir(destinationDataPath).filePath(trashFolderName), error))
+            return failure(error ? *error : QString());
+        if (!rewriteTrashComicPaths(QDir(destinationDataPath).filePath("library.ydb"), error))
+            return failure(error ? *error : QString());
+    }
+
+    // `backups` is deliberately left out: the copy creates its own on its first upgrade.
+    QLOG_INFO() << "Library copied into" << destinationDataPath;
     return true;
 }
 

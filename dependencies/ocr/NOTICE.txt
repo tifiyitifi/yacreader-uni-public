@@ -1,0 +1,21 @@
+YACReader OCR runtime
+=====================
+
+This directory is copied next to yacreader-ocr.exe as `ocr/` by the build.
+
+  RapidOCR.dll       RapidOCR-dll 1.3.0, MIT. Rebuilt from
+                     https://github.com/lwtw123456/RapidOCR-dll against
+                     Microsoft's official dynamic ONNX Runtime.
+  onnxruntime.dll    ONNX Runtime 1.24.4, MIT, Microsoft.
+  models/            PP-OCRv5 detection/classification/recognition models,
+                     Apache-2.0, converted and published by RapidAI.
+  opencc/            OpenCC dictionary data, Apache-2.0, BYVoid/OpenCC.
+
+The stock RapidOCR.dll release embeds a reduced static ONNX Runtime that only
+registers recent operator versions; the PP-OCRv5 server recognizer needs
+AveragePool(10) and fails there. The rebuilt DLL must stay paired with the
+onnxruntime.dll shipped here (1.24.4). Upgrading ONNX Runtime requires
+re-running the vertical-Chinese sample pages before replacing either file.
+
+Licenses are in LICENSE-*.txt; see manifest.json for model URLs and SHA-256
+checksums.

@@ -7,6 +7,7 @@
 #include "yacreader_icon.h"
 
 #include <QJsonObject>
+#include <QUrl>
 #include <QVersionNumber>
 
 inline const QVersionNumber minimumThemeVersion { 10, 6, 0 };
@@ -318,6 +319,9 @@ struct SidebarIconsTheme {
 
     // Library icon (for YACReaderLibraryItemWidget - unselected state)
     QIcon libraryIcon;
+    // The same icon as a URL, for the QML cards: a library card of a directory page shows it,
+    // and QML cannot take a QIcon from the theme.
+    QUrl libraryIconUrl;
 
     // Action icons (for LibraryWindowActions - toolbar buttons)
     QIcon newLibraryIcon;
@@ -325,6 +329,14 @@ struct SidebarIconsTheme {
     QIcon addNewIcon;
     QIcon deleteIcon;
     QIcon setRootIcon;
+    // The path tree: a hierarchy of nodes, not the root of the library.
+    QIcon pathTreeIcon;
+    // The all-items row of the folder panel: a stack of covers, not a folder and not a
+    // library, because the row names the whole list rather than a place on disk.
+    QIcon allItemsIcon;
+    // The trash: the pinned sidebar entry and the per-library rows of the Trash page,
+    // page. A recycle bin, not a library, because the row lists what waits in `trash`.
+    QIcon trashIcon;
     QIcon expandIcon;
     QIcon colapseIcon;
     QIcon addLabelIcon;

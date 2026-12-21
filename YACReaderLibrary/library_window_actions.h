@@ -9,6 +9,8 @@
 #include <QModelIndex>
 #include <QSettings>
 
+#include <functional>
+
 class LibraryWindow;
 class YACReaderHistoryController;
 class YACReaderNavigationController;
@@ -31,6 +33,13 @@ struct Theme;
 
 class ComicModel;
 
+// What the libraries part of the window can offer: with every library on screen there is no
+// current library to update, so the entry updates all of them instead.
+struct LibraryUpdateScope {
+    std::function<bool()> showsEveryLibrary;
+    std::function<void()> updateEveryLibrary;
+};
+
 class LibraryWindowActions
 {
     Q_DECLARE_TR_FUNCTIONS(LibraryWindowActions)
@@ -51,6 +60,9 @@ public:
     QAction *rescanLibraryForXMLInfoAction;
 
     QAction *updateLibraryAction;
+    // Removes every comic and folder of the current library, for a root that is
+    // empty on purpose. Only offered when the root is there and holds nothing.
+    QAction *emptyLibraryAction;
     QAction *backupLibraryAction;
     QAction *restoreLibraryAction;
     QAction *repairLibraryDatabaseAction;
@@ -73,6 +85,31 @@ public:
     QAction *gridViewAction;
     QAction *flowViewAction;
     QAction *infoViewAction;
+
+    // folder panel: one button with the three ways of listing where the comics are
+    QAction *folderPanelModeAction;
+    QAction *pathTreeModeAction;
+    QAction *allDirectoriesModeAction;
+    QAction *allItemsModeAction;
+    // the menu entry below the three modes: why the panel is built the way it is
+    QAction *folderModesHelpAction;
+    // the icon and the check mark follow the mode the window is in
+    void syncFolderPanelMode(YACReader::FolderPanelMode mode);
+    // history: the page of the comics that were opened, toggled by the same key as the reader
+    QAction *showHistoryAction;
+    // the "?" of the libraries, folders, reading lists and history panels
+    QAction *librariesHelpAction;
+    QAction *foldersHelpAction;
+    QAction *readingListsHelpAction;
+    QAction *historyHelpAction;
+    QAction *firstPageAction;
+    QAction *previousPageAction;
+    QAction *nextPageAction;
+    QAction *lastPageAction;
+    // unified-library: open a row with the order of its own library, or go to its folder
+    QAction *openWithinLibraryAction;
+    QAction *openWithinSearchAction;
+    QAction *showInLibraryAction;
 
     // tree actions
     QAction *addFolderAction;
@@ -106,6 +143,12 @@ public:
     QAction *openContainingFolderComicAction;
     QAction *renameComicsFilesAction;
     QAction *organizeComicsFilesAction;
+    // compare: the two comics selected in the view, side by side in one reader window
+    QAction *compareComicsAction;
+    // page-edit: the same two comics, but in the comparison window that walks a
+    // copy against its original page by page. No shortcut and no menu outside
+    // the comic context menus.
+    QAction *compareCutCopiesAction;
     QAction *setAsReadAction;
     QAction *setAsNonReadAction;
 
@@ -127,6 +170,8 @@ public:
     QAction *asignOrderAction;
     QAction *forceCoverExtractedAction;
     QAction *deleteComicsAction;
+    QAction *deleteComicsPermanentlyAction;
+    QAction *restoreComicsAction;
     QAction *deleteMetadataAction;
 
     QAction *focusSearchLineAction;
@@ -172,7 +217,8 @@ public:
                            LibraryManagementCoordinator *libraryManagementCoordinator,
                            LibraryDatabaseMaintenanceCoordinator *libraryDatabaseMaintenanceCoordinator,
                            LibraryRepairCoordinator *libraryRepairCoordinator,
-                           RenameLibraryDialog *renameLibraryDialog);
+                           RenameLibraryDialog *renameLibraryDialog,
+                           const LibraryUpdateScope &updateScope);
 
     void setComicActionsDisabled(bool disabled);
     void setComicSelectionActionsEnabled(bool enabled);

@@ -752,6 +752,7 @@ Theme makeTheme(const ThemeParams &params)
         icon.addFile(libraryIconPath, QSize(), QIcon::Normal, QIcon::Off);
         icon.addFile(libraryIconPath, QSize(), QIcon::Selected, QIcon::Off);
         theme.sidebarIcons.libraryIcon = icon;
+        theme.sidebarIcons.libraryIconUrl = QUrl::fromLocalFile(libraryIconPath);
     }
 
     // Action icons
@@ -760,6 +761,9 @@ Theme makeTheme(const ThemeParams &params)
     theme.sidebarIcons.addNewIcon = makeSidebarIcon(":/images/sidebar/addNew_sidebar.svg");
     theme.sidebarIcons.deleteIcon = makeSidebarIcon(":/images/sidebar/delete_sidebar.svg");
     theme.sidebarIcons.setRootIcon = makeSidebarIcon(":/images/sidebar/setRoot.svg");
+    theme.sidebarIcons.pathTreeIcon = makeSidebarIcon(":/images/sidebar/pathTreeIcon.svg");
+    theme.sidebarIcons.allItemsIcon = makeSidebarIcon(":/images/sidebar/allItemsIcon.svg");
+    theme.sidebarIcons.trashIcon = makeSidebarIcon(":/images/sidebar/trashIcon.svg");
     theme.sidebarIcons.expandIcon = makeSidebarIcon(":/images/sidebar/expand.svg");
     theme.sidebarIcons.colapseIcon = makeSidebarIcon(":/images/sidebar/colapse.svg");
     theme.sidebarIcons.addLabelIcon = makeSidebarIcon(":/images/sidebar/addLabelIcon.svg");

@@ -11,5 +11,5 @@ target_include_directories(library_load_benchmark PRIVATE
     ${PROJECT_SOURCE_DIR}/YACReaderLibrary/db
     ${PROJECT_SOURCE_DIR}/YACReaderLibrary/server
 )
-target_link_libraries(library_load_benchmark PRIVATE Qt6::Core Qt6::Gui Qt6::Sql Qt6::Test db_helper library_common common_gui concurrent_queue)
+target_link_libraries(library_load_benchmark PRIVATE Qt6::Core Qt6::Gui Qt6::Sql Qt6::Test db_helper library_common common_gui concurrent_queue unified_library)
 add_test(NAME library_load_benchmark COMMAND library_load_benchmark --sizes 10 --runs 1)

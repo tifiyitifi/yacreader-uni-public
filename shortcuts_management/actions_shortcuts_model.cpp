@@ -63,6 +63,11 @@ QVariant ActionsShortcutsModel::data(const QModelIndex &index, int role) const
     if (role == Qt::ForegroundRole && index.column() == KEYS && actions[index.row()]->shortcut().isEmpty())
         return QBrush(QColor(0xAAAAAA));
 
+    // The editor starts from the plain key; only the displayed text carries the symbol of
+    // `,` and `.` (see ShortcutsManager::displayText).
+    if (role == Qt::EditRole && index.column() == KEYS)
+        return QVariant(actions[index.row()]->shortcut().toString(QKeySequence::NativeText));
+
     if (role != Qt::DisplayRole)
         return QVariant();
 
@@ -72,7 +77,8 @@ QVariant ActionsShortcutsModel::data(const QModelIndex &index, int role) const
         QKeySequence ks = actions[index.row()]->shortcut();
         if (ks.isEmpty())
             return tr("None");
-        return QVariant(ks.toString(QKeySequence::NativeText));
+        return QVariant(ShortcutsManager::displayText(ks.toString(QKeySequence::NativeText),
+                                                      actions[index.row()]->data().toString()));
     }
 
     return QVariant();

@@ -184,7 +184,7 @@ void LibraryMaintenanceDialogTest::coordinatorRecovery()
     ExportLibraryDialog exportDialog;
     ImportLibraryDialog import;
     QSettings settings(root.filePath("settings.ini"), QSettings::IniFormat);
-    LibraryManagementCoordinator coordinator(&settings, libraries, &parent, &create, &add, &exportDialog, &import, nullptr, [] { return QString("Library"); }, [] { return QModelIndex(); }, "Library info");
+    LibraryManagementCoordinator coordinator(&settings, libraries, &parent, &create, &add, &exportDialog, &import, nullptr, [] { return QString("Library"); }, [] { return QModelIndex(); }, [] { return std::nullopt; }, "Library info");
     QSignalSpy aborted(&coordinator, &LibraryManagementCoordinator::operationAborted);
     QSignalSpy failed(&coordinator, &LibraryManagementCoordinator::updateFailed);
     QSignalSpy ready(&coordinator, &LibraryManagementCoordinator::libraryReady);

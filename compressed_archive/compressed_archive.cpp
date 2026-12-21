@@ -260,6 +260,18 @@ bool CompressedArchive::toolsLoaded()
     return tools;
 }
 
+ArchiveSolid CompressedArchive::isSolid() const
+{
+    if (szInterface == nullptr || !szInterface->archive) {
+        return ArchiveSolid::Unknown;
+    }
+    NCOM::CPropVariant prop;
+    if (szInterface->archive->GetArchiveProperty(kpidSolid, &prop) != S_OK || prop.vt != VT_BOOL) {
+        return ArchiveSolid::Unknown;
+    }
+    return prop.boolVal != VARIANT_FALSE ? ArchiveSolid::Solid : ArchiveSolid::NotSolid;
+}
+
 int CompressedArchive::getNumFiles()
 {
     return files.length();
@@ -274,6 +286,14 @@ int CompressedArchive::getNumEntries()
 
 QList<QByteArray> CompressedArchive::getAllData(const QVector<quint32> &indexes, ExtractDelegate *delegate)
 {
+    // An empty index list means there is nothing to extract. `Extract(NULL, -1)`
+    // would extract the whole archive: the loader passes one section at a time and
+    // a section can be empty (the split at the reader's page produces one), which
+    // made a 1825-page book re-extract itself once per empty section.
+    if (indexes.isEmpty()) {
+        return { };
+    }
+
     YCArchiveExtractCallback *extractCallbackSpec = new YCArchiveExtractCallback(indexesToPages, true, delegate);
     CMyComPtr<IArchiveExtractCallback> extractCallback(extractCallbackSpec);
     extractCallbackSpec->Init(szInterface->archive, L""); // second parameter is output folder path
@@ -281,11 +301,7 @@ QList<QByteArray> CompressedArchive::getAllData(const QVector<quint32> &indexes,
 
     QVector<quint32> currentIndexes = translateIndexes(indexes);
 
-    HRESULT result;
-    if (indexes.isEmpty())
-        result = szInterface->archive->Extract(NULL, -1, false, extractCallback);
-    else
-        result = szInterface->archive->Extract(currentIndexes.data(), currentIndexes.count(), false, extractCallback);
+    HRESULT result = szInterface->archive->Extract(currentIndexes.data(), currentIndexes.count(), false, extractCallback);
     if (result != S_OK) {
         qDebug() << "Extract Error" << Qt::endl;
     }

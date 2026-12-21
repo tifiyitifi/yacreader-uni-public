@@ -5,12 +5,15 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QLocale>
 #include <QRegularExpression>
 #include <QSet>
 #include <QTranslator>
 
 #include <algorithm>
+#include <utility>
 
 namespace YACReader::UiLanguage {
 
@@ -80,13 +83,63 @@ inline QTranslator &appTranslator()
     return translator;
 }
 
+// The language the UI actually ends up in: the override that was applied, or the system
+// locale when there is none. Recorded by applyLanguage(), so the about/help pages use the
+// same language as the .qm files.
+inline QString &activeLanguageCodeStorage()
+{
+    static QString code;
+    return code;
+}
+
+inline QString activeLanguageCode()
+{
+    const QString &recorded = activeLanguageCodeStorage();
+    return recorded.isEmpty() ? QLocale().name() : recorded;
+}
+
 inline bool applyLanguage(const QString &prefix, const QString &languageOverride = QString())
 {
     auto &translator = appTranslator();
     QCoreApplication::removeTranslator(&translator);
     const auto loaded = loadTranslator(translator, prefix, languageOverride);
     QCoreApplication::installTranslator(&translator);
+
+    const auto requested = languageOverride.trimmed();
+    activeLanguageCodeStorage() = (loaded && !requested.isEmpty()) ? QString(requested).replace('-', '_')
+                                                                   : QLocale().name();
     return loaded;
+}
+
+// ":/files/about.html" -> ":/files/about_zh_CN.html" when the UI language has a translated
+// page. Only Simplified and Traditional Chinese are translated; a Hong Kong or Macau UI reads
+// the traditional one. Falls back to `path`.
+inline QString localizedHelpFile(const QString &path)
+{
+    const QFileInfo file(path);
+    const QString base = file.completeBaseName();
+    const QString suffix = file.suffix();
+    const QString directory = file.path();
+    const QString code = activeLanguageCode();
+
+    QStringList candidates;
+    if (!code.isEmpty()) {
+        candidates << code;
+
+        const QString language = code.section('_', 0, 0);
+        if (language == QStringLiteral("zh") && code != QStringLiteral("zh_CN"))
+            candidates << QStringLiteral("zh_TW");
+        if (language != code)
+            candidates << language;
+    }
+
+    for (const auto &candidate : std::as_const(candidates)) {
+        const QString candidatePath = directory + "/" + base + "_" + candidate + "." + suffix;
+        if (QFile::exists(candidatePath))
+            return candidatePath;
+    }
+
+    return path;
 }
 
 inline QString languageDisplayName(const QString &languageCode)

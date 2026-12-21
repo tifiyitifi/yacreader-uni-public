@@ -7,6 +7,7 @@ Rectangle {
 
     required property int index
     required property string title
+    required property string subtitle
     required property url cover_path
     required property string card_kind
     required property url icon_path
@@ -44,12 +45,25 @@ Rectangle {
         height: coverHeight
         anchors { horizontalCenter: parent.horizontalCenter; top: realCell.top }
 
-        // a folder: the folder shape of the comic folders, with no image
+        // a folder: the folder shape of the comic folders, with the cover of its first child
+        // when the library has one. A library root is a folder too, with the library icon on
+        // top: it opens like a folder, only its icon says that it is a library.
         FolderCover {
             anchors.fill: parent
-            coverSource: ""
+            coverSource: cell.cover_path
             selected: cell.selected
-            visible: cell.card_kind === "folder"
+            visible: cell.card_kind === "folder" || cell.card_kind === "library"
+        }
+
+        Image {
+            anchors.centerIn: parent
+            width: parent.width * 0.42
+            height: width * 187 / 248
+            sourceSize: Qt.size(width, height)
+            source: cell.icon_path
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true
+            visible: cell.card_kind === "library" && cell.icon_path.toString().length > 0
         }
 
         // a reading list: the cover of its first comic
@@ -58,7 +72,7 @@ Rectangle {
             coverSource: cell.cover_path
             cornerRadius: 10
             outlineColor: folderCoverBorderColor
-            visible: cell.card_kind !== "folder" && cell.cover_path.toString().length > 0
+            visible: cell.card_kind !== "folder" && cell.card_kind !== "library" && cell.cover_path.toString().length > 0
         }
 
         // a list without a cover: the art of its type
@@ -68,7 +82,7 @@ Rectangle {
             color: placeholderFolder2Color
             border.color: placeholderFolder2BorderColor
             border.width: 1
-            visible: cell.card_kind !== "folder" && cell.cover_path.toString().length === 0
+            visible: cell.card_kind !== "folder" && cell.card_kind !== "library" && cell.cover_path.toString().length === 0
 
             Image {
                 anchors.centerIn: parent
@@ -88,7 +102,7 @@ Rectangle {
             color: "transparent"
             border.color: cellSelectedBorderColor
             border.width: 3
-            opacity: cell.selected && cell.card_kind !== "folder" ? 1 : 0
+            opacity: cell.selected && cell.card_kind !== "folder" && cell.card_kind !== "library" ? 1 : 0
             visible: opacity > 0
 
             Behavior on opacity { NumberAnimation { duration: 150 } }
@@ -96,6 +110,8 @@ Rectangle {
     }
 
     Text {
+        id: titleText
+
         z: 4
         anchors { top: coverElement.bottom; left: realCell.left; leftMargin: 4; rightMargin: 4; topMargin: 10 }
         width: itemWidth - 8
@@ -106,6 +122,21 @@ Rectangle {
         color: itemTitleColor
         font.letterSpacing: fontSpacing
         font.pointSize: fontSize
+        font.family: fontFamily
+    }
+
+    // a folder of a library says which one: the card is one folder among the folders of every
+    // library, and the title alone does not place it
+    Text {
+        z: 4
+        anchors { top: titleText.bottom; left: titleText.left; right: titleText.right; topMargin: 2 }
+        visible: cell.subtitle.length > 0
+        maximumLineCount: 1
+        elide: Text.ElideRight
+        text: cell.subtitle
+        color: infoMetadataTextColor
+        font.letterSpacing: fontSpacing
+        font.pointSize: Math.max(1, fontSize - 2)
         font.family: fontFamily
     }
 }

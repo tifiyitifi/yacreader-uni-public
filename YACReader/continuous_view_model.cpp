@@ -15,9 +15,14 @@ void ContinuousViewModel::reset()
 {
     numPagesValue = 0;
     pageSizes.clear();
+    joinedStarts.clear();
+    filteredOut.clear();
     defaultPageSize = QSize(800, 1200);
     scrollYValue = 0;
     anchorPage = -1;
+    zoomFactorValue = 100;
+    fitModeValue = FitMode::Width;
+    fixedScaleValue = 0.0;
     layoutSnapshot = LayoutSnapshot();
     emit stateChanged();
 }
@@ -26,8 +31,20 @@ void ContinuousViewModel::setNumPages(int count)
 {
     numPagesValue = std::max(0, count);
     pageSizes.fill(QSize(0, 0), numPagesValue);
+    joinedStarts.fill(false, numPagesValue);
+    filteredOut.clear();
     defaultPageSize = QSize(800, 1200);
     recompute(RecomputePolicy::PreserveScrollClamped);
+}
+
+void ContinuousViewModel::setFitMode(FitMode mode)
+{
+    if (fitModeValue == mode) {
+        return;
+    }
+
+    fitModeValue = mode;
+    recompute(RecomputePolicy::PreserveViewportAnchor);
 }
 
 void ContinuousViewModel::setZoomFactor(int zoom)
@@ -66,7 +83,7 @@ void ContinuousViewModel::setAnchorPage(int page)
         return;
     }
 
-    anchorPage = page;
+    anchorPage = visiblePageFor(page);
 }
 
 void ContinuousViewModel::setCurrentPage(int page)
@@ -75,13 +92,19 @@ void ContinuousViewModel::setCurrentPage(int page)
         return;
     }
 
-    anchorPage = page;
-    recompute(RecomputePolicy::ScrollToPageTop, page);
+    anchorPage = visiblePageFor(page);
+    recompute(RecomputePolicy::ScrollToPageTop, anchorPage);
 }
 
 void ContinuousViewModel::setPageNaturalSize(int pageIndex, const QSize &size)
 {
     if (pageIndex < 0 || pageIndex >= numPagesValue || size.isEmpty()) {
+        return;
+    }
+
+    // spread-join: the hidden half has no size of its own; the composed picture
+    // sets the size of the slot.
+    if (pageIsHidden(pageIndex)) {
         return;
     }
 
@@ -95,6 +118,101 @@ void ContinuousViewModel::setPageNaturalSize(int pageIndex, const QSize &size)
 
     pageSizes[pageIndex] = size;
     recompute(RecomputePolicy::PreserveViewportAnchor);
+}
+
+void ContinuousViewModel::setPageNaturalSizes(const QVector<QSize> &sizes)
+{
+    const int count = std::min(numPagesValue, static_cast<int>(sizes.size()));
+    bool changed = false;
+    for (int page = 0; page < count; ++page) {
+        const QSize size = sizes.at(page);
+        if (!size.isValid() || pageIsHidden(page) || pageSizes.at(page) == size) {
+            continue;
+        }
+        if (defaultPageSize == QSize(800, 1200)) {
+            defaultPageSize = size;
+        }
+        pageSizes[page] = size;
+        changed = true;
+    }
+    if (changed) {
+        recompute(RecomputePolicy::PreserveViewportAnchor);
+    }
+}
+
+void ContinuousViewModel::setFixedScale(qreal scale)
+{
+    const qreal wanted = scale > 0.0 ? scale : 0.0;
+    if (qFuzzyCompare(fixedScaleValue + 1.0, wanted + 1.0)) {
+        return;
+    }
+    fixedScaleValue = wanted;
+    recompute(RecomputePolicy::PreserveViewportAnchor);
+}
+
+bool ContinuousViewModel::setJoinedPairs(const QVector<bool> &starts)
+{
+    if (joinedStarts == starts) {
+        return false;
+    }
+    joinedStarts = starts;
+    recompute(RecomputePolicy::PreserveViewportAnchor);
+    return true;
+}
+
+bool ContinuousViewModel::pageIsHidden(int page) const
+{
+    if (page >= 0 && page < filteredOut.size() && filteredOut.at(page)) {
+        return true;
+    }
+    return page > 0 && page - 1 < joinedStarts.size() && joinedStarts.at(page - 1);
+}
+
+void ContinuousViewModel::setFilteredPages(const QVector<bool> &visible)
+{
+    QVector<bool> hidden;
+    if (visible.size() == numPagesValue) {
+        hidden.fill(false, visible.size());
+        bool anyHidden = false;
+        for (int page = 0; page < visible.size(); ++page) {
+            hidden[page] = !visible.at(page);
+            anyHidden = anyHidden || hidden.at(page);
+        }
+        if (!anyHidden) {
+            hidden.clear();
+        }
+    }
+    if (hidden == filteredOut) {
+        return;
+    }
+    filteredOut = hidden;
+    recompute(RecomputePolicy::PreserveViewportAnchor);
+}
+
+int ContinuousViewModel::slotStartFor(int page) const
+{
+    return pageIsHidden(page) ? page - 1 : page;
+}
+
+int ContinuousViewModel::visiblePageFor(int page) const
+{
+    if (page < 0 || page >= numPagesValue) {
+        return page;
+    }
+    if (!pageIsHidden(page)) {
+        return page;
+    }
+    for (int candidate = page - 1; candidate >= 0; --candidate) {
+        if (!pageIsHidden(candidate)) {
+            return candidate;
+        }
+    }
+    for (int candidate = page + 1; candidate < numPagesValue; ++candidate) {
+        if (!pageIsHidden(candidate)) {
+            return candidate;
+        }
+    }
+    return page;
 }
 
 int ContinuousViewModel::numPages() const
@@ -134,7 +252,9 @@ int ContinuousViewModel::readingProgressPage() const
         return 0;
     }
 
-    const int lastPage = numPagesValue - 1;
+    // The last page can be the hidden half of a pair; the progress belongs to
+    // the first half then.
+    const int lastPage = visiblePageFor(numPagesValue - 1);
     const int lastPageMidY = yPositionForPage(lastPage) + scaledPageSize(lastPage).height() / 2;
     const int viewportBottomY = scrollYValue + std::max(0, viewportHeightValue - 1);
     if (viewportBottomY >= lastPageMidY) {
@@ -155,7 +275,7 @@ int ContinuousViewModel::yPositionForPage(int pageIndex) const
 
 int ContinuousViewModel::pageAtY(int y) const
 {
-    return pageAtY(layoutSnapshot, y);
+    return visiblePageFor(pageAtY(layoutSnapshot, y));
 }
 
 QSize ContinuousViewModel::scaledPageSize(int pageIndex) const
@@ -211,6 +331,12 @@ ContinuousViewModel::LayoutSnapshot ContinuousViewModel::buildLayoutSnapshot(int
     qint64 y = 0;
     for (int i = 0; i < numPagesValue; ++i) {
         snapshot.yPositions[i] = static_cast<int>(std::min<qint64>(y, std::numeric_limits<int>::max()));
+        // spread-join: the hidden half of a pair takes no room; the slot belongs
+        // to the composed picture of the first half.
+        if (pageIsHidden(i)) {
+            snapshot.scaledSizes[i] = QSize(0, 0);
+            continue;
+        }
         QSize scaled = scaledPageSizeForWidth(i, width);
         scaled.setWidth(std::max(1, scaled.width()));
         scaled.setHeight(std::max(1, scaled.height()));
@@ -233,7 +359,7 @@ ContinuousViewModel::ViewportAnchor ContinuousViewModel::anchorFromViewport(cons
     const int maxScroll = std::max(0, snapshot.totalHeight - viewportHeight);
     const int clampedScroll = qBound(0, scrollY, maxScroll);
     const int anchorY = clampedScroll + viewportHeight / 2;
-    const int page = pageAtY(snapshot, anchorY);
+    const int page = visiblePageFor(pageAtY(snapshot, anchorY));
 
     if (page < 0 || page >= snapshot.scaledSizes.size()) {
         return anchor;
@@ -301,15 +427,36 @@ QSize ContinuousViewModel::scaledPageSizeForWidth(int pageIndex, int width) cons
 
 float ContinuousViewModel::scaleForPage(int pageIndex, int width) const
 {
+    if (fixedScaleValue > 0.0) {
+        return static_cast<float>(fixedScaleValue);
+    }
+
     QSize natural = (pageIndex < pageSizes.size() && pageSizes[pageIndex].width() > 0 && pageSizes[pageIndex].height() > 0)
             ? pageSizes[pageIndex]
             : defaultPageSize;
 
-    if (natural.width() <= 0 || width <= 0) {
+    if (natural.width() <= 0 || natural.height() <= 0 || width <= 0) {
         return 1.0f;
     }
 
-    const float baseScale = static_cast<float>(width) / natural.width();
+    const float widthScale = static_cast<float>(width) / natural.width();
+    const float heightScale = viewportHeightValue > 0 ? static_cast<float>(viewportHeightValue) / natural.height()
+                                                      : widthScale;
+    float baseScale = widthScale;
+    switch (fitModeValue) {
+    case FitMode::Height:
+        baseScale = heightScale;
+        break;
+    case FitMode::Page:
+        baseScale = std::min(widthScale, heightScale);
+        break;
+    case FitMode::FullSize:
+        baseScale = 1.0f;
+        break;
+    case FitMode::Width:
+    default:
+        break;
+    }
     const float zoomMultiplier = zoomFactorValue / 100.0f;
     return baseScale * zoomMultiplier;
 }

@@ -148,13 +148,17 @@ int main(int argc, char **argv)
 
     QApplication app(argc, argv);
 
-    app.setApplicationName("YACReaderLibrary");
+    app.setApplicationName("YACReaderLibrary" YACREADER_APP_NAME_SUFFIX);
     app.setOrganizationName("YACReader");
     app.setApplicationVersion(VERSION);
+    // A build that shared YACReaderCommon.ini with the official app keeps its settings.
+    YACReader::migrateCommonSettings();
     YACReader::initializeSharedPluginPaths();
 
-    // Theme initialization
+    // Theme initialization: the appearance is shared with the reader, so both applications
+    // read and write the common file; the library's own ini is only where it was stored before.
     auto *appearanceConfig = new AppearanceConfiguration(
+            YACReader::getCommonSettingsFilePath(),
             YACReader::getSettingsPath() + "/YACReaderLibrary.ini", qApp);
     auto *themeRepo = new ThemeRepository(
             ":/themes", YACReader::getSettingsPath() + "/themes/user", "YACReaderLibrary", minimumThemeVersion);
@@ -203,6 +207,10 @@ int main(int argc, char **argv)
     parser.addHelpOption();
     parser.addVersionOption();
     parser.addOption({ "loglevel", "Set log level. Valid values: trace, info, debug, warn, error.", "loglevel", "warning" });
+    // locate-in-library: the reader starts the library on a comic when none is running. The
+    // request travels on the command line because there is no window yet to answer it.
+    parser.addOption({ "locate-library-root", "Show a comic of the library rooted here when the window opens.", "path" });
+    parser.addOption({ "locate-comic", "The database id of the comic to show in the library window.", "id" });
     parser.process(app);
 
     if (parser.isSet("loglevel")) {
@@ -250,8 +258,10 @@ int main(int argc, char **argv)
     auto localServer = new YACReaderLocalServer();
 
     auto mw = new LibraryWindow();
+    mw->setLocalServer(localServer);
 
     mw->connect(localServer, &YACReaderLocalServer::comicUpdated, mw, &LibraryWindow::updateViewsOnComicUpdate, Qt::QueuedConnection);
+    mw->connect(localServer, &YACReaderLocalServer::comicDeleted, mw, &LibraryWindow::updateViewsOnComicRemoved, Qt::QueuedConnection);
     mw->connect(httpServer, &YACReaderHttpServer::comicUpdated, mw, &LibraryWindow::updateViewsOnComicUpdateWithId, Qt::QueuedConnection);
     mw->connect(httpServer, &YACReaderHttpServer::libraryContentChanged, mw, &LibraryWindow::updateViewsOnLibraryContentChanged, Qt::QueuedConnection);
     // connections to localServer
@@ -265,6 +275,17 @@ int main(int argc, char **argv)
         OSXHideDockIcon();
     }
 #endif
+
+    // locate-in-library: the reader started this window on a comic, so show it once the
+    // models the constructor loaded are in place. The window brings itself to the front.
+    if (parser.isSet("locate-library-root") && parser.isSet("locate-comic")) {
+        QString locateError;
+        if (!mw->locateComicInLibrary(parser.value("locate-library-root"),
+                                      parser.value("locate-comic").toULongLong(), &locateError) &&
+            !locateError.isEmpty()) {
+            QLOG_WARN() << "locate-in-library:" << locateError;
+        }
+    }
 
     app.installEventFilter(mw);
 

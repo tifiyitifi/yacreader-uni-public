@@ -36,6 +36,23 @@ struct MissingIssue {
     std::optional<QString> coverKey;
 };
 
+// One library the reading history is read from: the id the reader knows, the root the file
+// paths are relative to, and its database.
+struct HistorySource {
+    qulonglong libraryId = 0;
+    QString libraryPath;
+    QString databasePath;
+};
+
+// One row of the reading history: the comic and the library it belongs to, because a comic id
+// is only unique inside its own library and the reader needs the root to build the file path.
+struct HistoryEntry {
+    qulonglong libraryId = 0;
+    QString libraryPath; // the root of the library
+    QString coverPath; // the cover file, empty when the comic has none
+    ComicDB comic;
+};
+
 struct ComicProgressUpdate {
     ComicId comicId;
     ComicInfo info;
@@ -57,6 +74,17 @@ public:
     static QList<ComicDB> getLabelComics(qulonglong libraryId, qulonglong labelId);
     static QList<ComicDB> getFavorites(qulonglong libraryId);
     static QList<ComicDB> getReading(qulonglong libraryId);
+    // The comics that were opened, the most recently opened first, from `libraryIds` (every
+    // library of the application when the list is empty). `limit` rows starting at `offset`,
+    // which is the page of the history on screen.
+    static QList<HistoryEntry> history(const QList<qulonglong> &libraryIds, int limit, int offset);
+    // the same over the libraries the caller names, which is what a test uses
+    static QList<HistoryEntry> history(const QList<HistorySource> &sources, int limit, int offset);
+    // how many comics of the library were opened, which is what its history pages cover
+    static int historyCount(const QString &databasePath);
+    // the comic_info rows of the library, which is what the About dialog sizes its storage with;
+    // empty when its database cannot be opened
+    static std::optional<int> comicCount(const QString &databasePath);
     static QList<ReadingList> getReadingLists(qulonglong libraryId);
     // the comics of the reading list and of its child lists; entryIds receives the entry of each comic, in the same order
     static QList<ComicDB> getReadingListFullContent(qulonglong libraryId, qulonglong readingListId, QList<ListItemId> *entryIds = nullptr);
@@ -123,6 +151,12 @@ public:
     static bool updateAdded(ComicInfo *comicInfo, QSqlDatabase &db);
     // writes only the fields in the patch, and marks the comic_info as edited
     static bool updateComicInfoMetadata(ComicInfoId id, const DescriptiveMetadataPatch &patch, QSqlDatabase &db);
+    // page-edit: the saved copy takes the descriptive fields, the type and the
+    // rating of the comic it was cut from. Identity, page count, cover, read
+    // state, progress, bookmarks and timestamps stay the copy's own. With
+    // `inheritLists` the reading lists of the source get one entry for the copy,
+    // at their end, and a second call adds nothing.
+    static bool inheritComicMetadata(ComicInfoId sourceId, ComicInfoId targetId, bool inheritLists, QSqlDatabase &db);
     static bool updatePlaceholderMetadata(PlaceholderId id, const DescriptiveMetadataPatch &patch, QSqlDatabase &db);
     // NULL when the placeholder has no cover; fails when the placeholder is gone
     static bool updatePlaceholderCover(PlaceholderId id, const std::optional<QString> &coverKey, QSqlDatabase &db);
@@ -144,6 +178,10 @@ public:
     static bool setFolderFinished(qulonglong folderId, bool finished, QSqlDatabase &db);
     static bool setFolderCompleted(qulonglong folderId, bool completed, QSqlDatabase &db);
     static void setComicAsReading(qulonglong libraryId, ComicId comicId);
+    // Marks the comic as opened right now, which is what puts it at the top of the reading
+    // history and in "continue reading". It does not touch the reading progress. `databasePath`
+    // is the data path of the library; false when the comic is not in it.
+    static bool markComicAsOpened(const QString &databasePath, ComicId comicId);
     static void updateReadingRemoteProgress(const ComicInfo &comicInfo, QSqlDatabase &db);
     static QMap<qulonglong, QList<ComicDB>> updateFromRemoteClient(const QMap<qulonglong, QList<ComicProgressUpdate>> &comics, bool clientSendsHasBeenOpened, bool clientSendsImageFilters);
     // returns the libraries where at least one comic was updated
@@ -176,6 +214,10 @@ public:
     static void reasignOrderToComicsInFavorites(QList<qulonglong> comicIds, QSqlDatabase &db);
     // returns the hashes of the removed rows, so their covers can be removed after the commit
     static QStringList removeUnusedComicInfo(QSqlDatabase &db);
+    // Deletes the reading list and label entries that point at a comic info with no
+    // comic left and no copy waiting in the trash. The entries normally outlive a
+    // deleted file on purpose, so only an explicit clear of the library calls this.
+    static void removeListEntriesOfRemovedComics(QSqlDatabase &db);
     // no transaction, the scanner calls it in its own; entries stay while another file still uses the old comic_info
     static bool moveEntriesToComicInfo(ComicInfoId oldComicInfoId, ComicInfoId newComicInfoId, QSqlDatabase &db);
 
@@ -191,6 +233,10 @@ public:
 
     static bool updateFolderTreeType(qulonglong id, QSqlDatabase &db, YACReader::FileType type);
     static bool updateDBType(QSqlDatabase &db, YACReader::FileType type);
+    // Writes the type to a library that is not the one currently loaded. The root folder
+    // and every comic of that library are updated in one transaction; the caller owns the
+    // decision, so a failure here is reported rather than silently leaving the old type.
+    static bool writeTypeToLibrary(const QString &libraryPath, YACReader::FileType type);
 
     // load
     static std::optional<Folder> loadFolder(qulonglong id, QSqlDatabase &db);

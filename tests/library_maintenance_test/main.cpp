@@ -1,6 +1,8 @@
 #include "comic_info_repairer.h"
 #include "console_ui_library_creator.h"
 #include "data_base_management.h"
+#include "db_helper.h"
+#include "descriptive_comic_metadata.h"
 #include "libraries_update_coordinator.h"
 #include "library_creator.h"
 #include "yacreader_global.h"
@@ -8,6 +10,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QImage>
 #include <QScopeGuard>
 #include <QSignalSpy>
@@ -37,12 +40,18 @@ private slots:
     void cleanup();
     void backupAndRestoreKeepListData();
     void repairLeavesDeletedComicsAlone();
+    void copiesForeignLibraryIntoOwnFolder();
+    void inheritanceCopiesTheRecordAndNeverTheProgress();
     void missingLockFolderCanBeRetried();
     void activeMaintenanceLocks_data();
     void activeMaintenanceLocks();
     void maintenanceLocksAreReleased();
     void unwritableLockFolderIsNotContention();
     void creatorReportsMissingMetadata();
+    void aScanOfAnEmptyRootKeepsTheDatabase();
+    void aClearKeepsTheMetadataWhenItIsNotAskedFor();
+    void aClearCanDeleteTheMetadataToo();
+    void aNormalScanKeepsTheListEntryOfADeletedComic();
     void serverCreationOnlyRegistersSuccess();
     void unknownMaintenanceOwner_data();
     void unknownMaintenanceOwner();
@@ -69,6 +78,7 @@ private slots:
 private:
     bool exec(const QString &sql);
     QList<QVariantList> rows(const QString &sql);
+    qlonglong count(const QString &table);
     QList<QVariantList> listData();
 
     std::unique_ptr<QTemporaryDir> root;
@@ -127,6 +137,12 @@ bool LibraryMaintenanceTest::exec(const QString &sql)
     }
     QSqlDatabase::removeDatabase(name);
     return ok;
+}
+
+qlonglong LibraryMaintenanceTest::count(const QString &table)
+{
+    const auto result = rows(QStringLiteral("SELECT COUNT(*) FROM ") + table);
+    return result.isEmpty() ? -1 : result.first().first().toLongLong();
 }
 
 QList<QVariantList> LibraryMaintenanceTest::rows(const QString &sql)
@@ -216,6 +232,161 @@ void LibraryMaintenanceTest::repairLeavesDeletedComicsAlone()
     QVERIFY(QFile::exists(coverPath));
     QVERIFY(!QFile::exists(coverPath + ".old"));
     QCOMPARE(rows("SELECT COUNT(*) FROM reading_list_entry WHERE comic_info_id = 4"), QList<QVariantList>({ { 2 } }));
+}
+
+void LibraryMaintenanceTest::copiesForeignLibraryIntoOwnFolder()
+{
+    const auto foreignLibraryPath = QDir::cleanPath(root->filePath("foreign-library"));
+    const auto foreignDataPath = LibraryPaths::foreignLibraryDataPath(foreignLibraryPath);
+    const auto ownDataPath = LibraryPaths::libraryDataPath(foreignLibraryPath);
+    const auto foreignDatabasePath = QDir(foreignDataPath).filePath("library.ydb");
+
+    QVERIFY(QDir().mkpath(QDir(foreignDataPath).filePath("covers")));
+    {
+        QString name;
+        {
+            auto db = DataBaseManagement::createDatabase(foreignDatabasePath);
+            name = db.connectionName();
+            db.close();
+        }
+        QSqlDatabase::removeDatabase(name);
+    }
+    {
+        QString name;
+        {
+            auto db = DataBaseManagement::loadDatabaseFromFile(foreignDatabasePath);
+            name = db.connectionName();
+            QSqlQuery query(db);
+            QVERIFY(query.exec("INSERT INTO comic_info (id, hash, title, numPages, coverSizeRatio) VALUES (1, 'foreign-hash', 'Foreign', 10, 0.66)"));
+            QVERIFY(query.exec("INSERT INTO trash_comic (id, comicInfoId, originalPath, storedPath, originalFolderId, originalName, trashedAt, size) "
+                               "VALUES (1, 1, '/Series/one.cbz', '/.yacreaderlibrary/trash/Series/one.cbz', 2, 'one.cbz', 1, 123)"));
+            db.close();
+        }
+        QSqlDatabase::removeDatabase(name);
+    }
+
+    const auto writeFile = [](const QString &path, const QByteArray &contents) {
+        QDir().mkpath(QFileInfo(path).absolutePath());
+        QFile file(path);
+        return file.open(QIODevice::WriteOnly) && file.write(contents) == contents.size();
+    };
+    QVERIFY(writeFile(QDir(foreignDataPath).filePath("id"), "foreign-id"));
+    QVERIFY(writeFile(QDir(foreignDataPath).filePath("covers/foreign-hash.jpg"), "cover"));
+    QVERIFY(writeFile(QDir(foreignDataPath).filePath("img/capture-1.png"), "capture"));
+    QVERIFY(writeFile(QDir(foreignDataPath).filePath("trash/Series/one.cbz"), "comic"));
+
+    QString error;
+    QVERIFY2(DataBaseManagement::copyLibraryToOwnDataFolder(foreignLibraryPath, &error), qPrintable(error));
+    // the copy is a one shot: Uni already owns a library in this folder
+    QVERIFY(!DataBaseManagement::copyLibraryToOwnDataFolder(foreignLibraryPath, &error));
+
+    QVERIFY(!DataBaseManagement::checkValidDB(LibraryPaths::libraryDatabasePath(foreignLibraryPath)).isEmpty());
+    QVERIFY(QFile::exists(QDir(ownDataPath).filePath("covers/foreign-hash.jpg")));
+    // the OCR captures sit beside the database, so the copy has to carry them too
+    QVERIFY(QFile::exists(QDir(ownDataPath).filePath("img/capture-1.png")));
+    QVERIFY(QFile::exists(QDir(ownDataPath).filePath("trash/Series/one.cbz")));
+    QFile copiedId(QDir(ownDataPath).filePath("id"));
+    QVERIFY(copiedId.open(QIODevice::ReadOnly));
+    QCOMPARE(copiedId.readAll(), QByteArray("foreign-id"));
+
+    const auto storedPath = [](const QString &databasePath) {
+        QString name;
+        QString value;
+        {
+            auto db = DataBaseManagement::loadDatabaseFromFile(databasePath);
+            name = db.connectionName();
+            QSqlQuery query(db);
+            if (query.exec("SELECT storedPath FROM trash_comic") && query.next())
+                value = query.value(0).toString();
+            db.close();
+        }
+        QSqlDatabase::removeDatabase(name);
+        return value;
+    };
+    QCOMPARE(storedPath(LibraryPaths::libraryDatabasePath(foreignLibraryPath)), QString("/.yacreaderunilibrary/trash/Series/one.cbz"));
+    // the original library is left exactly as it was
+    QCOMPARE(storedPath(foreignDatabasePath), QString("/.yacreaderlibrary/trash/Series/one.cbz"));
+    QVERIFY(!QFile::exists(LibraryPaths::libraryDatabasePath(foreignLibraryPath) + "-wal"));
+}
+
+void LibraryMaintenanceTest::inheritanceCopiesTheRecordAndNeverTheProgress()
+{
+    // The record a copy takes: every descriptive field, the type and the rating.
+    // What it must not take: identity, page count, cover, read state, progress,
+    // bookmarks and timestamps. The source is in a reading list; the target is
+    // not, so the list entry it gets is a new one.
+    QVERIFY(exec("UPDATE comic_info SET title = 'Source title', number = '7', isBis = 1, count = 12, "
+                 "volume = '2', storyArc = 'Arc', arcNumber = '3', arcCount = 9, genere = 'Genre', "
+                 "writer = 'Writer', penciller = 'Penciller', inker = 'Inker', colorist = 'Colorist', "
+                 "letterer = 'Letterer', coverArtist = 'Cover', date = '01/02/2020', publisher = 'Publisher', "
+                 "format = 'Format', color = 1, ageRating = '12', synopsis = 'Synopsis', characters = 'A, B', "
+                 "notes = 'Notes', comicVineID = '4000-1', editor = 'Editor', imprint = 'Imprint', "
+                 "teams = 'Team', locations = 'Place', series = 'Series', alternateSeries = 'Alt', "
+                 "alternateNumber = '8', alternateCount = 4, languageISO = 'en', seriesGroup = 'Group', "
+                 "mainCharacterOrTeam = 'Hero', review = 'Review', tags = 'tag-a,tag-b', type = 3, rating = 4.5 "
+                 "WHERE id = 2"));
+    QVERIFY(exec("UPDATE comic_info SET read = 1, currentPage = 12, bookmark1 = 3, bookmark2 = 4, bookmark3 = 5, "
+                 "lastTimeOpened = 12345, added = 999, coverPage = 2 WHERE id = 1"));
+
+    const QString identity = QStringLiteral("SELECT hash, numPages, coverPage, read, currentPage, bookmark1, "
+                                            "bookmark2, bookmark3, added, lastTimeOpened FROM comic_info WHERE id = 1");
+    const auto identityBefore = rows(identity);
+
+    QStringList descriptive;
+    for (const auto &column : DescriptiveComicMetadata::columns())
+        descriptive << QString::fromLatin1(column.name);
+    descriptive << QStringLiteral("type") << QStringLiteral("rating");
+    const QString record = QStringLiteral("SELECT ") + descriptive.join(QStringLiteral(",")) + QStringLiteral(" FROM comic_info WHERE id = ");
+
+    QString connection;
+    bool inherited = false;
+    {
+        auto db = DataBaseManagement::loadDatabase(dataPath);
+        connection = db.connectionName();
+        inherited = DBHelper::inheritComicMetadata(ComicInfoId(2), ComicInfoId(1), true, db);
+    }
+    QSqlDatabase::removeDatabase(connection);
+    QVERIFY(inherited);
+
+    QCOMPARE(rows(record + QStringLiteral("1")), rows(record + QStringLiteral("2")));
+    QCOMPARE(rows(identity), identityBefore);
+    QCOMPARE(rows("SELECT reading_list_id, ordering FROM reading_list_entry WHERE comic_info_id = 1"),
+             QList<QVariantList>({ { 1, 5 } }));
+    QCOMPARE(rows("SELECT COUNT(*) FROM reading_list_entry WHERE comic_info_id = 1 AND placeholder_id IS NULL"),
+             QList<QVariantList>({ { 1 } }));
+
+    // A second register of the same copy adds no second entry.
+    connection.clear();
+    {
+        auto db = DataBaseManagement::loadDatabase(dataPath);
+        connection = db.connectionName();
+        QVERIFY(DBHelper::inheritComicMetadata(ComicInfoId(2), ComicInfoId(1), true, db));
+    }
+    QSqlDatabase::removeDatabase(connection);
+    QCOMPARE(rows("SELECT COUNT(*) FROM reading_list_entry WHERE comic_info_id = 1"), QList<QVariantList>({ { 1 } }));
+
+    // Without the lists option the record still travels, and no list entry is made.
+    QVERIFY(exec("INSERT INTO comic_info (id, hash, title, numPages) VALUES (5, 'hash-5', 'Keep me', 20)"));
+    connection.clear();
+    {
+        auto db = DataBaseManagement::loadDatabase(dataPath);
+        connection = db.connectionName();
+        QVERIFY(DBHelper::inheritComicMetadata(ComicInfoId(2), ComicInfoId(5), false, db));
+    }
+    QSqlDatabase::removeDatabase(connection);
+    QCOMPARE(rows("SELECT title FROM comic_info WHERE id = 5"), QList<QVariantList>({ { "Source title" } }));
+    QCOMPARE(rows("SELECT COUNT(*) FROM reading_list_entry WHERE comic_info_id = 5"), QList<QVariantList>({ { 0 } }));
+
+    // A source that is gone is refused, and the target is left alone.
+    QVERIFY(exec("UPDATE comic_info SET title = 'Keep me' WHERE id = 5"));
+    connection.clear();
+    {
+        auto db = DataBaseManagement::loadDatabase(dataPath);
+        connection = db.connectionName();
+        QVERIFY(!DBHelper::inheritComicMetadata(ComicInfoId(99), ComicInfoId(5), true, db));
+    }
+    QSqlDatabase::removeDatabase(connection);
+    QCOMPARE(rows("SELECT title FROM comic_info WHERE id = 5"), QList<QVariantList>({ { "Keep me" } }));
 }
 
 void LibraryMaintenanceTest::missingLockFolderCanBeRetried()
@@ -375,7 +546,7 @@ void LibraryMaintenanceTest::creatorReportsMissingMetadata()
 
     LibraryCreator folderUpdater(&settings);
     QSignalSpy folderFailure(&folderUpdater, &LibraryCreator::failedOpeningDB);
-    folderUpdater.updateFolder(emptyLibrary, emptyData, emptyLibrary, 1);
+    folderUpdater.updateFolder(emptyLibrary, emptyData, 1);
     QVERIFY(!QFile::exists(LibraryPaths::libraryDatabasePath(emptyLibrary)));
     folderUpdater.start();
     QVERIFY(folderUpdater.wait(30000));
@@ -395,6 +566,130 @@ void LibraryMaintenanceTest::creatorReportsMissingMetadata()
     QCOMPARE(creationFailure.count(), 1);
     QVERIFY(creationFailure.first().first().toString().contains("Unable to create the library data folder"));
     QVERIFY(QFileInfo(blockedData).isFile());
+}
+
+void LibraryMaintenanceTest::aScanOfAnEmptyRootKeepsTheDatabase()
+{
+    // Given a library whose root holds nothing but its own data folder: the
+    // comics are not reachable, as when a drive or a share is away.
+    QVERIFY(!YACReader::LibraryPaths::libraryRootHasContent(libraryPath));
+    const auto before = listData();
+
+    // When the whole library is scanned,
+    QSettings settings(root->filePath("settings.ini"), QSettings::IniFormat);
+    LibraryCreator updater(&settings);
+    QSignalSpy failure(&updater, &LibraryCreator::failedOpeningDB);
+    QSignalSpy updated(&updater, &LibraryCreator::updated);
+    updater.updateLibrary(libraryPath, dataPath);
+    updater.start();
+    QVERIFY(updater.wait(30000));
+
+    // Then it refuses instead of removing every row it cannot see.
+    QCOMPARE(failure.count(), 1);
+    QVERIFY(failure.first().first().toString().contains("empty"));
+    QCOMPARE(updated.count(), 0);
+    QCOMPARE(listData(), before);
+}
+
+namespace {
+// The covers the fixture's comic info rows name, written so a clear can be seen
+// to keep or delete them.
+QStringList writeCoverFiles(const QString &dataPath)
+{
+    QStringList paths;
+    for (int i = 1; i <= 4; i++) {
+        const auto path = YACReader::LibraryPaths::coverPathFromLibraryDataPath(dataPath, QStringLiteral("hash-%1").arg(i));
+        QFile cover(path);
+        if (!cover.open(QIODevice::WriteOnly))
+            return { };
+        cover.write("cover");
+        cover.close();
+        paths.append(path);
+    }
+    return paths;
+}
+}
+
+void LibraryMaintenanceTest::aClearKeepsTheMetadataWhenItIsNotAskedFor()
+{
+    // Given a library whose root is empty, with list entries and covers in the database,
+    const auto covers = writeCoverFiles(dataPath);
+    QCOMPARE(covers.size(), 4);
+
+    // When its contents are cleared without asking for the metadata,
+    QSettings settings(root->filePath("settings.ini"), QSettings::IniFormat);
+    LibraryCreator creator(&settings);
+    QSignalSpy failure(&creator, &LibraryCreator::failedOpeningDB);
+    QSignalSpy updated(&creator, &LibraryCreator::updated);
+    creator.emptyLibrary(libraryPath, dataPath, false);
+    creator.start();
+    QVERIFY(creator.wait(30000));
+
+    // Then the comics, the folders and their list entries are gone, and the metadata
+    // stays: it is what the files find when they come back.
+    QCOMPARE(failure.count(), 0);
+    QCOMPARE(updated.count(), 1);
+    QCOMPARE(count("comic"), 0);
+    QCOMPARE(count("folder"), 1); // the root folder stays
+    QCOMPARE(count("reading_list_entry"), 1); // the placeholder entry
+    QCOMPARE(count("label_entry"), 1);
+    QCOMPARE(count("comic_info"), 4);
+    for (const auto &cover : covers)
+        QVERIFY(QFileInfo::exists(cover));
+}
+
+void LibraryMaintenanceTest::aClearCanDeleteTheMetadataToo()
+{
+    // Given the same empty-root library,
+    const auto covers = writeCoverFiles(dataPath);
+    QCOMPARE(covers.size(), 4);
+
+    // When it is cleared with the metadata asked for,
+    QSettings settings(root->filePath("settings.ini"), QSettings::IniFormat);
+    LibraryCreator creator(&settings);
+    QSignalSpy failure(&creator, &LibraryCreator::failedOpeningDB);
+    QSignalSpy updated(&creator, &LibraryCreator::updated);
+    creator.emptyLibrary(libraryPath, dataPath, true);
+    creator.start();
+    QVERIFY(creator.wait(30000));
+
+    // Then the comic info and its covers are gone as well, and the library is empty.
+    QCOMPARE(failure.count(), 0);
+    QCOMPARE(updated.count(), 1);
+    QCOMPARE(count("comic"), 0);
+    QCOMPARE(count("comic_info"), 0);
+    QCOMPARE(count("reading_list_entry"), 1);
+    QCOMPARE(count("label_entry"), 1);
+    for (const auto &cover : covers)
+        QVERIFY(!QFileInfo::exists(cover));
+}
+
+void LibraryMaintenanceTest::aNormalScanKeepsTheListEntryOfADeletedComic()
+{
+    // Given a library with content on disk and an entry that names a comic whose
+    // file was already deleted (comic_info 4 has no comic row),
+    QFile marker(QDir(libraryPath).filePath("content.txt"));
+    QVERIFY(marker.open(QIODevice::WriteOnly));
+    marker.write("pages");
+    marker.close();
+    QCOMPARE(count("reading_list_entry"), 5);
+    QCOMPARE(count("label_entry"), 3);
+
+    // When the library is scanned normally,
+    QSettings settings(root->filePath("settings.ini"), QSettings::IniFormat);
+    LibraryCreator updater(&settings);
+    QSignalSpy failure(&updater, &LibraryCreator::failedOpeningDB);
+    QSignalSpy updated(&updater, &LibraryCreator::updated);
+    updater.updateLibrary(libraryPath, dataPath);
+    updater.start();
+    QVERIFY(updater.wait(30000));
+
+    // Then the entries stay: only an explicit clear removes them.
+    QCOMPARE(failure.count(), 0);
+    QCOMPARE(updated.count(), 1);
+    QCOMPARE(count("reading_list_entry"), 5);
+    QCOMPARE(count("label_entry"), 3);
+    QCOMPARE(rows("SELECT COUNT(*) FROM reading_list_entry WHERE comic_info_id = 4").first().first().toLongLong(), 2);
 }
 
 void LibraryMaintenanceTest::serverCreationOnlyRegistersSuccess()
@@ -579,6 +874,14 @@ void LibraryMaintenanceTest::concurrentRecoveriesAreExclusive()
 
 void LibraryMaintenanceTest::serverRecoveryIsExplicitAndNoninteractive()
 {
+    // The update below is about the lock, not about the content: give the root
+    // something to scan so the empty-root guard does not refuse it first.
+    QFile marker(QDir(libraryPath).filePath("content.txt"));
+    QVERIFY(marker.open(QIODevice::WriteOnly));
+    marker.write("pages");
+    marker.close();
+    const auto removeMarker = qScopeGuard([&marker] { QFile::remove(marker.fileName()); });
+
     QFile file(QDir(dataPath).filePath("maintenance.lock"));
     QVERIFY(file.open(QIODevice::WriteOnly));
     const QByteArray contents("123\nold-app\nprevious-computer\nprevious-machine\n");

@@ -114,11 +114,16 @@ int main(int argc, char *argv[])
     QApplication app(argc, argv);
 #endif
 
-    app.setApplicationName("YACReader");
+    app.setApplicationName("YACReader" YACREADER_APP_NAME_SUFFIX);
     app.setOrganizationName("YACReader");
+    // A build that shared YACReaderCommon.ini with the official app keeps its settings.
+    YACReader::migrateCommonSettings();
     YACReader::initializeSharedPluginPaths();
 
+    // The appearance is shared with the library, so both applications read and write the
+    // common file; the reader's own ini is only where it was stored before that.
     auto *appearanceConfig = new AppearanceConfiguration(
+            YACReader::getCommonSettingsFilePath(),
             YACReader::getSettingsPath() + "/YACReader.ini", qApp);
     auto *themeRepo = new ThemeRepository(
             ":/themes", YACReader::getSettingsPath() + "/themes/user", "YACReader", minimumThemeVersion);
@@ -138,7 +143,52 @@ int main(int argc, char *argv[])
     QCommandLineOption libraryId("libraryId", "", "libraryId");
     QCommandLineOption readingListId("readingListId", "", "readingListId");
     QCommandLineOption readingListEntryId("readingListEntryId", "", "readingListEntryId");
+    // unified-library: which sibling list the library asked the reader to use
+    QCommandLineOption unifiedOrder("unifiedOrder", "", "");
+    QCommandLineOption unifiedSearchOrder("unifiedSearchOrder", "", "");
+    // deleted: the reader walks the comics waiting in the library's `trash` folder
+    QCommandLineOption trashOrder("trashOrder", "", "");
+    // history: the reader follows the comics it was reading, the most recent first
+    QCommandLineOption historyOrder("historyOrder", "", "");
+    // history: the page it was opened from, when it is not the first one
+    QCommandLineOption historyOffset("historyOffset", "", "historyOffset");
+    QCommandLineOption historyEveryLibrary("historyEveryLibrary", "", "");
+    // compare: the second comic of the side-by-side view. The first one is the one opened
+    // with the usual arguments.
+    QCommandLineOption comparePath("comparePath", "", "comparePath");
+    QCommandLineOption compareComicId("compareComicId", "", "compareComicId");
+    QCommandLineOption compareLibraryId("compareLibraryId", "", "compareLibraryId");
+    // compare: the root of the library the second comic belongs to. The comic path is relative
+    // to it, so the right pane cannot work it out from the file alone when the library is
+    // showing a subfolder.
+    QCommandLineOption compareRoot("compareRoot", "", "compareRoot");
+    // compare-dupl: the comparison was started by the library, so the reader may run the
+    // duplicate detection on its own (the panel setting). A plain `--comparePath` does not.
+    QCommandLineOption compareFromLibrary("compareFromLibrary", "", "");
+    // page-edit: the copy the library picked for the pair window. The original is
+    // opened with the usual arguments; the copy is an absolute path because it can
+    // sit outside every library.
+    QCommandLineOption cutComparePath("cutComparePath", "", "cutComparePath");
+    // page-edit: the original's own path. The positional argument of a library
+    // launch is the library root, which is a folder, not the comic.
+    QCommandLineOption cutCompareLeftPath("cutCompareLeftPath", "", "cutCompareLeftPath");
+    QCommandLineOption cutComparePage("cutComparePage", "", "cutComparePage");
     readingListEntryId.setFlags(QCommandLineOption::HiddenFromHelp);
+    unifiedOrder.setFlags(QCommandLineOption::HiddenFromHelp);
+    unifiedSearchOrder.setFlags(QCommandLineOption::HiddenFromHelp);
+    trashOrder.setFlags(QCommandLineOption::HiddenFromHelp);
+    historyOrder.setFlags(QCommandLineOption::HiddenFromHelp);
+    historyOffset.setFlags(QCommandLineOption::HiddenFromHelp);
+    historyEveryLibrary.setFlags(QCommandLineOption::HiddenFromHelp);
+    // compare
+    comparePath.setFlags(QCommandLineOption::HiddenFromHelp);
+    compareComicId.setFlags(QCommandLineOption::HiddenFromHelp);
+    compareLibraryId.setFlags(QCommandLineOption::HiddenFromHelp);
+    compareRoot.setFlags(QCommandLineOption::HiddenFromHelp);
+    compareFromLibrary.setFlags(QCommandLineOption::HiddenFromHelp);
+    cutComparePath.setFlags(QCommandLineOption::HiddenFromHelp);
+    cutCompareLeftPath.setFlags(QCommandLineOption::HiddenFromHelp);
+    cutComparePage.setFlags(QCommandLineOption::HiddenFromHelp);
     // hide comicId and libraryId from help
     comicId.setFlags(QCommandLineOption::HiddenFromHelp);
     libraryId.setFlags(QCommandLineOption::HiddenFromHelp);
@@ -149,6 +199,20 @@ int main(int argc, char *argv[])
     parser.addOption(libraryId);
     parser.addOption(readingListId);
     parser.addOption(readingListEntryId);
+    parser.addOption(unifiedOrder);
+    parser.addOption(unifiedSearchOrder);
+    parser.addOption(trashOrder);
+    parser.addOption(historyOrder);
+    parser.addOption(historyOffset);
+    parser.addOption(historyEveryLibrary);
+    parser.addOption(comparePath);
+    parser.addOption(compareComicId);
+    parser.addOption(compareLibraryId);
+    parser.addOption(compareRoot);
+    parser.addOption(compareFromLibrary);
+    parser.addOption(cutComparePath);
+    parser.addOption(cutCompareLeftPath);
+    parser.addOption(cutComparePage);
     parser.process(app);
 
     QString destLog = YACReader::getSettingsPath() + "/yacreader.log";
@@ -194,6 +258,16 @@ int main(int argc, char *argv[])
 
         if (parser.isSet(readingListId)) {
             source = OpenComicSource { OpenComicSource::ReadingList, parser.value(readingListId).toULongLong(), parser.value(readingListEntryId).toULongLong() };
+        } else if (parser.isSet(unifiedOrder)) {
+            source = OpenComicSource { OpenComicSource::Unified, 0, 0 };
+        } else if (parser.isSet(unifiedSearchOrder)) {
+            source = OpenComicSource { OpenComicSource::UnifiedSearch, 0, 0 };
+        } else if (parser.isSet(trashOrder)) {
+            source = OpenComicSource { OpenComicSource::Trash, 0, 0 };
+        } else if (parser.isSet(historyOrder)) {
+            source = OpenComicSource { OpenComicSource::History, 0, 0 };
+            source.historyOffset = parser.value(historyOffset).toInt();
+            source.historyEveryLibrary = parser.isSet(historyEveryLibrary);
         } else {
             source = OpenComicSource { OpenComicSource::Folder, 33 }; // Folder is not needed to get the comic information, the comid id points to a unique comic
         }
@@ -201,6 +275,27 @@ int main(int argc, char *argv[])
         mwv->open(arglist.at(0), parser.value(comicId).toULongLong(), parser.value(libraryId).toULongLong(), source);
     } else if (arglist.count() >= 1) {
         mwv->openComicFromPath(arglist.at(0));
+    }
+
+    // compare: the library hands over the second comic of a comparison; the first one is the
+    // one opened above.
+    if (parser.isSet(comparePath)) {
+        mwv->compareWithPath(parser.value(comparePath),
+                             parser.isSet(compareComicId) ? parser.value(compareComicId).toLongLong() : -1,
+                             parser.isSet(compareLibraryId) ? parser.value(compareLibraryId).toULongLong() : 0,
+                             parser.value(compareRoot),
+                             parser.isSet(compareFromLibrary));
+    }
+
+    // page-edit: the library asked for the pair window; the original is the comic
+    // opened above and the copy is its own path. The library sends the original's
+    // path on its own because its positional argument is the library root; an
+    // older library that sends none still has the comic as the first argument.
+    if (parser.isSet(cutComparePath)) {
+        const QString leftPath = parser.isSet(cutCompareLeftPath) ? parser.value(cutCompareLeftPath)
+                                                                  : arglist.value(0);
+        mwv->openCutCompareWindow(leftPath, parser.value(cutComparePath),
+                                  parser.isSet(cutComparePage) ? parser.value(cutComparePage).toInt() : 0);
     }
 
 #ifdef Q_OS_MACOS

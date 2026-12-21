@@ -33,7 +33,7 @@ YACReaderSideBar::YACReaderSideBar(QWidget *parent)
     splitter = new QSplitter(this);
     splitter->setOrientation(Qt::Vertical);
 
-    selectedLibrary->setContextMenuPolicy(Qt::ActionsContextMenu);
+    // The list owns its context menu: the entry under the pointer chooses the actions.
     selectedLibrary->setAttribute(Qt::WA_MacShowFocusRect, false);
     selectedLibrary->setFocusPolicy(Qt::NoFocus);
 

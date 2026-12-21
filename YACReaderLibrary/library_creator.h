@@ -2,6 +2,7 @@
 #define __LIBRARY_CREATOR_H
 
 #include "comic_db.h"
+#include "copy_inheritance.h"
 #include "data_base_management.h"
 #include "folder.h"
 #include "folder_placeholder_match.h"
@@ -43,7 +44,13 @@ public:
     LibraryCreator(QSettings *settings);
     void createLibrary(const QString &source, const QString &target);
     void updateLibrary(const QString &source, const QString &target);
-    void updateFolder(const QString &source, const QString &target, const QString &folder, qulonglong folderId);
+    // A scan the reader asked for on a library whose root is empty: the empty
+    // root is the point, not a drive that is away. The list and label entries of
+    // the comics it removes go with them; `purgeMetadata` also deletes the comic
+    // info (rating, progress, cut plan, cover) they leave behind.
+    void emptyLibrary(const QString &source, const QString &target, bool purgeMetadata);
+    bool updateFolder(const QString &source, const QString &target, qulonglong folderId,
+                      const CopyInheritance &inherit = { });
     void stop(); // used to stop the process and keep the changes
     void cancel(); // cancels this run and changes in the DB are rolled back
     LibraryMaintenanceLockFailure maintenanceFailure() const { return lastMaintenanceFailure; }
@@ -86,11 +93,20 @@ private:
     // LibraryCreator está en modo creación si creation == true;
     bool creation;
     bool partialUpdate;
+    // emptyLibrary() was asked for: an empty root is allowed, and the entries
+    // that point at the comics it removes are deleted.
+    bool emptySource = false;
+    // ... and the comic info left without a file is deleted too.
+    bool purgeMetadataOnEmpty = false;
+    // updateFolder() refused the request before the thread started (its caller was told
+    // through failedOpeningDB); run() must not report the same failure again.
+    bool folderUpdateRefused = false;
     LibraryMaintenanceLockFailure lastMaintenanceFailure;
     qulonglong _folderDestinationId;
+    CopyInheritance _inherit;
     QSettings *settings;
     bool checkModifiedDatesOnUpdate;
-    QStringList cleanup(QSqlDatabase &db, const QString &target); // returns the hashes of the covers to remove after the commit
+    QStringList cleanup(QSqlDatabase &db); // returns the hashes of the covers to remove after the commit
     ComicMatchFiles missingComicMatchFiles;
     MissingComicMatcher missingComicMatcher;
 

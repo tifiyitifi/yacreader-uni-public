@@ -197,6 +197,10 @@ void ClassicComicsView::setModel(ComicModel *model)
             tableView->setCurrentIndex(model->index(0, 0));
 
         QStringList paths = model->getPaths(model->getCurrentPath()); // TODO ComicsView: get currentpath from somewhere currentPath());
+        // Known gap: the 3D flow only receives cover files, so it cannot show which library
+        // each one comes from, and a page that mixes libraries looks like one folder there.
+        // The table has the Library column and the grid has the tooltip; adding a label to
+        // the flow means changing how it draws, which is left for later.
         comicFlow->setImagePaths(paths, model->getUnavailableList());
         comicFlow->setMarks(model->getReadList());
 
@@ -236,9 +240,17 @@ void ClassicComicsView::setModel(ComicModel *model)
             }
         }
 
+        // The unified page has a Library column after the calculated ones. A saved
+        // single-library layout has no section for it, so restoreState leaves it hidden.
+        if (model->showsLibraryColumn() && tableView->horizontalHeader()->count() > ComicModel::Library) {
+            tableView->horizontalHeader()->showSection(ComicModel::Library);
+            tableView->horizontalHeader()->setSectionResizeMode(ComicModel::Library, QHeaderView::ResizeToContents);
+        }
+
         tableView->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft);
         tableView->horizontalHeader()->setSectionsMovable(true);
-        tableView->horizontalHeader()->setStretchLastSection(true);
+        // the library name is short: let it keep its own width instead of the leftover one
+        tableView->horizontalHeader()->setStretchLastSection(!model->showsLibraryColumn());
 
         for (int i = 0; i < tableView->horizontalHeader()->count() - 1; i++) {
             if (!tableView->horizontalHeader()->isSectionHidden(i)) {
@@ -476,6 +488,12 @@ void ClassicComicsView::updateTableView(int i)
 void ClassicComicsView::saveTableHeadersStatus()
 {
     if (model == nullptr) {
+        return;
+    }
+
+    // The unified page has one more column than a folder. Saving its layout would give the
+    // single-library view a hidden or misplaced column on the next start.
+    if (model->showsLibraryColumn()) {
         return;
     }
 

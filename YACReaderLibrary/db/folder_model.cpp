@@ -8,6 +8,7 @@
 #include "table_projection.h"
 #include "yacreader_global.h"
 
+#include <QDebug>
 #include <QDir>
 #include <QFileIconProvider>
 #include <QPainter>
@@ -574,30 +575,44 @@ void FolderModel::updateFolderType(const QModelIndexList &list, YACReader::FileT
         return;
 
     QString connectionName = "";
+    bool written = false;
     {
         QSqlDatabase db = DataBaseManagement::loadDatabase(_databasePath);
-        db.transaction();
-        for (const auto &mi : list) {
-            auto item = static_cast<FolderItem *>(mi.internalPointer());
-
-            std::function<void(FolderItem *, YACReader::FileType)> setType;
-            setType = [&setType](FolderItem *item, YACReader::FileType type) -> void {
-                item->folder.type = type;
-
-                const auto children = item->children();
-                for (auto child : children) {
-                    setType(child, type);
-                }
-            };
-
-            setType(item, type);
-
-            DBHelper::updateFolderTreeType(item->folder.id.value(), db, type);
+        if (db.isValid() && db.isOpen()) {
+            written = db.transaction();
+            for (auto mi = list.cbegin(); written && mi != list.cend(); ++mi) {
+                auto item = static_cast<FolderItem *>(mi->internalPointer());
+                written = DBHelper::updateFolderTreeType(item->folder.id.value(), db, type);
+            }
+            if (written) {
+                written = db.commit();
+            } else {
+                db.rollback();
+            }
+            connectionName = db.connectionName();
         }
-        db.commit();
-        connectionName = db.connectionName();
     }
-    QSqlDatabase::removeDatabase(connectionName);
+    if (!connectionName.isEmpty())
+        QSqlDatabase::removeDatabase(connectionName);
+    if (!written) {
+        qWarning() << "the type of the folders could not be written:" << _databasePath;
+        return;
+    }
+
+    // The database took the change; the tree follows it, and a failed write
+    // leaves the rows the reader sees on the type they had.
+    std::function<void(FolderItem *, YACReader::FileType)> setType;
+    setType = [&setType](FolderItem *item, YACReader::FileType type) -> void {
+        item->folder.type = type;
+
+        const auto children = item->children();
+        for (auto child : children) {
+            setType(child, type);
+        }
+    };
+    for (const auto &mi : list) {
+        setType(static_cast<FolderItem *>(mi.internalPointer()), type);
+    }
 
     const auto parent = list.first().parent();
     emit dataChanged(index(list.first().row(), FolderModel::Name, parent), index(list.last().row(), FolderModel::Updated, parent));
@@ -676,29 +691,55 @@ bool FolderModel::renameFolder(const QModelIndex &folder, const QString &name, Q
 void FolderModel::updateTreeType(YACReader::FileType type)
 {
     QString connectionName = "";
+    bool written = false;
     {
         QSqlDatabase db = DataBaseManagement::loadDatabase(_databasePath);
-        db.transaction();
-
-        auto item = rootItem;
-
-        std::function<void(FolderItem *, YACReader::FileType)> setType;
-        setType = [&setType](FolderItem *item, YACReader::FileType type) -> void {
-            item->folder.type = type;
-
-            const auto children = item->children();
-            for (auto child : children) {
-                setType(child, type);
+        if (db.isValid() && db.isOpen()) {
+            written = db.transaction();
+            if (written)
+                written = DBHelper::updateDBType(db, type);
+            if (written) {
+                written = db.commit();
+            } else {
+                db.rollback();
             }
-        };
-
-        setType(item, type);
-
-        DBHelper::updateDBType(db, type);
-        db.commit();
-        connectionName = db.connectionName();
+            connectionName = db.connectionName();
+        }
     }
-    QSqlDatabase::removeDatabase(connectionName);
+    if (!connectionName.isEmpty())
+        QSqlDatabase::removeDatabase(connectionName);
+    if (!written) {
+        qWarning() << "the type of the library could not be written:" << _databasePath;
+        return;
+    }
+
+    // The database took the change: the tree follows it, so a failed write does
+    // not leave the models and menus on a type the file does not hold.
+    auto item = rootItem;
+
+    std::function<void(FolderItem *, YACReader::FileType)> setType;
+    setType = [&setType](FolderItem *item, YACReader::FileType type) -> void {
+        item->folder.type = type;
+
+        const auto children = item->children();
+        for (auto child : children) {
+            setType(child, type);
+        }
+    };
+
+    setType(item, type);
+
+    // Every item of the tree changed, not just the visible branch: make the views and the
+    // menus read the new type without needing the library to be loaded again.
+    const auto emitTypeChanged = [this](const QModelIndex &parent, auto &&self) -> void {
+        const int rows = rowCount(parent);
+        if (rows == 0)
+            return;
+        emit dataChanged(index(0, Name, parent), index(rows - 1, Updated, parent));
+        for (int row = 0; row < rows; ++row)
+            self(index(row, Name, parent), self);
+    };
+    emitTypeChanged(QModelIndex(), emitTypeChanged);
 }
 
 void FolderModel::setCustomFolderCover(const QModelIndex &index, const QString &path)

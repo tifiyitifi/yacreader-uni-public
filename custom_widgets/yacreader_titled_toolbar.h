@@ -39,7 +39,9 @@ signals:
     void cancelOperationRequested();
 
 public slots:
-    void addAction(QAction *action);
+    // `iconSize` is for a glyph that fills its box: the help mark is drawn edge to edge, so
+    // it needs a smaller box to look the same size as the icons next to it.
+    void addAction(QAction *action, int iconSize = 16);
     void addSpacing(int space);
     void addSepartor();
     void showBusyIndicator();

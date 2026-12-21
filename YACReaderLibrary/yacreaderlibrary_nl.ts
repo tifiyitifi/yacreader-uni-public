@@ -4,7 +4,7 @@
 <context>
     <name>ActionsShortcutsModel</name>
     <message>
-        <location filename="../shortcuts_management/actions_shortcuts_model.cpp" line="74"/>
+        <location filename="../shortcuts_management/actions_shortcuts_model.cpp" line="79"/>
         <source>None</source>
         <translation>Geen</translation>
     </message>
@@ -808,6 +808,16 @@
 <context>
     <name>ComicInfoView</name>
     <message>
+        <location filename="qml/ComicInfoView.qml" line="260"/>
+        <source>%1 pages</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="qml/ComicInfoView.qml" line="269"/>
+        <source>Show in Comic Vine</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="qml/ComicInfoView.qml" line="307"/>
         <source>Characters</source>
         <translation>Personages</translation>
@@ -891,28 +901,36 @@
 <context>
     <name>ComicManagementCoordinator</name>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="159"/>
-        <location filename="comic_management_coordinator.cpp" line="161"/>
+        <location filename="comic_management_coordinator.cpp" line="197"/>
+        <location filename="comic_management_coordinator.cpp" line="199"/>
+        <location filename="comic_management_coordinator.cpp" line="236"/>
+        <location filename="comic_management_coordinator.cpp" line="238"/>
+        <location filename="comic_management_coordinator.cpp" line="404"/>
+        <location filename="comic_management_coordinator.cpp" line="406"/>
         <source>YACReader not found</source>
         <translation>YACReader niet gevonden</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="159"/>
+        <location filename="comic_management_coordinator.cpp" line="197"/>
+        <location filename="comic_management_coordinator.cpp" line="236"/>
+        <location filename="comic_management_coordinator.cpp" line="404"/>
         <source>YACReader not found. YACReader should be installed in the same folder as YACReaderLibrary.</source>
         <translation>YACReader niet gevonden. YACReader moet in dezelfde map worden geïnstalleerd als YACReaderLibrary.</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="161"/>
+        <location filename="comic_management_coordinator.cpp" line="199"/>
+        <location filename="comic_management_coordinator.cpp" line="238"/>
+        <location filename="comic_management_coordinator.cpp" line="406"/>
         <source>YACReader not found. There might be a problem with your YACReader installation.</source>
         <translation>YACReader niet gevonden. Er is mogelijk een probleem met uw YACReader-installatie.</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="168"/>
+        <location filename="comic_management_coordinator.cpp" line="420"/>
         <source>Error</source>
         <translation>Fout</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="168"/>
+        <location filename="comic_management_coordinator.cpp" line="420"/>
         <source>Error opening comic with third party reader.</source>
         <translation>Fout bij het openen van een strip met een lezer van een derde partij.</translation>
     </message>
@@ -920,69 +938,74 @@
 <context>
     <name>ComicModel</name>
     <message>
-        <location filename="db/comic_model.cpp" line="741"/>
+        <location filename="db/comic_model.cpp" line="754"/>
         <source>no</source>
         <translation>nee</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="741"/>
+        <location filename="db/comic_model.cpp" line="754"/>
         <source>yes</source>
         <translation>ja</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="780"/>
+        <location filename="db/comic_model.cpp" line="793"/>
         <source>Read</source>
         <translation>Gelezen</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="778"/>
+        <location filename="db/comic_model.cpp" line="791"/>
         <source>Size</source>
         <translation>Grootte</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="776"/>
+        <location filename="db/comic_model.cpp" line="789"/>
         <source>Pages</source>
         <translation>Pagina&apos;s</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="772"/>
+        <location filename="db/comic_model.cpp" line="785"/>
         <source>Title</source>
         <translation>Titel</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="774"/>
+        <location filename="db/comic_model.cpp" line="787"/>
         <source>File Name</source>
         <translation>Bestandsnaam</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="782"/>
+        <location filename="db/comic_model.cpp" line="795"/>
         <source>Current Page</source>
         <translation>Huidige pagina</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="784"/>
+        <location filename="db/comic_model.cpp" line="797"/>
         <source>Publication Date</source>
         <translation>Publicatiedatum</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="786"/>
+        <location filename="db/comic_model.cpp" line="799"/>
         <source>Rating</source>
         <translation>Beoordeling</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="788"/>
+        <location filename="db/comic_model.cpp" line="801"/>
         <source>Series</source>
         <translation>Serie</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="790"/>
+        <location filename="db/comic_model.cpp" line="803"/>
         <source>Volume</source>
         <translation>Deel</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="792"/>
+        <location filename="db/comic_model.cpp" line="805"/>
         <source>Story Arc</source>
         <translation>Verhaallijn</translation>
+    </message>
+    <message>
+        <location filename="db/comic_model.cpp" line="808"/>
+        <source>Library</source>
+        <translation type="unfinished">Bibliotheek</translation>
     </message>
 </context>
 <context>
@@ -1148,9 +1171,42 @@
     </message>
 </context>
 <context>
+    <name>CutColorsWidget</name>
+    <message>
+        <location filename="../common/themes/cut_colors_widget.cpp" line="31"/>
+        <source>Pages to keep (in/out)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/themes/cut_colors_widget.cpp" line="32"/>
+        <source>Pages marked for removal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/themes/cut_colors_widget.cpp" line="54"/>
+        <source>Choose this colour</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/themes/cut_colors_widget.cpp" line="61"/>
+        <source>The colour as #RRGGBB; #RGB is accepted too</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/themes/cut_colors_widget.cpp" line="67"/>
+        <source>Reset</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/themes/cut_colors_widget.cpp" line="68"/>
+        <source>Go back to the built-in colour</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>DBHelper</name>
     <message>
-        <location filename="db_helper.cpp" line="1872"/>
+        <location filename="db_helper.cpp" line="2148"/>
         <source>The folder entry could not be found in the library database.</source>
         <translation>De mapvermelding is niet gevonden in de database van de bibliotheek.</translation>
     </message>
@@ -1194,7 +1250,7 @@
 <context>
     <name>EmptyFolderWidget</name>
     <message>
-        <location filename="empty_folder_widget.cpp" line="8"/>
+        <location filename="empty_folder_widget.cpp" line="18"/>
         <source>This folder doesn&apos;t contain comics yet</source>
         <translation>Deze map bevat nog geen strips</translation>
     </message>
@@ -1252,6 +1308,11 @@
         <location filename="empty_special_list.cpp" line="27"/>
         <source>There are no recent comics!</source>
         <translation>Er zijn geen recente strips!</translation>
+    </message>
+    <message>
+        <location filename="empty_special_list.cpp" line="34"/>
+        <source>Nothing has been read yet.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -1333,23 +1394,23 @@
 <context>
     <name>FileComic</name>
     <message>
-        <location filename="../common/comic.cpp" line="617"/>
+        <location filename="../common/comic.cpp" line="645"/>
         <source>7z not found</source>
         <translation>7z niet gevonden</translation>
     </message>
     <message>
-        <location filename="../common/comic.cpp" line="503"/>
+        <location filename="../common/comic.cpp" line="531"/>
         <source>CRC error on page (%1): some of the pages will not be displayed correctly</source>
         <translation>CRC-fout op pagina (%1): sommige pagina&apos;s worden niet correct weergegeven</translation>
     </message>
     <message>
-        <location filename="../common/comic.cpp" line="510"/>
+        <location filename="../common/comic.cpp" line="538"/>
         <source>Unknown error opening the file</source>
         <translation>Onbekende fout bij het openen van het bestand</translation>
     </message>
     <message>
-        <location filename="../common/comic.cpp" line="623"/>
-        <location filename="../common/comic.cpp" line="639"/>
+        <location filename="../common/comic.cpp" line="651"/>
+        <location filename="../common/comic.cpp" line="672"/>
         <source>Format not supported</source>
         <translation>Formaat niet ondersteund</translation>
     </message>
@@ -1415,12 +1476,12 @@
 <context>
     <name>FolderManagementCoordinator</name>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="62"/>
+        <location filename="folder_management_coordinator.cpp" line="65"/>
         <source>Add new folder</source>
         <translation>Nieuwe map toevoegen</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="63"/>
+        <location filename="folder_management_coordinator.cpp" line="66"/>
         <source>Folder name:</source>
         <translation>Mapnaam:</translation>
     </message>
@@ -1428,60 +1489,91 @@
 <context>
     <name>GridComicsView</name>
     <message>
-        <location filename="grid_comics_view.cpp" line="117"/>
+        <location filename="grid_comics_view.cpp" line="141"/>
         <source>Show info</source>
         <translation>Toon informatie</translation>
     </message>
     <message>
-        <location filename="grid_comics_view.cpp" line="909"/>
+        <location filename="grid_comics_view.cpp" line="1019"/>
         <source>Manga</source>
         <translation>Manga</translation>
     </message>
     <message>
-        <location filename="grid_comics_view.cpp" line="912"/>
+        <location filename="grid_comics_view.cpp" line="1022"/>
         <source>Western manga</source>
         <translation>Westerse manga</translation>
     </message>
     <message>
-        <location filename="grid_comics_view.cpp" line="915"/>
+        <location filename="grid_comics_view.cpp" line="1025"/>
         <source>Web comic</source>
         <translation>Webcomic</translation>
     </message>
     <message>
-        <location filename="grid_comics_view.cpp" line="918"/>
+        <location filename="grid_comics_view.cpp" line="1028"/>
         <source>Yonkoma</source>
         <translation>Yonkoma</translation>
     </message>
     <message>
-        <location filename="grid_comics_view.cpp" line="922"/>
+        <location filename="grid_comics_view.cpp" line="1032"/>
         <source>Comic</source>
         <translation>Strip</translation>
     </message>
     <message>
-        <location filename="grid_comics_view.cpp" line="926"/>
+        <location filename="grid_comics_view.cpp" line="1036"/>
         <source>Unknown</source>
         <translation>Onbekend</translation>
+    </message>
+    <message>
+        <location filename="qml/GridComicsView.qml" line="378"/>
+        <source>%1 pages</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="qml/GridComicsView.qml" line="387"/>
+        <source>Show in Comic Vine</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="qml/GridComicsView.qml" line="504"/>
+        <source>Read</source>
+        <translation type="unfinished">Gelezen</translation>
     </message>
 </context>
 <context>
     <name>HelpAboutDialog</name>
     <message>
-        <location filename="../custom_widgets/help_about_dialog.cpp" line="28"/>
+        <location filename="../custom_widgets/help_about_dialog.cpp" line="29"/>
         <source>Help</source>
         <translation>Hulp</translation>
     </message>
     <message>
-        <location filename="../custom_widgets/help_about_dialog.cpp" line="31"/>
+        <location filename="../custom_widgets/help_about_dialog.cpp" line="36"/>
+        <location filename="../custom_widgets/help_about_dialog.cpp" line="132"/>
+        <source>Known issues</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../custom_widgets/help_about_dialog.cpp" line="39"/>
         <source>System info</source>
         <translation>Systeeminformatie</translation>
     </message>
     <message>
-        <location filename="../custom_widgets/help_about_dialog.cpp" line="40"/>
+        <location filename="../custom_widgets/help_about_dialog.cpp" line="48"/>
         <source>Changelog</source>
         <translation>Wijzigingslogboek</translation>
     </message>
     <message>
-        <location filename="../custom_widgets/help_about_dialog.cpp" line="25"/>
+        <location filename="../custom_widgets/help_about_dialog.cpp" line="114"/>
+        <source>A hung OCR worker can freeze the reader for up to three seconds when it is stopped (timeout, model switch or exit). The recognition request has already failed before the wait, so this is a responsiveness limit, not a wrong result or data loss.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../custom_widgets/help_about_dialog.cpp" line="156"/>
+        <source>Features</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../custom_widgets/help_about_dialog.cpp" line="26"/>
         <source>About</source>
         <translation>Over</translation>
     </message>
@@ -1613,29 +1705,34 @@
 <context>
     <name>LibraryCreator</name>
     <message>
-        <location filename="library_creator.cpp" line="172"/>
+        <location filename="library_creator.cpp" line="274"/>
         <source>Unable to create the library data folder: %1. Check folder access and available disk space.</source>
         <translation>Kan de gegevensmap van de bibliotheek niet maken: %1. Controleer de toegang tot de map en de beschikbare schijfruimte.</translation>
     </message>
     <message>
-        <location filename="library_creator.cpp" line="177"/>
+        <location filename="library_creator.cpp" line="279"/>
         <source>The library data folder is missing: %1. Restore it or recreate the library before updating.</source>
         <translation>De gegevensmap van de bibliotheek ontbreekt: %1. Herstel deze of maak de bibliotheek opnieuw aan voordat u bijwerkt.</translation>
     </message>
     <message>
-        <location filename="library_creator.cpp" line="225"/>
+        <location filename="library_creator.cpp" line="327"/>
         <source>The library database is missing: %1. Restore a backup or recreate the library before updating.</source>
         <translation>De bibliotheekdatabase ontbreekt: %1. Herstel een back-up of maak de bibliotheek opnieuw aan voordat u bijwerkt.</translation>
     </message>
     <message>
-        <location filename="library_creator.cpp" line="262"/>
-        <location filename="library_creator.cpp" line="324"/>
+        <location filename="library_creator.cpp" line="341"/>
+        <source>The library folder is empty: %1. Nothing was changed. Restore the library files (an external drive or network location may be disconnected) and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_creator.cpp" line="376"/>
+        <location filename="library_creator.cpp" line="438"/>
         <source>Unable to start a library database transaction: %1</source>
         <translation>Kan geen transactie in de bibliotheekdatabase starten: %1</translation>
     </message>
     <message>
-        <location filename="library_creator.cpp" line="280"/>
-        <location filename="library_creator.cpp" line="355"/>
+        <location filename="library_creator.cpp" line="394"/>
+        <location filename="library_creator.cpp" line="484"/>
         <source>Unable to commit the library database: %1</source>
         <translation>Kan de transactie in de bibliotheekdatabase niet vastleggen: %1</translation>
     </message>
@@ -1689,42 +1786,42 @@
 <context>
     <name>LibraryMaintenanceLock</name>
     <message>
-        <location filename="db/data_base_management.cpp" line="319"/>
+        <location filename="db/data_base_management.cpp" line="488"/>
         <source>The library lock owner changed. Retry the operation and review the new owner before recovering it.</source>
         <translation>De eigenaar van de bibliotheekvergrendeling is gewijzigd. Probeer de taak opnieuw en controleer de nieuwe eigenaar voordat u de toegang herstelt.</translation>
     </message>
     <message>
-        <location filename="db/data_base_management.cpp" line="323"/>
+        <location filename="db/data_base_management.cpp" line="492"/>
         <source>Unable to remove the maintenance lock: %1. Make sure the file is not read-only and that you can write to the library data folder, then retry.</source>
         <translation>Kan de onderhoudsvergrendeling niet verwijderen: %1. Controleer of het bestand niet alleen-lezen is en of u naar de gegevensmap van de bibliotheek kunt schrijven. Probeer het daarna opnieuw.</translation>
     </message>
     <message>
-        <location filename="db/data_base_management.cpp" line="379"/>
+        <location filename="db/data_base_management.cpp" line="548"/>
         <source>A folder is occupying the maintenance lock file path: %1. Rename or move that folder before retrying.</source>
         <translation>Een map neemt het pad van het onderhoudsvergrendelingsbestand in: %1. Hernoem of verplaats die map voordat u het opnieuw probeert.</translation>
     </message>
     <message>
-        <location filename="db/data_base_management.cpp" line="381"/>
+        <location filename="db/data_base_management.cpp" line="550"/>
         <source>Unable to create the library lock file: %1. Check write permissions for the library data folder.</source>
         <translation>Kan het bibliotheekvergrendelingsbestand niet maken: %1. Controleer de schrijfrechten voor de gegevensmap van de bibliotheek.</translation>
     </message>
     <message>
-        <location filename="db/data_base_management.cpp" line="383"/>
+        <location filename="db/data_base_management.cpp" line="552"/>
         <source>The library data folder is missing: %1. Restore the folder or recreate the library before updating it.</source>
         <translation>De gegevensmap van de bibliotheek ontbreekt: %1. Herstel de map of maak de bibliotheek opnieuw aan voordat u deze bijwerkt.</translation>
     </message>
     <message>
-        <location filename="db/data_base_management.cpp" line="389"/>
+        <location filename="db/data_base_management.cpp" line="558"/>
         <source>The library has a maintenance lock whose owner could not be verified (%1)%2</source>
         <translation>De bibliotheek heeft een onderhoudsvergrendeling waarvan de eigenaar niet kon worden geverifieerd (%1)%2</translation>
     </message>
     <message>
-        <location filename="db/data_base_management.cpp" line="390"/>
+        <location filename="db/data_base_management.cpp" line="559"/>
         <source>Another maintenance operation is using this library (%1)%2</source>
         <translation>Een andere onderhoudstaak gebruikt deze bibliotheek (%1)%2</translation>
     </message>
     <message>
-        <location filename="db/data_base_management.cpp" line="386"/>
+        <location filename="db/data_base_management.cpp" line="555"/>
         <source>Unable to create the library lock file: %1. Check available disk space and access to the library data folder.</source>
         <translation>Kan het bibliotheekvergrendelingsbestand niet maken: %1. Controleer de beschikbare schijfruimte en de toegang tot de gegevensmap van de bibliotheek.</translation>
     </message>
@@ -1732,43 +1829,93 @@
 <context>
     <name>LibraryManagementCoordinator</name>
     <message>
-        <location filename="library_management_coordinator.cpp" line="73"/>
+        <location filename="library_management_coordinator.cpp" line="80"/>
         <source>Error opening the library</source>
         <translation>Fout bij het openen van de bibliotheek</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="76"/>
+        <location filename="library_management_coordinator.cpp" line="83"/>
         <source>Error creating the library</source>
         <translation>Fout bij het aanmaken van de bibliotheek</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="79"/>
+        <location filename="library_management_coordinator.cpp" line="86"/>
         <source>Error updating the library</source>
         <translation>Fout bij het bijwerken van de bibliotheek</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="106"/>
-        <location filename="library_management_coordinator.cpp" line="111"/>
+        <location filename="library_management_coordinator.cpp" line="113"/>
+        <location filename="library_management_coordinator.cpp" line="118"/>
         <source>XML information rescan</source>
         <translation>XML-informatie opnieuw scannen</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="135"/>
+        <location filename="library_management_coordinator.cpp" line="142"/>
         <source>Restore recovery</source>
         <translation>Herstel van terugzetactie</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="531"/>
+        <location filename="library_management_coordinator.cpp" line="301"/>
+        <location filename="library_management_coordinator.cpp" line="309"/>
+        <location filename="library_management_coordinator.cpp" line="314"/>
+        <location filename="library_management_coordinator.cpp" line="320"/>
+        <source>Clear library contents</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_management_coordinator.cpp" line="302"/>
+        <source>A library scan is already running. Wait for it to finish and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_management_coordinator.cpp" line="310"/>
+        <source>The library folder is not available: %1. Reconnect it and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_management_coordinator.cpp" line="315"/>
+        <source>The library folder has content again: %1. Use Update library to scan it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_management_coordinator.cpp" line="321"/>
+        <source>Clear the contents of &quot;%1&quot;?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_management_coordinator.cpp" line="324"/>
+        <source>Also delete the metadata of the removed comics (rating, reading progress, cut plans and covers)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_management_coordinator.cpp" line="326"/>
+        <source>Every comic and folder is removed from the library database, and so are the reading list and label entries that point at them. The comic files are not touched, and the lists and labels themselves stay. The database is backed up first.
+
+Without the metadata, ratings, progress, cut plans and covers stay: the library info still counts them, and the files find them when they come back. With it, the library is left completely empty.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_management_coordinator.cpp" line="328"/>
+        <source>Clear the Library</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_management_coordinator.cpp" line="329"/>
+        <source>Keep It</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_management_coordinator.cpp" line="713"/>
         <source>Library upgrade</source>
         <translation>Bibliotheek upgraden</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="572"/>
+        <location filename="library_management_coordinator.cpp" line="754"/>
         <source>Library maintenance</source>
         <translation>Bibliotheekonderhoud</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="589"/>
+        <location filename="library_management_coordinator.cpp" line="771"/>
         <source>Recover library access</source>
         <translation>Toegang tot bibliotheek herstellen</translation>
     </message>
@@ -1776,220 +1923,563 @@
 <context>
     <name>LibraryWindow</name>
     <message>
-        <location filename="library_management_coordinator.cpp" line="375"/>
+        <location filename="library_management_coordinator.cpp" line="521"/>
         <source>The selected folder doesn&apos;t contain any library.</source>
         <translation>De geselecteerde map bevat geen bibliotheek.</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="165"/>
+        <location filename="library_management_coordinator.cpp" line="172"/>
         <source>This library was created with a previous version of YACReaderLibrary. It needs to be updated. Update now?</source>
         <translation>Deze bibliotheek is gemaakt met een vorige versie van YACReaderLibrary. Zij moet worden bijgewerkt. Nu bijwerken?</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="222"/>
+        <location filename="library_management_coordinator.cpp" line="224"/>
         <source>Old library</source>
         <translation>Oude bibliotheek</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="192"/>
+        <location filename="library_management_coordinator.cpp" line="194"/>
         <source>This library was created with a newer version of YACReaderLibrary. Download the new version now?</source>
         <translation>Deze bibliotheek is gemaakt met een nieuwere versie van YACReaderLibrary. Wilt u de nieuwe versie nu downloaden?</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="207"/>
+        <location filename="library_management_coordinator.cpp" line="209"/>
         <source>Library &apos;%1&apos; is no longer available. Do you want to remove it?</source>
         <translation>Bibliotheek &apos;%1&apos; is niet langer beschikbaar. Wilt u deze verwijderen?</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="447"/>
+        <location filename="library_management_coordinator.cpp" line="498"/>
+        <source>Library from another version</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_management_coordinator.cpp" line="499"/>
+        <source>This folder already contains a library created by another version of YACReaderLibrary. Do you want to copy it into YACReader Uni&apos;s own database?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_management_coordinator.cpp" line="500"/>
+        <source>The copy is yours and the original is left untouched, so the other version can keep using it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_management_coordinator.cpp" line="501"/>
+        <source>Copy to YACReader Uni</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_management_coordinator.cpp" line="510"/>
+        <source>Copy failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_management_coordinator.cpp" line="605"/>
         <source>Do you want to remove the library &apos;%1&apos;?</source>
         <translation>Wilt u de bibliotheek &apos;%1&apos; verwijderen?</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="223"/>
+        <location filename="library_management_coordinator.cpp" line="225"/>
         <source>Library &apos;%1&apos; has been created with an older version of YACReaderLibrary. It must be created again. Do you want to create the library now?</source>
         <translation>Bibliotheek &apos;%1&apos; is gemaakt met een oudere versie van YACReaderLibrary. Zij moet opnieuw worden aangemaakt. Wilt u de bibliotheek nu aanmaken?</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="206"/>
+        <location filename="library_management_coordinator.cpp" line="208"/>
         <source>Library not available</source>
         <translation>Bibliotheek niet beschikbaar</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="240"/>
+        <location filename="library_window.cpp" line="362"/>
         <source>YACReader Library</source>
         <translation>YACReader Bibliotheek</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="164"/>
+        <location filename="library_management_coordinator.cpp" line="171"/>
         <source>Update needed</source>
         <translation>Bijwerken is nodig</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="499"/>
+        <location filename="library_management_coordinator.cpp" line="633"/>
+        <source>Empty the trash too?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_management_coordinator.cpp" line="634"/>
+        <source>This library still has %1 comic(s) waiting in its trash. Deleting the library metadata erases them permanently. Continue?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_management_coordinator.cpp" line="681"/>
         <source>Library name already exists</source>
         <translation>Bibliotheeknaam bestaat al</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="500"/>
+        <location filename="library_management_coordinator.cpp" line="682"/>
         <source>There is another library with the name &apos;%1&apos;.</source>
         <translation>Er is al een bibliotheek met de naam &apos;%1&apos;.</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="191"/>
+        <location filename="library_management_coordinator.cpp" line="193"/>
         <source>Download new version</source>
         <translation>Nieuwe versie downloaden</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="859"/>
+        <location filename="comic_management_coordinator.cpp" line="801"/>
         <source>Delete comics</source>
         <translation>Strips verwijderen</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="853"/>
-        <source>All the selected comics will be deleted from your disk. Are you sure?</source>
-        <translation>Alle geselecteerde strips worden verwijderd van uw schijf. Weet u het zeker?</translation>
-    </message>
-    <message>
-        <location filename="library_management_coordinator.cpp" line="374"/>
+        <location filename="library_management_coordinator.cpp" line="520"/>
         <source>Library not found</source>
         <translation>Bibliotheek niet gevonden</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="446"/>
+        <location filename="library_management_coordinator.cpp" line="604"/>
         <source>Are you sure?</source>
         <translation>Weet u het zeker?</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="559"/>
-        <location filename="folder_management_coordinator.cpp" line="216"/>
+        <location filename="library_window.cpp" line="816"/>
+        <location filename="folder_management_coordinator.cpp" line="223"/>
         <source>Delete folder</source>
         <translation>Map verwijderen</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="54"/>
+        <location filename="library_management_coordinator.cpp" line="57"/>
         <source>Upgrade failed</source>
         <translation>Upgrade mislukt</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="55"/>
+        <location filename="library_management_coordinator.cpp" line="58"/>
         <source>There were errors during library upgrade in: </source>
         <translation>Er zijn fouten opgetreden tijdens de bibliotheekupgrade in: </translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="235"/>
+        <location filename="comic_management_coordinator.cpp" line="474"/>
         <source>Copying comics...</source>
         <translation>Strips kopiëren...</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="251"/>
+        <location filename="comic_management_coordinator.cpp" line="490"/>
         <source>Moving comics...</source>
         <translation>Strips verplaatsen...</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="154"/>
+        <location filename="folder_management_coordinator.cpp" line="157"/>
         <source>Folder name:</source>
         <translation>Mapnaam:</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="133"/>
-        <location filename="folder_management_coordinator.cpp" line="145"/>
-        <location filename="folder_management_coordinator.cpp" line="199"/>
+        <location filename="folder_management_coordinator.cpp" line="136"/>
+        <location filename="folder_management_coordinator.cpp" line="148"/>
+        <location filename="folder_management_coordinator.cpp" line="202"/>
         <source>No folder selected</source>
         <translation>Geen map geselecteerd</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="134"/>
-        <location filename="folder_management_coordinator.cpp" line="146"/>
-        <location filename="folder_management_coordinator.cpp" line="200"/>
+        <location filename="folder_management_coordinator.cpp" line="137"/>
+        <location filename="folder_management_coordinator.cpp" line="149"/>
+        <location filename="folder_management_coordinator.cpp" line="203"/>
         <source>Please select a folder first</source>
         <translation>Selecteer eerst een map</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="209"/>
+        <location filename="folder_management_coordinator.cpp" line="212"/>
         <source>Error in path</source>
         <translation>Fout in pad</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="210"/>
+        <location filename="folder_management_coordinator.cpp" line="213"/>
         <source>There was an error accessing the folder&apos;s path</source>
         <translation>Er is een fout opgetreden bij het verkrijgen van toegang tot het pad van de map</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="217"/>
-        <source>The selected folder and all its contents will be deleted from your disk. Are you sure?</source>
-        <translation>De geselecteerde map en de volledige inhoud ervan worden van uw schijf verwijderd. Weet u het zeker?</translation>
-    </message>
-    <message>
-        <location filename="comic_management_coordinator.cpp" line="956"/>
-        <location filename="folder_management_coordinator.cpp" line="250"/>
+        <location filename="comic_management_coordinator.cpp" line="880"/>
+        <location filename="comic_management_coordinator.cpp" line="1365"/>
+        <location filename="folder_management_coordinator.cpp" line="258"/>
         <source>Unable to delete</source>
         <translation>Kan niet verwijderen</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="251"/>
+        <location filename="folder_management_coordinator.cpp" line="259"/>
         <source>There was an issue trying to delete the selected folders. Please check for write permissions and be sure that no applications are using these folders or any of the contained files.</source>
         <oldsource>There was an issue trying to delete the selected folders. Please, check for write permissions and be sure that any applications are using these folders or any of the contained files.</oldsource>
         <translation>Er is een probleem opgetreden bij het verwijderen van de geselecteerde mappen. Controleer de schrijfrechten en zorg ervoor dat geen toepassingen deze mappen of bestanden daarin gebruiken.</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="548"/>
+        <location filename="library_window.cpp" line="454"/>
+        <source>Open log file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="460"/>
+        <source>Copy log path</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="622"/>
+        <source>LIBRARY STORAGE</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="634"/>
+        <source>%1 (%2): database not available</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="647"/>
+        <source>%1 (%2): %3 comics, database %4, covers about %5</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="658"/>
+        <source>Total: %1 libraries, %2 comics, database %3, covers about %4</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="664"/>
+        <source>Reference, at 50 MB per comic (a comic_info row is about 0.5 KB and a cover about 65 KB):</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="670"/>
+        <source>%1: about %2 comics, database about %3, covers about %4</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="678"/>
+        <source>Comics that average 100 MB instead of 50 MB halve these figures; comics of 20 MB double them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="679"/>
+        <source>Covers are 480px-wide JPEGs by default; webtoon covers are taller and can take two to three times more.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="805"/>
         <source>Edit smart list...</source>
         <translation>Slimme lijst bewerken...</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="549"/>
+        <location filename="library_window.cpp" line="806"/>
         <source>Delete smart list</source>
         <translation>Slimme lijst verwijderen</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="551"/>
-        <location filename="library_window.cpp" line="556"/>
-        <location filename="library_window.cpp" line="571"/>
+        <location filename="library_window.cpp" line="808"/>
+        <location filename="library_window.cpp" line="813"/>
+        <location filename="library_window.cpp" line="828"/>
         <source>New folder...</source>
         <translation>Nieuwe map...</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="552"/>
-        <location filename="library_window.cpp" line="558"/>
-        <location filename="library_window.cpp" line="573"/>
+        <location filename="library_window.cpp" line="809"/>
+        <location filename="library_window.cpp" line="815"/>
+        <location filename="library_window.cpp" line="830"/>
         <source>Move to folder...</source>
         <translation>Naar map verplaatsen...</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="557"/>
+        <location filename="library_window.cpp" line="814"/>
         <source>Rename folder...</source>
         <translation>Map hernoemen...</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="566"/>
+        <location filename="library_window.cpp" line="823"/>
         <source>Match to library comics...</source>
         <translation>Aan bibliotheekstrips koppelen...</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="568"/>
+        <location filename="library_window.cpp" line="825"/>
         <source>Track missing issues...</source>
         <translation>Ontbrekende nummers bijhouden...</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="569"/>
+        <location filename="library_window.cpp" line="826"/>
         <source>Export reading list...</source>
         <translation>Leeslijst exporteren...</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="794"/>
+        <location filename="library_window.cpp" line="933"/>
+        <location filename="library_window.cpp" line="938"/>
+        <location filename="library_window.cpp" line="946"/>
+        <source>Library update</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="933"/>
+        <location filename="library_window.cpp" line="938"/>
+        <location filename="library_window.cpp" line="946"/>
+        <source>Another library update is already running. Try again when it finishes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1055"/>
+        <source>Libraries could not be updated</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1056"/>
+        <source>These libraries could not be updated:
+
+%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1122"/>
         <source>Rename or organize files</source>
         <translation>Bestanden hernoemen of ordenen</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="816"/>
+        <location filename="library_window.cpp" line="1144"/>
         <source>Set the type of the selected comics</source>
         <translation>Het type van de geselecteerde strips instellen</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="838"/>
+        <location filename="library_window.cpp" line="1170"/>
+        <source>Go to page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1200"/>
         <source>Save as smart list…</source>
         <translation>Opslaan als slimme lijst…</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1319"/>
+        <source>&lt;p&gt;The folder panel answers where the comics are; the content area answers which comics they are. The three views are three ways to answer the first question, from the folder on disk to the comic itself. The library panel chooses the scope, and the three views follow it.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Path tree&lt;/b&gt; lists the folders exactly as they are on disk. With &lt;b&gt;All libraries&lt;/b&gt;, each library is the root of its own tree; with one library, it is that library&apos;s tree. Folders that only lead to other folders are kept, because this is the browsing that matches the file manager.&lt;/p&gt;&lt;p&gt;&lt;b&gt;All directories&lt;/b&gt; lists only the folders that hold comics themselves. A folder that only leads to another folder is a step of the path, not a place to browse, so it is left out. The folders are listed flat under their library. The library keeps its own row as the group header on purpose: the same folder name can exist in two libraries, and that row is what tells them apart; it also keeps the root of a library whose comics sit directly in it reachable. This is why it is not one single list over every library.&lt;/p&gt;&lt;p&gt;&lt;b&gt;All items&lt;/b&gt; lists the comics themselves, page by page, in the content area. The panel only names the page; there are no folder rows, because the comics are the destination.&lt;/p&gt;&lt;p&gt;At the root of the view, Path tree shows the libraries as cards, All directories shows the folders as cards, and All items shows the comics. Opening a row or a card puts the panel and the content on the same place. The chosen view is remembered across restarts.&lt;/p&gt;&lt;p&gt;&lt;b&gt;These three modes are not the comics views.&lt;/b&gt; This button only chooses what the folder panel lists. How the content area draws the comics is a separate control, the button at the top right of the window, and it is YACReader&apos;s own: it cycles the grid of covers, the 3D cover flow and the cover flow with the details of the selected comic. As in YACReader, its icon shows the view it will switch to, not the one on screen. This fork keeps that behavior unchanged, so the two stay compatible.&lt;/p&gt;&lt;p&gt;The two controls are independent: each of the three panel modes can be shown in each of the three comics views. Only the grid of covers, and the table under the 3D cover flow, select several comics with Ctrl and Shift; the 3D flow itself and the cover flow with details show one comic at a time.&lt;/p&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1502"/>
+        <source>Libraries</source>
+        <translation type="unfinished">Bibliotheken</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1503"/>
+        <source>&lt;p&gt;A library is a folder of comics with its own database, covers and reading lists. Adding one here indexes its comics, and every library keeps its own data.&lt;/p&gt;&lt;p&gt;&lt;b&gt;All libraries&lt;/b&gt; puts every library in the folder panel, each one a folder of its own, and lists the comics of all of them in one list. Choosing one library limits the panel to it. Everything that belongs to one library (reading lists, editing the database, backing it up) works on the library that is open.&lt;/p&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1513"/>
+        <source>Folders</source>
+        <translation type="unfinished">Mappen</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1514"/>
+        <source>&lt;p&gt;The folder panel is where the comics are. The button at the left of the title bar chooses what it lists:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;b&gt;Path tree&lt;/b&gt;: the folders as they are on disk. With &lt;b&gt;All libraries&lt;/b&gt; chosen in the library panel, every library is a folder of its own here.&lt;/li&gt;&lt;li&gt;&lt;b&gt;All directories&lt;/b&gt;: only the folders that hold comics, in the same libraries. With one library chosen, its own row is only listed when the comic files of the root folder are comics too.&lt;/li&gt;&lt;li&gt;&lt;b&gt;All items&lt;/b&gt;: the comics themselves, page by page. The panel only names the page; the list is the grid.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The choice is remembered. Choosing a library in the library panel limits all three to that library.&lt;/p&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1529"/>
+        <source>Folder panel modes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1534"/>
+        <source>Reading lists</source>
+        <translation type="unfinished">Leeslijsten</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1535"/>
+        <source>&lt;p&gt;The reading lists of the library on screen:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;b&gt;Favorites&lt;/b&gt;, &lt;b&gt;Reading&lt;/b&gt;, &lt;b&gt;Recent&lt;/b&gt; and the &lt;b&gt;history&lt;/b&gt; of what you opened.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Labels&lt;/b&gt;, which you can put on comics and browse here.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Smart lists&lt;/b&gt;, which pick their comics with a query.&lt;/li&gt;&lt;li&gt;The lists you make yourself, which can be nested in folders.&lt;/li&gt;&lt;/ul&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1544"/>
+        <location filename="library_window.cpp" line="2644"/>
+        <source>Reading history</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1545"/>
+        <source>&lt;p&gt;The comics you opened, the most recent first. Opening a comic again moves it back to the top.&lt;/p&gt;&lt;p&gt;A page holds up to a thousand rows and the list stops at ten pages; a comic past that is still in the database and comes back when it is read again.&lt;/p&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1679"/>
+        <source>Library type</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1680"/>
+        <location filename="library_window.cpp" line="1736"/>
+        <location filename="folder_management_coordinator.cpp" line="314"/>
+        <source>The type could not be written to %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1718"/>
+        <source>The type &quot;%1&quot; will be written to every comic and folder of all %2 libraries.
+
+This changes the libraries permanently. Continue?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1722"/>
+        <location filename="library_window.cpp" line="1734"/>
+        <source>Apply type to all libraries</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="1737"/>
+        <source>The type could not be written to:
+%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="2344"/>
+        <source>The library does not know this comic.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="2348"/>
+        <source>The comic does not belong to a library of this window.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="2353"/>
+        <source>The comic is no longer in this library.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="2443"/>
+        <source>Locate in library</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="2444"/>
+        <source>The comic is not in this folder any more.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="2818"/>
+        <location filename="library_window.cpp" line="2916"/>
+        <location filename="library_window.cpp" line="3507"/>
+        <location filename="library_window.cpp" line="3694"/>
+        <location filename="library_window.cpp" line="4462"/>
+        <source>All libraries</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="3446"/>
+        <source>Trash - indexing %1/%2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="3447"/>
+        <source>All libraries - indexing %1/%2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="3476"/>
+        <source>All libraries - search expression is not complete</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="3507"/>
+        <location filename="library_window.cpp" line="3694"/>
+        <location filename="library_window.cpp" line="3699"/>
+        <location filename="library_window.cpp" line="4473"/>
+        <source>Trash</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="3507"/>
+        <source> - %1 results</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="3509"/>
+        <source> (first %1 per library)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="3548"/>
+        <location filename="library_window.cpp" line="3648"/>
+        <source>All libraries - indexing...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="3547"/>
+        <location filename="library_window.cpp" line="3647"/>
+        <source>Trash - indexing...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="3705"/>
+        <source>%1 - page %2 of %3 (%4 comics)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="3712"/>
+        <source> - one library could not be read</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="3713"/>
+        <source> - %1 libraries could not be read</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="3777"/>
+        <source>Page %1 of %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="4040"/>
+        <source>All libraries - history - page %1 of %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="4047"/>
+        <source>%1 - history - page %2 of %3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="4049"/>
+        <source>History - page %1 of %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="4131"/>
+        <source>All libraries - searching...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="4477"/>
+        <source>Manage trash…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="4691"/>
+        <source>Update all libraries</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="4691"/>
+        <source>Update library</source>
+        <translation type="unfinished">Bibliotheek bijwerken</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="4692"/>
+        <source>Update every library, one after another</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="4693"/>
+        <source>Update current library</source>
+        <translation type="unfinished">Huidige bibliotheek bijwerken</translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="4807"/>
+        <source>Restart</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window.cpp" line="4807"/>
+        <source>YACReader Library could not be started again.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="search_filters_menu.cpp" line="12"/>
@@ -1997,74 +2487,54 @@
         <translation>Zoekfilters</translation>
     </message>
     <message>
-        <location filename="search_filters_menu.cpp" line="20"/>
-        <source>Unread</source>
-        <translation>Ongelezen</translation>
-    </message>
-    <message>
-        <location filename="search_filters_menu.cpp" line="21"/>
-        <source>In progress</source>
-        <translation>Bezig</translation>
-    </message>
-    <message>
-        <location filename="search_filters_menu.cpp" line="22"/>
-        <source>Highly rated</source>
-        <translation>Hoog gewaardeerd</translation>
-    </message>
-    <message>
-        <location filename="search_filters_menu.cpp" line="24"/>
-        <source>Recently added</source>
-        <translation>Onlangs toegevoegd</translation>
-    </message>
-    <message>
-        <location filename="search_filters_menu.cpp" line="31"/>
+        <location filename="search_filters_menu.cpp" line="23"/>
         <source>Search syntax…</source>
         <translation>Zoeksyntaxis…</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="721"/>
+        <location filename="library_window.cpp" line="1031"/>
         <source>Package operation failed</source>
         <translation>Pakketbewerking mislukt</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="721"/>
+        <location filename="library_window.cpp" line="1031"/>
         <source>The covers package operation could not be completed.</source>
         <translation>De bewerking van het omslagpakket kon niet worden voltooid.</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="140"/>
+        <location filename="library_management_coordinator.cpp" line="147"/>
         <source>Restore recovery failed</source>
         <translation>Herstel na onderbroken terugzetting mislukt</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="153"/>
+        <location filename="folder_management_coordinator.cpp" line="156"/>
         <source>Rename folder</source>
         <translation>Map hernoemen</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="168"/>
+        <location filename="folder_management_coordinator.cpp" line="171"/>
         <source>Invalid folder name</source>
         <translation>Ongeldige mapnaam</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="169"/>
+        <location filename="folder_management_coordinator.cpp" line="172"/>
         <source>The folder name is empty or contains characters that are not supported.</source>
         <translation>De mapnaam is leeg of bevat tekens die niet worden ondersteund.</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="173"/>
-        <location filename="folder_management_coordinator.cpp" line="178"/>
-        <location filename="folder_management_coordinator.cpp" line="188"/>
+        <location filename="folder_management_coordinator.cpp" line="176"/>
+        <location filename="folder_management_coordinator.cpp" line="181"/>
+        <location filename="folder_management_coordinator.cpp" line="191"/>
         <source>Unable to rename folder</source>
         <translation>Kan de map niet hernoemen</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="174"/>
+        <location filename="folder_management_coordinator.cpp" line="177"/>
         <source>A file or folder named &apos;%1&apos; already exists.</source>
         <translation>Er bestaat al een bestand of map met de naam &apos;%1&apos;.</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="179"/>
+        <location filename="folder_management_coordinator.cpp" line="182"/>
         <source>The folder could not be renamed on disk. Please check the folder name and write permissions.
 
 Folder: %1</source>
@@ -2073,27 +2543,42 @@ Folder: %1</source>
 Map: %1</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="184"/>
+        <location filename="folder_management_coordinator.cpp" line="187"/>
         <source>The library database could not be updated. The folder rename on disk was reverted.</source>
         <translation>De database van de bibliotheek kon niet worden bijgewerkt. Het hernoemen van de map op de schijf is teruggedraaid.</translation>
     </message>
     <message>
-        <location filename="folder_management_coordinator.cpp" line="185"/>
+        <location filename="folder_management_coordinator.cpp" line="188"/>
         <source>The library database could not be updated, and the folder rename on disk could not be reverted. The library now needs to be updated manually.</source>
         <translation>De database van de bibliotheek kon niet worden bijgewerkt en het hernoemen van de map op de schijf kon niet worden teruggedraaid. De bibliotheek moet nu handmatig worden bijgewerkt.</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="474"/>
+        <location filename="folder_management_coordinator.cpp" line="219"/>
+        <source>The comics in the selected folder and its subfolders will be moved to the library&apos;s trash. The folders are removed from the library, and from the disk when nothing else is left in them. Are you sure?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="folder_management_coordinator.cpp" line="220"/>
+        <source>The selected folder and all its contents will be moved to the recycle bin. Are you sure?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="folder_management_coordinator.cpp" line="313"/>
+        <source>Folder type</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="comic_management_coordinator.cpp" line="892"/>
         <source>Save covers</source>
         <translation>Omslagen opslaan</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="492"/>
+        <location filename="library_management_coordinator.cpp" line="674"/>
         <source>You are adding too many libraries.</source>
         <translation>U voegt te veel bibliotheken toe.</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="493"/>
+        <location filename="library_management_coordinator.cpp" line="675"/>
         <source>You are adding too many libraries.
 
 You probably only need one library in your top-level comics folder. You can browse any subfolders using the folders section in the left sidebar.
@@ -2258,64 +2743,69 @@ You can restore a backup from the Library menu or recreate the library.</source>
 U kunt een back-up herstellen via het menu Bibliotheek of de bibliotheek opnieuw maken.</translation>
     </message>
     <message>
-        <location filename="library_management_coordinator.cpp" line="450"/>
+        <location filename="library_management_coordinator.cpp" line="608"/>
         <source>Remove and delete metadata and backups</source>
         <translation>Metagegevens en back-ups verwijderen en wissen</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="650"/>
+        <location filename="library_window.cpp" line="916"/>
         <source>Library info</source>
         <translation>Bibliotheekinformatie</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="957"/>
+        <location filename="comic_management_coordinator.cpp" line="1366"/>
         <source>There was an issue trying to delete the selected comics. Please check for write permissions in the selected files or containing folder.</source>
         <translation>Er is een probleem opgetreden bij het verwijderen van de geselecteerde strips. Controleer of er schrijfrechten zijn voor de geselecteerde bestanden of de map waarin deze zich bevinden.</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="413"/>
+        <location filename="comic_management_coordinator.cpp" line="652"/>
         <source>Assign comics numbers</source>
         <translation>Stripnummers toewijzen</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="414"/>
+        <location filename="comic_management_coordinator.cpp" line="653"/>
         <source>Assign numbers starting at:</source>
         <translation>Nummers toewijzen beginnend met:</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="508"/>
-        <location filename="folder_management_coordinator.cpp" line="339"/>
+        <location filename="comic_management_coordinator.cpp" line="836"/>
+        <source>Unable to restore</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="comic_management_coordinator.cpp" line="926"/>
+        <location filename="folder_management_coordinator.cpp" line="395"/>
         <source>Invalid image</source>
         <translation>Ongeldige afbeelding</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="509"/>
-        <location filename="folder_management_coordinator.cpp" line="340"/>
+        <location filename="comic_management_coordinator.cpp" line="927"/>
+        <location filename="folder_management_coordinator.cpp" line="396"/>
         <source>The selected file is not a valid image.</source>
         <translation>Het geselecteerde bestand is geen geldige afbeelding.</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="521"/>
-        <location filename="comic_management_coordinator.cpp" line="554"/>
-        <location filename="folder_management_coordinator.cpp" line="347"/>
+        <location filename="comic_management_coordinator.cpp" line="939"/>
+        <location filename="comic_management_coordinator.cpp" line="972"/>
+        <location filename="folder_management_coordinator.cpp" line="403"/>
         <source>Error saving cover</source>
         <translation>Fout bij opslaan van omslag</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="522"/>
-        <location filename="comic_management_coordinator.cpp" line="555"/>
-        <location filename="folder_management_coordinator.cpp" line="348"/>
+        <location filename="comic_management_coordinator.cpp" line="940"/>
+        <location filename="comic_management_coordinator.cpp" line="973"/>
+        <location filename="folder_management_coordinator.cpp" line="404"/>
         <source>There was an error saving the cover image.</source>
         <translation>Er is een fout opgetreden bij het opslaan van de omslagafbeelding.</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="636"/>
-        <location filename="comic_management_coordinator.cpp" line="669"/>
+        <location filename="comic_management_coordinator.cpp" line="1054"/>
+        <location filename="comic_management_coordinator.cpp" line="1087"/>
         <source>Match to library comic</source>
         <translation>Aan bibliotheekstrip koppelen</translation>
     </message>
     <message numerus="yes">
-        <location filename="comic_management_coordinator.cpp" line="637"/>
+        <location filename="comic_management_coordinator.cpp" line="1055"/>
         <source>This also gives the comic to entries in %n other list(s): %1</source>
         <translation>
             <numerusform>Hiermee krijgen ook items in %n andere lijst deze strip: %1</numerusform>
@@ -2323,37 +2813,32 @@ U kunt een back-up herstellen via het menu Bibliotheek of de bibliotheek opnieuw
         </translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="670"/>
+        <location filename="comic_management_coordinator.cpp" line="1088"/>
         <source>The comic could not be matched. Nothing was changed.</source>
         <translation>De strip kon niet worden gekoppeld. Er is niets gewijzigd.</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="855"/>
+        <location filename="comic_management_coordinator.cpp" line="799"/>
         <source>The selected missing comics will be removed from this folder. Are you sure?</source>
         <translation>De geselecteerde ontbrekende strips worden uit deze map verwijderd. Weet u het zeker?</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="857"/>
-        <source>The selected comics will be deleted from your disk, and the selected missing comics will be removed from this folder. Are you sure?</source>
-        <translation>De geselecteerde strips worden van uw schijf verwijderd en de geselecteerde ontbrekende strips uit deze map. Weet u het zeker?</translation>
-    </message>
-    <message>
-        <location filename="comic_management_coordinator.cpp" line="910"/>
+        <location filename="comic_management_coordinator.cpp" line="1319"/>
         <source>Remove the comics from Reading? Their reading progress will be reset.</source>
         <translation>De strips uit Bezig met lezen verwijderen? Hun leesvoortgang wordt gewist.</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="913"/>
+        <location filename="comic_management_coordinator.cpp" line="1322"/>
         <source>The comics will be removed from Favorites. Are you sure?</source>
         <translation>De strips worden uit Favorieten verwijderd. Weet u het zeker?</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="920"/>
+        <location filename="comic_management_coordinator.cpp" line="1329"/>
         <source>Remove comics</source>
         <translation>Strips verwijderen</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="906"/>
+        <location filename="comic_management_coordinator.cpp" line="1315"/>
         <source>Comics will only be deleted from the current label/list. Are you sure?</source>
         <translation>Strips worden alleen verwijderd van het huidige label/de huidige lijst. Weet u het zeker?</translation>
     </message>
@@ -2370,577 +2855,776 @@ Ontbrekende bestanden: %3</translation>
 <context>
     <name>LibraryWindowActions</name>
     <message>
-        <location filename="library_window_actions.cpp" line="46"/>
+        <location filename="library_window_actions.cpp" line="47"/>
         <source>Create a new library</source>
         <translation>Een nieuwe bibliotheek aanmaken</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="51"/>
+        <location filename="library_window_actions.cpp" line="52"/>
         <source>Open an existing library</source>
         <translation>Een bestaande bibliotheek openen</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="55"/>
         <location filename="library_window_actions.cpp" line="56"/>
+        <location filename="library_window_actions.cpp" line="57"/>
         <source>Export comics info</source>
         <translation>Stripinfo exporteren</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="60"/>
         <location filename="library_window_actions.cpp" line="61"/>
+        <location filename="library_window_actions.cpp" line="62"/>
         <source>Import comics info</source>
         <translation>Stripinfo importeren</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="65"/>
+        <location filename="library_window_actions.cpp" line="66"/>
         <source>Pack covers</source>
         <translation>Omslagen inpakken</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="66"/>
+        <location filename="library_window_actions.cpp" line="67"/>
         <source>Pack the covers of the selected library</source>
         <translation>De omslagen van de geselecteerde bibliotheek inpakken</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="70"/>
+        <location filename="library_window_actions.cpp" line="71"/>
         <source>Unpack covers</source>
         <translation>Omslagen uitpakken</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="71"/>
+        <location filename="library_window_actions.cpp" line="72"/>
         <source>Unpack a catalog</source>
         <translation>Een catalogus uitpakken</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="75"/>
+        <location filename="library_window_actions.cpp" line="76"/>
         <source>Update library</source>
         <translation>Bibliotheek bijwerken</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="76"/>
+        <location filename="library_window_actions.cpp" line="77"/>
         <source>Update current library</source>
         <translation>Huidige bibliotheek bijwerken</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="80"/>
+        <location filename="library_window_actions.cpp" line="83"/>
+        <source>Clear library contents...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="84"/>
+        <source>Remove every comic and folder from the current library and keep its folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="87"/>
         <source>Back up library database</source>
         <translation>Back-up van bibliotheekdatabase maken</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="81"/>
+        <location filename="library_window_actions.cpp" line="88"/>
         <source>Create a backup of the current library database</source>
         <translation>Een back-up van de huidige bibliotheekdatabase maken</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="85"/>
+        <location filename="library_window_actions.cpp" line="92"/>
         <source>Restore library database backup</source>
         <translation>Back-up van bibliotheekdatabase herstellen</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="86"/>
+        <location filename="library_window_actions.cpp" line="93"/>
         <source>Restore the current library database from a backup</source>
         <translation>De huidige bibliotheekdatabase vanuit een back-up herstellen</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="90"/>
+        <location filename="library_window_actions.cpp" line="97"/>
         <source>Repair library database...</source>
         <translation>Bibliotheekdatabase repareren...</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="91"/>
+        <location filename="library_window_actions.cpp" line="98"/>
         <source>Check the current library database and attempt to repair any damage</source>
         <translation>Huidige bibliotheekdatabase controleren en eventuele schade proberen te repareren</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="95"/>
+        <location filename="library_window_actions.cpp" line="102"/>
         <source>Recover library access...</source>
         <translation>Toegang tot bibliotheek herstellen...</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="96"/>
+        <location filename="library_window_actions.cpp" line="103"/>
         <source>Recover access after an interrupted library maintenance operation</source>
         <translation>Toegang herstellen na een onderbroken onderhoudstaak van de bibliotheek</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="100"/>
+        <location filename="library_window_actions.cpp" line="107"/>
         <location filename="import_widget.cpp" line="366"/>
         <source>Repair covers and comic info</source>
         <translation>Omslagen en stripinformatie repareren</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="101"/>
+        <location filename="library_window_actions.cpp" line="108"/>
         <source>Retry comics with missing covers or incomplete information</source>
         <translation>Strips met ontbrekende omslagen of onvolledige informatie opnieuw verwerken</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="105"/>
+        <location filename="library_window_actions.cpp" line="112"/>
         <source>Rename library</source>
         <translation>Bibliotheek hernoemen</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="106"/>
+        <location filename="library_window_actions.cpp" line="113"/>
         <source>Rename current library</source>
         <translation>Huidige bibliotheek hernoemen</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="110"/>
+        <location filename="library_window_actions.cpp" line="117"/>
         <source>Remove library</source>
         <translation>Bibliotheek verwijderen</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="111"/>
+        <location filename="library_window_actions.cpp" line="118"/>
         <source>Remove current library from your collection</source>
         <translation>Huidige bibliotheek verwijderen uit uw verzameling</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="115"/>
+        <location filename="library_window_actions.cpp" line="122"/>
         <source>Rescan library for XML info</source>
         <translation>Bibliotheek opnieuw scannen op XML-info</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="116"/>
+        <location filename="library_window_actions.cpp" line="123"/>
         <source>Tries to find XML info embedded in comic files. You only need to do this if the library was created with version 9.8.2 or earlier, or if you are using third party software to embed XML info in the files.</source>
         <translation>Probeert XML-informatie te vinden die is ingebed in stripbestanden. U hoeft dit alleen te doen als de bibliotheek is gemaakt met versie 9.8.2 of eerdere versies of als u software van derden gebruikt om XML-informatie in de bestanden in te sluiten.</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="120"/>
+        <location filename="library_window_actions.cpp" line="127"/>
         <source>Open library folder...</source>
         <translation>Bibliotheekmap openen...</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="121"/>
+        <location filename="library_window_actions.cpp" line="128"/>
         <source>Open the root folder of the current library</source>
         <translation>De hoofdmap van de huidige bibliotheek openen</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="125"/>
+        <location filename="library_window_actions.cpp" line="132"/>
         <source>Show library info</source>
         <translation>Bibliotheekinfo tonen</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="126"/>
+        <location filename="library_window_actions.cpp" line="133"/>
         <source>Show information about the current library</source>
         <translation>Toon informatie over de huidige bibliotheek</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="130"/>
+        <location filename="library_window_actions.cpp" line="137"/>
         <source>Open current comic</source>
         <translation>Huidige strip openen</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="131"/>
+        <location filename="library_window_actions.cpp" line="138"/>
         <source>Open current comic in YACReader</source>
         <translation>Huidige strip openen in YACReader</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="135"/>
+        <location filename="library_window_actions.cpp" line="142"/>
         <source>Save selected covers to...</source>
         <translation>Geselecteerde omslagen opslaan in...</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="136"/>
+        <location filename="library_window_actions.cpp" line="143"/>
         <source>Save covers of the selected comics as JPG files</source>
         <translation>Omslagen van de geselecteerde strips opslaan als JPG-bestanden</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="140"/>
-        <location filename="library_window_actions.cpp" line="285"/>
+        <location filename="library_window_actions.cpp" line="148"/>
+        <source>Compare two comics</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="149"/>
+        <source>Open the two selected comics in one reader window, left and right</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="161"/>
+        <source>Compare cut copies</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="163"/>
+        <source>Walk a comic against one of its cut copies, page by page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="167"/>
+        <location filename="library_window_actions.cpp" line="388"/>
         <source>Set as read</source>
         <translation>Als gelezen markeren</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="141"/>
+        <location filename="library_window_actions.cpp" line="168"/>
         <source>Set comic as read</source>
         <translation>Strip als gelezen markeren</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="145"/>
-        <location filename="library_window_actions.cpp" line="290"/>
+        <location filename="library_window_actions.cpp" line="172"/>
+        <location filename="library_window_actions.cpp" line="393"/>
         <source>Set as unread</source>
         <translation>Als ongelezen markeren</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="146"/>
+        <location filename="library_window_actions.cpp" line="173"/>
         <source>Set comic as unread</source>
         <translation>Strip als ongelezen markeren</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="150"/>
-        <location filename="library_window_actions.cpp" line="305"/>
+        <location filename="library_window_actions.cpp" line="177"/>
+        <location filename="library_window_actions.cpp" line="408"/>
         <source>manga</source>
         <translation>Manga</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="151"/>
+        <location filename="library_window_actions.cpp" line="178"/>
         <source>Set issue as manga</source>
         <translation>Uitgave instellen als manga</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="155"/>
-        <location filename="library_window_actions.cpp" line="310"/>
+        <location filename="library_window_actions.cpp" line="182"/>
+        <location filename="library_window_actions.cpp" line="413"/>
         <source>comic</source>
         <translation>strip</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="156"/>
+        <location filename="library_window_actions.cpp" line="183"/>
         <source>Set issue as normal</source>
         <translation>Uitgave instellen als normaal</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="160"/>
+        <location filename="library_window_actions.cpp" line="187"/>
         <source>western manga</source>
         <translation>westerse manga</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="161"/>
+        <location filename="library_window_actions.cpp" line="188"/>
         <source>Set issue as western manga</source>
         <translation>Uitgave instellen als westerse manga</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="166"/>
-        <location filename="library_window_actions.cpp" line="320"/>
+        <location filename="library_window_actions.cpp" line="193"/>
+        <location filename="library_window_actions.cpp" line="423"/>
         <source>web comic</source>
         <translation>webstrip</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="167"/>
+        <location filename="library_window_actions.cpp" line="194"/>
         <source>Set issue as web comic</source>
         <translation>Uitgave instellen als webstrip</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="172"/>
-        <location filename="library_window_actions.cpp" line="325"/>
+        <location filename="library_window_actions.cpp" line="199"/>
+        <location filename="library_window_actions.cpp" line="428"/>
         <source>yonkoma</source>
         <translation>yonkoma</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="173"/>
+        <location filename="library_window_actions.cpp" line="200"/>
         <source>Set issue as yonkoma</source>
         <translation>Uitgave instellen als yonkoma</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="177"/>
+        <location filename="library_window_actions.cpp" line="204"/>
         <source>Show/Hide marks</source>
         <translation>Toon/Verberg markeringen</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="178"/>
+        <location filename="library_window_actions.cpp" line="205"/>
         <source>Show or hide read marks</source>
         <translation>Toon of verberg leesmarkeringen</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="184"/>
+        <location filename="library_window_actions.cpp" line="211"/>
         <source>Show/Hide recent indicator</source>
         <translation>Recente indicator tonen/verbergen</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="185"/>
+        <location filename="library_window_actions.cpp" line="212"/>
         <source>Show or hide recent indicator</source>
         <translation>Toon of verberg recente indicator</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="192"/>
-        <location filename="library_window_actions.cpp" line="193"/>
+        <location filename="library_window_actions.cpp" line="219"/>
+        <location filename="library_window_actions.cpp" line="220"/>
         <source>Fullscreen mode on/off</source>
         <translation>Modus Volledig scherm aan/uit</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="198"/>
+        <location filename="library_window_actions.cpp" line="225"/>
         <source>Help, About YACReader</source>
         <translation>Help, Over YACReader</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="202"/>
+        <location filename="library_window_actions.cpp" line="229"/>
         <source>Add new folder</source>
         <translation>Nieuwe map toevoegen</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="205"/>
+        <location filename="library_window_actions.cpp" line="232"/>
         <source>Add new folder to the current library</source>
         <translation>Voeg een nieuwe map toe aan de huidige bibliotheek</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="207"/>
+        <location filename="library_window_actions.cpp" line="234"/>
         <source>Rename folder</source>
         <translation>Map hernoemen</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="208"/>
+        <location filename="library_window_actions.cpp" line="235"/>
         <source>Rename the current folder on disk and in the library</source>
         <translation>De huidige map hernoemen op de schijf en in de bibliotheek</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="210"/>
+        <location filename="library_window_actions.cpp" line="237"/>
         <source>Delete folder</source>
         <translation>Map verwijderen</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="213"/>
+        <location filename="library_window_actions.cpp" line="240"/>
         <source>Delete current folder from disk</source>
         <translation>Verwijder de huidige map van schijf</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="218"/>
+        <location filename="library_window_actions.cpp" line="245"/>
         <source>Select root node</source>
         <translation>Hoofdknooppunt selecteren</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="221"/>
+        <location filename="library_window_actions.cpp" line="248"/>
         <source>Expand all nodes</source>
         <translation>Alle knooppunten uitklappen</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="226"/>
+        <location filename="library_window_actions.cpp" line="253"/>
         <source>Collapse all nodes</source>
         <translation>Alle knooppunten samenvouwen</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="231"/>
+        <location filename="library_window_actions.cpp" line="258"/>
         <source>Show options dialog</source>
         <translation>Optiesvenster tonen</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="236"/>
+        <location filename="library_window_actions.cpp" line="263"/>
         <source>Show comics server options dialog</source>
         <translation>Optiesvenster van de stripserver tonen</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="240"/>
-        <location filename="library_window_actions.cpp" line="241"/>
+        <location filename="library_window_actions.cpp" line="267"/>
+        <location filename="library_window_actions.cpp" line="268"/>
         <source>Change between comics views</source>
         <translation>Wisselen tussen stripweergaven</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="247"/>
+        <location filename="library_window_actions.cpp" line="274"/>
         <source>Grid view</source>
         <translation>Rasterweergave</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="248"/>
+        <location filename="library_window_actions.cpp" line="275"/>
         <source>Flow view</source>
         <translation>Flow-weergave</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="249"/>
+        <location filename="library_window_actions.cpp" line="276"/>
         <source>Info view</source>
         <translation>Infoweergave</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="258"/>
+        <location filename="library_window_actions.cpp" line="286"/>
+        <source>Folder panel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="287"/>
+        <source>What the folder panel lists</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="293"/>
+        <source>Path tree</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="294"/>
+        <source>The folders of the library, as they are on disk</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="298"/>
+        <source>All directories</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="299"/>
+        <source>Every folder that holds comics, of every library</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="303"/>
+        <source>All items</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="304"/>
+        <source>One row per library, with all of its comics in one list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="311"/>
+        <source>About</source>
+        <translation type="unfinished">Over</translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="312"/>
+        <source>How the three folder views differ</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="316"/>
+        <source>Reading history</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="317"/>
+        <source>Show the comics that were opened, the most recent first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="328"/>
+        <location filename="library_window_actions.cpp" line="330"/>
+        <location filename="library_window_actions.cpp" line="332"/>
+        <source>About this panel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="329"/>
+        <location filename="library_window_actions.cpp" line="331"/>
+        <location filename="library_window_actions.cpp" line="333"/>
+        <source>What this panel is for</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="334"/>
+        <source>About the reading history</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="335"/>
+        <source>How this page is built</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="337"/>
+        <source>Previous page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="338"/>
+        <source>Show the previous page of the list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="340"/>
+        <source>Next page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="341"/>
+        <source>Show the next page of the list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="344"/>
+        <source>First page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="345"/>
+        <source>Show the first page of the list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="346"/>
+        <source>Last page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="347"/>
+        <source>Show the last page of the list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="349"/>
+        <source>Open within this library</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="350"/>
+        <source>Open the comic and read the list of its own library</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="351"/>
+        <source>Open within search results</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="352"/>
+        <source>Open the comic and read the current search results</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="353"/>
+        <source>Show in library</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="354"/>
+        <source>Leave the unified list and show the folder of this comic</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="361"/>
         <source>Open folder...</source>
         <translation>Map openen...</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="263"/>
-        <location filename="library_window_actions.cpp" line="337"/>
+        <location filename="library_window_actions.cpp" line="366"/>
+        <location filename="library_window_actions.cpp" line="440"/>
         <source>Rename files...</source>
         <oldsource>Organize files</oldsource>
         <translation>Bestanden hernoemen...</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="269"/>
-        <location filename="library_window_actions.cpp" line="343"/>
+        <location filename="library_window_actions.cpp" line="372"/>
+        <location filename="library_window_actions.cpp" line="446"/>
         <source>Organize into folders...</source>
         <translation>In mappen ordenen...</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="275"/>
+        <location filename="library_window_actions.cpp" line="378"/>
         <source>Set as uncompleted</source>
         <translation>Instellen als onvoltooid</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="280"/>
+        <location filename="library_window_actions.cpp" line="383"/>
         <source>Set as completed</source>
         <translation>Instellen als voltooid</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="295"/>
+        <location filename="library_window_actions.cpp" line="398"/>
         <source>Set custom cover</source>
         <translation>Aangepast omslag instellen</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="300"/>
+        <location filename="library_window_actions.cpp" line="403"/>
         <source>Delete custom cover</source>
         <translation>Aangepast omslag verwijderen</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="315"/>
+        <location filename="library_window_actions.cpp" line="418"/>
         <source>western manga (left to right)</source>
         <translation>westerse manga (van links naar rechts)</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="332"/>
+        <location filename="library_window_actions.cpp" line="435"/>
         <source>Open containing folder...</source>
         <translation>Bijbehorende map openen...</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="425"/>
+        <location filename="library_window_actions.cpp" line="484"/>
+        <source>Delete selected comics permanently</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="490"/>
+        <source>Restore selected comics</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="540"/>
         <source>New reading list</source>
         <translation>Nieuwe leeslijst</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="355"/>
+        <location filename="library_window_actions.cpp" line="984"/>
+        <source>Folder panel: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_actions.cpp" line="458"/>
         <source>Select all comics</source>
         <translation>Selecteer alle strips</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="360"/>
+        <location filename="library_window_actions.cpp" line="463"/>
         <source>Edit</source>
         <translation>Bewerken</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="365"/>
+        <location filename="library_window_actions.cpp" line="468"/>
         <source>Assign current order to comics</source>
         <translation>Wijs de huidige volgorde toe aan strips</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="370"/>
+        <location filename="library_window_actions.cpp" line="473"/>
         <source>Update cover</source>
         <translation>Omslag bijwerken</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="376"/>
+        <location filename="library_window_actions.cpp" line="479"/>
         <source>Delete selected comics</source>
         <translation>Geselecteerde strips verwijderen</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="381"/>
+        <location filename="library_window_actions.cpp" line="496"/>
         <source>Delete metadata from selected comics</source>
         <translation>Metagegevens van geselecteerde strips verwijderen</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="388"/>
+        <location filename="library_window_actions.cpp" line="503"/>
         <source>Download tags from Comic Vine</source>
         <translation>Tags downloaden van Comic Vine</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="391"/>
+        <location filename="library_window_actions.cpp" line="506"/>
         <source>Focus search line</source>
         <translation>Focus op zoekveld</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="397"/>
+        <location filename="library_window_actions.cpp" line="512"/>
         <source>Focus comics view</source>
         <translation>Focus op stripweergave</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="402"/>
+        <location filename="library_window_actions.cpp" line="517"/>
         <source>Edit shortcuts</source>
         <translation>Sneltoetsen bewerken</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="408"/>
+        <location filename="library_window_actions.cpp" line="523"/>
         <source>&amp;Quit</source>
         <translation>&amp;Afsluiten</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="415"/>
+        <location filename="library_window_actions.cpp" line="530"/>
         <source>Update folder</source>
         <translation>Map bijwerken</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="417"/>
+        <location filename="library_window_actions.cpp" line="532"/>
         <source>Update current folder</source>
         <translation>Huidige map bijwerken</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="421"/>
+        <location filename="library_window_actions.cpp" line="536"/>
         <source>Scan legacy XML metadata</source>
         <translation>Scan oudere XML-metagegevens</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="428"/>
+        <location filename="library_window_actions.cpp" line="543"/>
         <source>Add a new reading list to the current library</source>
         <translation>Voeg een nieuwe leeslijst toe aan de huidige bibliotheek</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="432"/>
+        <location filename="library_window_actions.cpp" line="547"/>
         <source>New smart list...</source>
         <translation>Nieuwe slimme lijst...</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="435"/>
+        <location filename="library_window_actions.cpp" line="550"/>
         <source>Add a saved search to the current library</source>
         <translation>Een opgeslagen zoekopdracht aan de huidige bibliotheek toevoegen</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="438"/>
+        <location filename="library_window_actions.cpp" line="553"/>
         <source>New folder...</source>
         <translation>Nieuwe map...</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="441"/>
+        <location filename="library_window_actions.cpp" line="556"/>
         <source>Add a folder for reading lists or smart lists</source>
         <translation>Een map voor leeslijsten of slimme lijsten toevoegen</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="444"/>
+        <location filename="library_window_actions.cpp" line="559"/>
         <source>Import reading lists...</source>
         <translation>Leeslijsten importeren...</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="447"/>
+        <location filename="library_window_actions.cpp" line="562"/>
         <source>Import CBL reading lists into the current library</source>
         <translation>CBL-leeslijsten in de huidige bibliotheek importeren</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="450"/>
+        <location filename="library_window_actions.cpp" line="565"/>
         <source>New</source>
         <translation>Nieuw</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="451"/>
+        <location filename="library_window_actions.cpp" line="566"/>
         <source>Add or import reading lists</source>
         <translation>Leeslijsten toevoegen of importeren</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="460"/>
+        <location filename="library_window_actions.cpp" line="575"/>
         <source>Remove reading list</source>
         <translation>Leeslijst verwijderen</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="463"/>
+        <location filename="library_window_actions.cpp" line="578"/>
         <source>Remove current reading list from the library</source>
         <translation>Verwijder de huidige leeslijst uit de bibliotheek</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="465"/>
+        <location filename="library_window_actions.cpp" line="580"/>
         <source>Add new label</source>
         <translation>Nieuw label toevoegen</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="468"/>
+        <location filename="library_window_actions.cpp" line="583"/>
         <source>Add a new label to this library</source>
         <translation>Voeg een nieuw label toe aan deze bibliotheek</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="470"/>
+        <location filename="library_window_actions.cpp" line="585"/>
         <source>Rename selected list</source>
         <translation>Hernoem de geselecteerde lijst</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="473"/>
+        <location filename="library_window_actions.cpp" line="588"/>
         <source>Rename any selected labels or lists</source>
         <translation>Hernoem alle geselecteerde labels of lijsten</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="476"/>
+        <location filename="library_window_actions.cpp" line="591"/>
         <source>Add to...</source>
         <translation>Toevoegen aan...</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="478"/>
+        <location filename="library_window_actions.cpp" line="593"/>
         <source>Favorites</source>
         <translation>Favorieten</translation>
     </message>
     <message>
-        <location filename="library_window_actions.cpp" line="481"/>
+        <location filename="library_window_actions.cpp" line="596"/>
         <source>Add selected comics to favorites list</source>
         <translation>Voeg geselecteerde strips toe aan de favorietenlijst</translation>
     </message>
     <message>
-        <location filename="qml/ComicGridDelegate.qml" line="318"/>
-        <location filename="library_window_actions.cpp" line="349"/>
+        <location filename="library_window_actions.cpp" line="452"/>
+        <location filename="qml/ComicGridDelegate.qml" line="339"/>
         <source>Reset rating</source>
         <translation>Beoordeling opnieuw instellen</translation>
     </message>
@@ -2948,131 +3632,174 @@ Ontbrekende bestanden: %3</translation>
 <context>
     <name>LibraryWindowMenus</name>
     <message>
-        <location filename="library_window_menus.cpp" line="38"/>
+        <location filename="library_window_menus.cpp" line="30"/>
+        <source>Comic - normal pages, read left to right.
+
+Manga - right to left: in double page the current page is on the right and the next one on the left, the page counter reads 5-4, the page arrows and the page flow follow the same direction, and the previous/next comic arrows are swapped.
+
+Western manga - a label only: the reader treats it like Comic.
+
+Web comic - the reader scrolls the pages continuously instead of turning them.
+
+4-koma - a label only: the reader treats it like Comic.
+
+A type set on a folder (or on a library) also applies to every comic inside it, recursively. Comics imported later inherit the type of their folder.
+
+When a comic is opened from a library its type decides the mode and hides the reader&apos;s own &quot;Double page manga mode&quot; setting; a file opened directly uses that setting instead.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_menus.cpp" line="44"/>
+        <source>In All libraries the type of a comic or of a folder is written to the library it belongs to, the same way it is in a folder. The type of the &quot;All libraries&quot; entry itself only changes how the page is shown: to write it to every library, use &quot;Apply this type to all libraries&quot;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_menus.cpp" line="66"/>
+        <source>Comic types</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_menus.cpp" line="77"/>
+        <source>About these types...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_menus.cpp" line="91"/>
         <source>comic</source>
         <translation>strip</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="39"/>
+        <location filename="library_window_menus.cpp" line="92"/>
         <source>manga</source>
         <translation>Manga</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="40"/>
+        <location filename="library_window_menus.cpp" line="93"/>
         <source>western manga (left to right)</source>
         <translation>westerse manga (van links naar rechts)</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="41"/>
+        <location filename="library_window_menus.cpp" line="94"/>
         <source>web comic</source>
         <translation>webstrip</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="42"/>
+        <location filename="library_window_menus.cpp" line="95"/>
         <source>4koma (top to bottom)</source>
         <translation>4koma (van boven naar beneden)</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="135"/>
-        <location filename="library_window_menus.cpp" line="240"/>
-        <location filename="library_window_menus.cpp" line="351"/>
-        <location filename="library_window_menus.cpp" line="452"/>
+        <location filename="library_window_menus.cpp" line="108"/>
+        <source>Apply this type to all libraries...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_menus.cpp" line="237"/>
+        <location filename="library_window_menus.cpp" line="412"/>
+        <location filename="library_window_menus.cpp" line="536"/>
+        <location filename="library_window_menus.cpp" line="616"/>
+        <location filename="library_window_menus.cpp" line="656"/>
         <source>Set type</source>
         <translation>Soort instellen</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="167"/>
+        <location filename="library_window_menus.cpp" line="261"/>
+        <source>View this page as...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_menus.cpp" line="314"/>
         <source>Library</source>
         <translation>Bibliotheek</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="191"/>
+        <location filename="library_window_menus.cpp" line="344"/>
         <source>Folder</source>
         <translation>Map</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="213"/>
+        <location filename="library_window_menus.cpp" line="366"/>
         <source>Comic</source>
         <translation>Strip</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="255"/>
+        <location filename="library_window_menus.cpp" line="432"/>
         <source>Match to library comic...</source>
         <translation>Aan bibliotheekstrip koppelen...</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="261"/>
-        <location filename="library_window_menus.cpp" line="265"/>
-        <location filename="library_window_menus.cpp" line="331"/>
-        <location filename="library_window_menus.cpp" line="438"/>
+        <location filename="library_window_menus.cpp" line="439"/>
+        <location filename="library_window_menus.cpp" line="443"/>
+        <location filename="library_window_menus.cpp" line="513"/>
+        <location filename="library_window_menus.cpp" line="639"/>
         <source>Track missing issues...</source>
         <translation>Ontbrekende nummers bijhouden...</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="316"/>
+        <location filename="library_window_menus.cpp" line="498"/>
         <source>Open folder...</source>
         <translation>Map openen...</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="318"/>
+        <location filename="library_window_menus.cpp" line="500"/>
         <source>Update folder</source>
         <translation>Map bijwerken</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="320"/>
+        <location filename="library_window_menus.cpp" line="502"/>
         <source>Rename folder</source>
         <translation>Map hernoemen</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="322"/>
+        <location filename="library_window_menus.cpp" line="504"/>
         <source>Rename files...</source>
         <translation>Bestanden hernoemen...</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="323"/>
+        <location filename="library_window_menus.cpp" line="505"/>
         <source>Organize into folders...</source>
         <translation>In mappen ordenen...</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="324"/>
+        <location filename="library_window_menus.cpp" line="506"/>
         <source>Rescan library for XML info</source>
         <translation>Bibliotheek opnieuw scannen op XML-info</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="325"/>
+        <location filename="library_window_menus.cpp" line="507"/>
         <source>Set as uncompleted</source>
         <translation>Instellen als onvoltooid</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="326"/>
+        <location filename="library_window_menus.cpp" line="508"/>
         <source>Set as completed</source>
         <translation>Instellen als voltooid</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="327"/>
-        <location filename="library_window_menus.cpp" line="384"/>
+        <location filename="library_window_menus.cpp" line="509"/>
+        <location filename="library_window_menus.cpp" line="569"/>
         <source>Set as read</source>
         <translation>Als gelezen markeren</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="328"/>
-        <location filename="library_window_menus.cpp" line="387"/>
+        <location filename="library_window_menus.cpp" line="510"/>
+        <location filename="library_window_menus.cpp" line="572"/>
         <source>Set as unread</source>
         <translation>Als ongelezen markeren</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="329"/>
+        <location filename="library_window_menus.cpp" line="511"/>
         <source>Set custom cover</source>
         <translation>Aangepast omslag instellen</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="382"/>
+        <location filename="library_window_menus.cpp" line="567"/>
         <source>Go to location</source>
         <translation>Ga naar locatie</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="285"/>
-        <location filename="library_window_menus.cpp" line="330"/>
+        <location filename="library_window_menus.cpp" line="465"/>
+        <location filename="library_window_menus.cpp" line="512"/>
         <source>Delete custom cover</source>
         <translation>Aangepast omslag verwijderen</translation>
     </message>
@@ -3116,6 +3843,91 @@ Ontbrekende bestanden: %3</translation>
         <location filename="comic_vine/model/local_comic_list_model.cpp" line="74"/>
         <source>file name</source>
         <translation>bestandsnaam</translation>
+    </message>
+</context>
+<context>
+    <name>MissingComicDialog</name>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="18"/>
+        <source>Comic file not found</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="21"/>
+        <source>The comic could not be opened.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="27"/>
+        <source>The file is missing, but its folder still exists.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="28"/>
+        <source>Updating this folder removes the missing entries and adds the files that are there now.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="31"/>
+        <source>The file and its folder are both missing.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="32"/>
+        <source>If an external drive or network location is only disconnected, leave it and try again later. Updating the library removes every entry it cannot see.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="35"/>
+        <source>The library folder is not available. An external drive or network location may be disconnected.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="36"/>
+        <source>Reconnect the library location and click the comic again. Nothing has been changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="39"/>
+        <source>The library folder is empty: it holds no comics or folders besides its own metadata.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="40"/>
+        <source>Restore the library files (an external drive or network location may be disconnected) and click the comic again. Nothing has been changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="46"/>
+        <source>Leaving it keeps this entry in the library. If the file comes back, it opens normally.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="48"/>
+        <source>File:
+%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="50"/>
+        <source>Library:
+%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="58"/>
+        <source>Update this folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="60"/>
+        <source>Update library</source>
+        <translation type="unfinished">Bibliotheek bijwerken</translation>
+    </message>
+    <message>
+        <location filename="missing_comic_dialog.cpp" line="62"/>
+        <source>Leave it</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -3198,153 +4010,183 @@ Ontbrekende bestanden: %3</translation>
 <context>
     <name>OptionsDialog</name>
     <message>
-        <location filename="options_dialog.cpp" line="37"/>
+        <location filename="options_dialog.cpp" line="56"/>
         <source>Appearance</source>
         <translation>Uiterlijk</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="51"/>
+        <location filename="options_dialog.cpp" line="71"/>
         <source>Options</source>
         <translation>Opties</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="177"/>
+        <location filename="options_dialog.cpp" line="253"/>
         <source>Language</source>
         <translation>Taal</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="179"/>
+        <location filename="options_dialog.cpp" line="255"/>
         <source>Application language</source>
         <translation>Applicatietaal</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="181"/>
+        <location filename="options_dialog.cpp" line="257"/>
         <source>System default</source>
         <translation>Standaard van het systeem</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="191"/>
+        <location filename="options_dialog.cpp" line="268"/>
         <source>Tray icon settings (experimental)</source>
         <translation>Instellingen voor systeemvakpictogram (experimenteel)</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="194"/>
+        <location filename="options_dialog.cpp" line="271"/>
         <source>Close to tray</source>
         <translation>Sluiten naar systeemvak</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="195"/>
+        <location filename="options_dialog.cpp" line="272"/>
         <source>Start in the system tray</source>
         <translation>Starten in het systeemvak</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="213"/>
+        <location filename="options_dialog.cpp" line="290"/>
         <source>Edit Comic Vine API key</source>
         <translation>Bewerk de Comic Vine API-sleutel</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="216"/>
+        <location filename="options_dialog.cpp" line="293"/>
         <source>Comic Vine API key</source>
         <translation>Comic Vine API-sleutel</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="221"/>
+        <location filename="options_dialog.cpp" line="298"/>
         <source>ComicInfo.xml legacy support</source>
         <translation>Verouderde ondersteuning voor ComicInfo.xml</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="223"/>
+        <location filename="options_dialog.cpp" line="300"/>
         <source>Import metadata from ComicInfo.xml when adding new comics</source>
         <oldsource>Import metada from ComicInfo.xml when adding new comics</oldsource>
         <translation>Importeer metagegevens uit ComicInfo.xml wanneer u nieuwe strips toevoegt</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="233"/>
+        <location filename="options_dialog.cpp" line="310"/>
         <source>Consider &apos;recent&apos; items added or updated since X days ago</source>
         <translation>Items die in de afgelopen X dagen zijn toegevoegd of bijgewerkt als &apos;recent&apos; beschouwen</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="245"/>
+        <location filename="options_dialog.cpp" line="322"/>
         <source>Third party reader</source>
         <translation>Lezer van derden</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="247"/>
+        <location filename="options_dialog.cpp" line="324"/>
         <source>Write {comic_file_path} where the path should go in the command</source>
         <translation>Schrijf {comic_file_path} op de plaats in de opdracht waar het pad moet komen</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="248"/>
+        <location filename="options_dialog.cpp" line="325"/>
         <source>Clear</source>
         <translation>Wissen</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="272"/>
+        <location filename="options_dialog.cpp" line="333"/>
+        <source>Search history</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="334"/>
+        <source>Keep the search history</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="335"/>
+        <source>Show it when the search box is empty; turning this off restores the plain search menu.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="339"/>
+        <source>Clear history</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="342"/>
+        <source>Keep at most</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="344"/>
+        <source>searches</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="390"/>
         <source>Update libraries at startup</source>
         <translation>Bibliotheken bijwerken bij het opstarten</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="277"/>
+        <location filename="options_dialog.cpp" line="395"/>
         <source>Try to detect changes automatically</source>
         <translation>Probeer wijzigingen automatisch te detecteren</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="282"/>
+        <location filename="options_dialog.cpp" line="400"/>
         <source>Update libraries periodically</source>
         <translation>Bibliotheken regelmatig bijwerken</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="288"/>
+        <location filename="options_dialog.cpp" line="406"/>
         <source>Interval:</source>
         <translation>Tijdsinterval:</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="290"/>
+        <location filename="options_dialog.cpp" line="408"/>
         <source>30 minutes</source>
         <translation>30 minuten</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="291"/>
+        <location filename="options_dialog.cpp" line="409"/>
         <source>1 hour</source>
         <translation>1 uur</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="292"/>
+        <location filename="options_dialog.cpp" line="410"/>
         <source>2 hours</source>
         <translation>2 uur</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="293"/>
+        <location filename="options_dialog.cpp" line="411"/>
         <source>4 hours</source>
         <translation>4 uur</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="294"/>
+        <location filename="options_dialog.cpp" line="412"/>
         <source>8 hours</source>
         <translation>8 uur</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="295"/>
+        <location filename="options_dialog.cpp" line="413"/>
         <source>12 hours</source>
         <translation>12 uur</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="296"/>
+        <location filename="options_dialog.cpp" line="414"/>
         <source>daily</source>
         <translation>dagelijks</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="303"/>
+        <location filename="options_dialog.cpp" line="421"/>
         <source>Update libraries at certain time</source>
         <translation>Bibliotheken op een bepaald tijdstip bijwerken</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="309"/>
+        <location filename="options_dialog.cpp" line="427"/>
         <source>Time:</source>
         <translation>Tijd:</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="338"/>
+        <location filename="options_dialog.cpp" line="456"/>
         <source>WARNING! During library updates, writes to the database are disabled!
 Don&apos;t schedule updates while you may be actively using the app.
 During automatic updates, the app will block some of the actions until the update is finished.
@@ -3358,98 +4200,158 @@ Tijdens automatische updates blokkeert de app enkele acties totdat de update is 
 Om een automatische update te stoppen, tikt u op de laadindicator naast de titel van Bibliotheken.</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="348"/>
+        <location filename="options_dialog.cpp" line="466"/>
         <source>Modifications detection</source>
         <translation>Detectie van wijzigingen</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="350"/>
+        <location filename="options_dialog.cpp" line="468"/>
         <source>Compare the modified date of files when updating a library (not recommended)</source>
         <translation>Vergelijk de wijzigingsdatum van bestanden bij het updaten van een bibliotheek (niet aanbevolen)</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="389"/>
+        <location filename="options_dialog.cpp" line="489"/>
+        <source>Comics per page:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="502"/>
+        <source>History pages at most:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="510"/>
+        <source>Paged lists</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="513"/>
+        <source>Open &quot;All libraries&quot; at startup</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="521"/>
+        <source>All libraries</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="526"/>
+        <source>Move to Trash (recommended)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="527"/>
+        <source>Move to the recycle bin</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="531"/>
+        <source>Manage trash…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="544"/>
+        <source>Why a Trash folder?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="547"/>
+        <source>The recycle bin keeps the file outside the library and gives no easy way back. The Trash keeps deleted comics inside their library: they stay readable, can be restored, and are only erased when you delete them permanently. Comics moved to the recycle bin do not appear in the Trash.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="560"/>
+        <source>Deleting comics</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="595"/>
         <source>Enable background image</source>
         <translation>Achtergrondafbeelding inschakelen</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="391"/>
+        <location filename="options_dialog.cpp" line="597"/>
         <source>Opacity level</source>
         <translation>Dekkingsniveau</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="396"/>
+        <location filename="options_dialog.cpp" line="602"/>
         <source>Blur level</source>
         <translation>Vervagingsniveau</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="401"/>
+        <location filename="options_dialog.cpp" line="607"/>
         <source>Use selected comic cover as background</source>
         <translation>Gebruik geselecteerde stripomslag als achtergrond</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="403"/>
+        <location filename="options_dialog.cpp" line="609"/>
         <source>Restore defaults</source>
         <translation>Standaardwaarden herstellen</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="414"/>
+        <location filename="options_dialog.cpp" line="620"/>
         <source>Background</source>
         <translation>Achtergrond</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="417"/>
+        <location filename="options_dialog.cpp" line="623"/>
         <source>Display continue reading banner</source>
         <translation>Toon de banner voor verder lezen</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="418"/>
+        <location filename="options_dialog.cpp" line="624"/>
         <source>Display current comic banner</source>
         <translation>Toon huidige stripbanner</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="424"/>
+        <location filename="options_dialog.cpp" line="630"/>
         <source>Continue reading</source>
         <translation>Lees verder</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="427"/>
+        <location filename="options_dialog.cpp" line="633"/>
         <source>Mix folders and comics</source>
         <translation>Mappen en strips mengen</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="428"/>
+        <location filename="options_dialog.cpp" line="634"/>
         <source>Start comics on a new row</source>
         <translation>Strips op een nieuwe rij beginnen</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="434"/>
+        <location filename="options_dialog.cpp" line="640"/>
         <source>Content</source>
         <translation>Inhoud</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="35"/>
+        <location filename="options_dialog.cpp" line="54"/>
         <source>Comic Flow</source>
         <translation>Comic Flow</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="34"/>
-        <location filename="options_dialog.cpp" line="345"/>
+        <location filename="options_dialog.cpp" line="35"/>
+        <source>Save and restart</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="53"/>
+        <location filename="options_dialog.cpp" line="463"/>
         <source>Libraries</source>
         <translation>Bibliotheken</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="36"/>
+        <location filename="options_dialog.cpp" line="55"/>
         <source>Grid view</source>
         <translation>Rasterweergave</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="33"/>
+        <location filename="options_dialog.cpp" line="52"/>
         <source>General</source>
         <translation>Algemeen</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="42"/>
+        <location filename="options_dialog.cpp" line="33"/>
         <source>Restart is needed</source>
         <translation>Herstart is nodig</translation>
     </message>
@@ -4759,6 +5661,24 @@ Om een automatische update te stoppen, tikt u op de laadindicator naast de titel
     </message>
 </context>
 <context>
+    <name>ReadingListModel</name>
+    <message>
+        <location filename="db/reading_list_model.cpp" line="742"/>
+        <source>Reading</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="db/reading_list_model.cpp" line="743"/>
+        <source>Recent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="db/reading_list_model.cpp" line="744"/>
+        <source>History</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ReadingListPage</name>
     <message numerus="yes">
         <location filename="reading_list_page.cpp" line="110"/>
@@ -5928,6 +6848,131 @@ Gebruik aanhalingstekens om spaties in een waarde op te nemen.</translation>
     </message>
 </context>
 <context>
+    <name>TrashDialog</name>
+    <message>
+        <location filename="trash_dialog.cpp" line="63"/>
+        <source>Location:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="73"/>
+        <source>... and %1 more</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="88"/>
+        <source>Open containing folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="122"/>
+        <source>Trash</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="127"/>
+        <source>Comic</source>
+        <translation type="unfinished">Strip</translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="127"/>
+        <source>Original folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="127"/>
+        <source>Trashed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="127"/>
+        <source>Size</source>
+        <translation type="unfinished">Grootte</translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="138"/>
+        <source>Restore</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="139"/>
+        <location filename="trash_dialog.cpp" line="279"/>
+        <source>Move to the recycle bin</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="140"/>
+        <source>Delete permanently</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="141"/>
+        <source>Refresh</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="142"/>
+        <source>Close</source>
+        <translation type="unfinished">Sluiten</translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="189"/>
+        <source>%1 item(s)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="192"/>
+        <source>Open trash folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="212"/>
+        <source>Missing file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="263"/>
+        <source>Unable to restore</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="280"/>
+        <source>The selected comics will be moved to the recycle bin and removed from the trash. Are you sure?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="299"/>
+        <source>Unable to move to the recycle bin</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="308"/>
+        <source>The selected comics will be permanently deleted from your disk. This cannot be undone.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="315"/>
+        <source>Delete comics permanently</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="trash_dialog.cpp" line="333"/>
+        <source>Unable to delete</source>
+        <translation type="unfinished">Kan niet verwijderen</translation>
+    </message>
+</context>
+<context>
+    <name>UnifiedLibrary::DirectoryModel</name>
+    <message numerus="yes">
+        <location filename="unified_library/unified_directory_model.cpp" line="232"/>
+        <source>%n comic(s)</source>
+        <translation type="unfinished">
+            <numerusform>%n strip</numerusform>
+            <numerusform>%n strips</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>UpdateLibraryDialog</name>
     <message>
         <location filename="create_library_dialog.cpp" line="190"/>
@@ -5977,6 +7022,222 @@ Gebruik aanhalingstekens om spaties in een waarde op te nemen.</translation>
         <location filename="comic_vine/model/volumes_model.cpp" line="122"/>
         <source>publisher</source>
         <translation>uitgever</translation>
+    </message>
+</context>
+<context>
+    <name>YACReader</name>
+    <message>
+        <location filename="yacreader_local_server.cpp" line="699"/>
+        <location filename="db/comic_deletion.cpp" line="326"/>
+        <source>A comic can only be deleted permanently from the Trash.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="180"/>
+        <source>The destination folder could not be created.</source>
+        <translation type="unfinished">De doelmap kon niet worden aangemaakt.</translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="183"/>
+        <location filename="db/comic_deletion.cpp" line="344"/>
+        <location filename="db/comic_deletion.cpp" line="487"/>
+        <source>The comic file could not be moved. Close any program using it and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="266"/>
+        <location filename="db/comic_deletion.cpp" line="269"/>
+        <location filename="db/comic_deletion.cpp" line="275"/>
+        <source>The comic could not be removed from the trash.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="307"/>
+        <location filename="db/comic_deletion.cpp" line="383"/>
+        <location filename="db/comic_deletion.cpp" line="424"/>
+        <location filename="db/comic_deletion.cpp" line="454"/>
+        <location filename="db/comic_deletion.cpp" line="530"/>
+        <location filename="db/comic_deletion.cpp" line="567"/>
+        <source>The library is not configured.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="311"/>
+        <location filename="db/comic_deletion.cpp" line="387"/>
+        <location filename="db/comic_deletion.cpp" line="428"/>
+        <location filename="db/comic_deletion.cpp" line="458"/>
+        <location filename="db/comic_deletion.cpp" line="536"/>
+        <location filename="db/comic_deletion.cpp" line="573"/>
+        <source>The library database could not be opened.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="316"/>
+        <source>The comic is not part of this library any more.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="320"/>
+        <source>The comic is not inside the library.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="330"/>
+        <location filename="db/comic_deletion.cpp" line="438"/>
+        <source>The comic file could not be moved to the recycle bin. Close any program using it and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="334"/>
+        <source>The comic could not be removed from the library.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="338"/>
+        <source>The file was deleted, but the library could not forget the comic.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="348"/>
+        <source>deleted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="360"/>
+        <location filename="db/comic_deletion.cpp" line="366"/>
+        <source>The comic could not be moved to the trash. The file was put back.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="380"/>
+        <source>The comic is already in the trash. Delete it permanently with Shift+Delete.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="391"/>
+        <location filename="db/comic_deletion.cpp" line="395"/>
+        <location filename="db/comic_deletion.cpp" line="432"/>
+        <location filename="db/comic_deletion.cpp" line="436"/>
+        <location filename="db/comic_deletion.cpp" line="462"/>
+        <source>The comic is not in the trash any more.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="403"/>
+        <source>deleting</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="405"/>
+        <source>The comic file could not be deleted. Close any program using it and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="443"/>
+        <source>The file was moved to the recycle bin, but the library could not forget the comic.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="466"/>
+        <source>The metadata of this comic is not in the library any more.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="483"/>
+        <source>The file of this comic is not in the trash any more.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="488"/>
+        <source>restored</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="492"/>
+        <location filename="db/comic_deletion.cpp" line="518"/>
+        <source>The comic could not be restored. The file was left in the trash.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="544"/>
+        <source>The trash could not be read.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="587"/>
+        <source>The comics of this folder could not be read.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="604"/>
+        <source>Some comics of this folder could not be deleted.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="58"/>
+        <source>Location:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="68"/>
+        <source>... and %1 more</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="163"/>
+        <source>Delete comic</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="165"/>
+        <source>The comic will be moved to the trash of its library.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="166"/>
+        <source>It can still be read, restored, or deleted permanently from the Trash. The file stays in the library folder until you delete it for good.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="168"/>
+        <source>The comic will be moved to the recycle bin.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="169"/>
+        <source>The library will forget it, so it will not appear in the Trash. Restoring it is up to the recycle bin of your system.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="184"/>
+        <source>Delete comic permanently</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="185"/>
+        <source>The comic will be permanently deleted from your disk.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="186"/>
+        <source>This cannot be undone.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="193"/>
+        <location filename="../common/delete_warning.cpp" line="219"/>
+        <source>Open containing folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="214"/>
+        <source>Comic already in the Trash</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="215"/>
+        <source>This comic is already in the Trash and only waits for a permanent deletion. Use Shift+Delete to delete it for good.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -6167,6 +7428,19 @@ Gebruik aanhalingstekens om spaties in een waarde op te nemen.</translation>
     </message>
 </context>
 <context>
+    <name>YACReaderContentViewsManager</name>
+    <message>
+        <location filename="yacreader_content_views_manager.cpp" line="254"/>
+        <source>No comics in any library</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="yacreader_content_views_manager.cpp" line="262"/>
+        <source>Trash is empty</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>YACReaderFieldEdit</name>
     <message>
         <location filename="../custom_widgets/yacreader_field_edit.cpp" line="11"/>
@@ -6196,6 +7470,14 @@ Gebruik aanhalingstekens om spaties in een waarde op te nemen.</translation>
         <location filename="../custom_widgets/yacreader_field_plain_text_edit.cpp" line="49"/>
         <source>Click to overwrite</source>
         <translation>Klik hier om te overschrijven</translation>
+    </message>
+</context>
+<context>
+    <name>YACReaderLibrary</name>
+    <message>
+        <location filename="yacreader_local_server.cpp" line="506"/>
+        <source>YACReader Library is running without a window, so it cannot show comics.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -6234,12 +7516,12 @@ Gebruik aanhalingstekens om spaties in een waarde op te nemen.</translation>
 <context>
     <name>YACReaderSearchLineEdit</name>
     <message>
-        <location filename="../custom_widgets/yacreader_search_line_edit.cpp" line="27"/>
+        <location filename="../custom_widgets/yacreader_search_line_edit.cpp" line="29"/>
         <source>Search filters</source>
         <translation>Zoekfilters</translation>
     </message>
     <message>
-        <location filename="../custom_widgets/yacreader_search_line_edit.cpp" line="47"/>
+        <location filename="../custom_widgets/yacreader_search_line_edit.cpp" line="52"/>
         <source>type to search</source>
         <translation>typ om te zoeken</translation>
     </message>

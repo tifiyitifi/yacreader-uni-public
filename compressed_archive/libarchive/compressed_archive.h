@@ -1,6 +1,7 @@
 #ifndef COMPRESSED_ARCHIVE_H
 #define COMPRESSED_ARCHIVE_H
 
+#include "../../common/archive_solid.h"
 #include "extract_delegate.h"
 
 #include <QDebug>
@@ -26,6 +27,7 @@ public slots:
     QList<QString> getFileNames() { return entries; }
     bool isValid() { return valid; }
     bool toolsLoaded() { return true; }
+    ArchiveSolid isSolid() const { return ArchiveSolid::Unknown; }
 
 private:
     archive *a;

@@ -19,7 +19,7 @@ QWidget *EditShortcutItemDelegate::createEditor(QWidget *parent, const QStyleOpt
 
 void EditShortcutItemDelegate::setEditorData(QWidget *editor, const QModelIndex &index) const
 {
-    QString value = index.model()->data(index, Qt::DisplayRole).toString();
+    QString value = index.model()->data(index, Qt::EditRole).toString();
 
     KeySequenceLineEdit *lineEdit = static_cast<KeySequenceLineEdit *>(editor);
     lineEdit->setText(value);

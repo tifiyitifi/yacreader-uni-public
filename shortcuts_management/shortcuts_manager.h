@@ -8,6 +8,18 @@
 
 class QAction;
 
+// The two ways the two compare keys can be laid out. The keys themselves belong to the user
+// (they are rebound in the shortcut editor); this only decides which of the two compare
+// actions each key runs:
+//  - ToggleAndSwitch: the second key opens the comparison and, pressed again, closes it; the
+//    first key gives the keyboard to the other pane. This is the default.
+//  - SwitchAndExit: the second key opens the comparison and then switches the keyboard; the
+//    first key closes it. This is the layout the comparison shipped with.
+enum class CompareKeysLayout {
+    ToggleAndSwitch = 0,
+    SwitchAndExit = 1
+};
+
 // QAction: used setData() and data() for storing (userData) an identifier for each QAction. This value is ussed in QSettings
 
 class ShortcutsManager
@@ -18,6 +30,16 @@ private:
     QList<QAction *> actions; // all actions registered, used for checking conflicts
 
     void initDefaultShorcuts();
+    // Drops the spread-join keys stored by an older build, once.
+    void migrateSpreadShortcuts();
+    // Moves Ctrl+S from the OCR capture to the one save action, once.
+    void migrateSaveShortcut();
+    // Drops the stored Backspace mark key of the first cut-mode build, once, so
+    // the new Ctrl+Delete default takes effect.
+    void migrateCutShortcuts();
+    // Drops a compare key stored as Shift+X by an older build, once: the key now
+    // belongs to the manual cut switch.
+    void migrateCompareShortcuts();
 
 public:
     static ShortcutsManager &getShortcutsManager()
@@ -28,9 +50,21 @@ public:
 
     void resetToDefaults();
     QString getShortcut(const QString &name);
+    // The key as the reader sees it: `,` and `.` carry `<` and `>`, and the reader moves
+    // through the comics with them, so the symbol follows the key in the guide and in the
+    // shortcut list. The stored key and the editor keep the plain form.
+    // `actionId` is the action the key belongs to: only the two new-window
+    // comic entries carry the `(<)` / `(>)` reading, never a key shape alone.
+    static QString displayText(const QString &shortcut, const QString &actionId = QString());
     void saveShortcut(QAction *action);
     void registerActions(const QList<QAction *> &actions);
     bool checkConflicts(const QKeySequence &shortcut, const QAction *dest);
+
+    // How the two compare keys divide their work. It lives next to the shortcuts it names, in
+    // the same settings file, but it is not a key sequence: the keys are read from the editor
+    // as always, and this only says what the reader does with them.
+    CompareKeysLayout compareKeysLayout();
+    void setCompareKeysLayout(CompareKeysLayout layout);
 };
 
 // ACTION NAMES YACReaderLibrary
@@ -70,6 +104,7 @@ public:
 #define OPTIONS_ACTION_YL "OPTIONS_ACTION_YL"
 #define SERVER_CONFIG_ACTION_YL "SERVER_CONFIG_ACTION_YL"
 #define TOGGLE_COMICS_VIEW_ACTION_YL "TOGGLE_COMICS_VIEW_ACTION_YL"
+#define SHOW_HISTORY_ACTION_YL "SHOW_HISTORY_ACTION_YL"
 #define OPEN_CONTAINING_FOLDER_ACTION_YL "OPEN_CONTAINING_FOLDER_ACTION_YL"
 #define RENAME_FILES_ACTION_YL "RENAME_FILES_ACTION_YL"
 #define ORGANIZE_FILES_ACTION_YL "ORGANIZE_FILES_ACTION_YL"
@@ -94,6 +129,8 @@ public:
 #define FORCE_COVER_EXTRACTED_ACTION_YL "FORCE_COVER_EXTRACTED_ACTION_YL"
 #define DELETE_METADATA_FROM_COMICS_ACTION_YL "DELETE_METADATA_FROM_COMICS_ACTION_YL"
 #define DELETE_COMICS_ACTION_YL "DELETE_COMICS_ACTION_YL"
+#define DELETE_COMICS_PERMANENTLY_ACTION_YL "DELETE_COMICS_PERMANENTLY_ACTION_YL"
+#define RESTORE_COMICS_ACTION_YL "RESTORE_COMICS_ACTION_YL"
 #define HIDE_COMIC_VIEW_ACTION_YL "HIDE_COMIC_VIEW_ACTION_YL"
 #define GET_INFO_ACTION_YL "GET_INFO_ACTION_YL"
 #define FOCUS_SEARCH_LINE_ACTION_YL "FOCUS_SEARCH_LINE_ACTION_YL"
@@ -113,6 +150,8 @@ public:
 #define RENAME_LIST_ACTION_YL "RENAME_LIST_ACTION_YL"
 #define ADD_TO_FAVORITES_ACTION_YL "ADD_TO_FAVORITES_ACTION_YL"
 #define SAVE_COVERS_TO_ACTION_YL "SAVE_COVERS_TO_ACTION_YL"
+// compare: the two selected comics, side by side in one reader window
+#define COMPARE_COMICS_ACTION_YL "COMPARE_COMICS_ACTION_YL"
 #define SHOW_HIDE_RECENT_INDICATOR_ACTION_YL "SHOW_HIDE_RECENT_INDICATOR_ACTION_YL"
 // COMMANDS YACReaderLibrary
 
@@ -120,10 +159,19 @@ public:
 #define OPEN_ACTION_Y "OPEN_ACTION_Y"
 #define NEW_INSTANCE_ACTION_Y "NEW_INSTANCE_ACTION_Y"
 #define OPEN_FOLDER_ACTION_Y "OPEN_FOLDER_ACTION_Y"
+#define OPEN_CONTAINING_FOLDER_ACTION_Y "OPEN_CONTAINING_FOLDER_ACTION_Y"
+#define DELETE_COMIC_ACTION_Y "DELETE_COMIC_ACTION_Y"
+#define PERMANENT_DELETE_COMIC_ACTION_Y "PERMANENT_DELETE_COMIC_ACTION_Y"
 #define SAVE_IMAGE_ACTION_Y "SAVE_IMAGE_ACTION_Y"
 #define EXTRACT_PAGES_ACTION_Y "EXTRACT_PAGES_ACTION_Y"
 #define OPEN_PREVIOUS_COMIC_ACTION_Y "OPEN_PREVIOUS_COMIC_ACTION_Y"
 #define OPEN_NEXT_COMIC_ACTION_Y "OPEN_NEXT_COMIC_ACTION_Y"
+// The same two moves, but in another window: the comic on screen stays where it is.
+#define OPEN_PREVIOUS_COMIC_NEW_WINDOW_ACTION_Y "OPEN_PREVIOUS_COMIC_NEW_WINDOW_ACTION_Y"
+#define OPEN_NEXT_COMIC_NEW_WINDOW_ACTION_Y "OPEN_NEXT_COMIC_NEW_WINDOW_ACTION_Y"
+// A random comic of the list the reader is following, here and in a new window.
+#define OPEN_RANDOM_COMIC_ACTION_Y "OPEN_RANDOM_COMIC_ACTION_Y"
+#define OPEN_RANDOM_COMIC_NEW_WINDOW_ACTION_Y "OPEN_RANDOM_COMIC_NEW_WINDOW_ACTION_Y"
 #define PREV_ACTION_Y "PREV_ACTION_Y"
 #define NEXT_ACTION_Y "NEXT_ACTION_Y"
 #define ADJUST_HEIGHT_ACTION_Y "ADJUST_HEIGHT_Y"
@@ -132,6 +180,12 @@ public:
 #define RIGHT_ROTATION_ACTION_Y "RIGHT_ROTATION_ACTION_Y"
 #define DOUBLE_PAGE_ACTION_Y "DOUBLE_PAGE_ACTION_Y"
 #define DOUBLE_MANGA_PAGE_ACTION_Y "DOUBLE_MANGA_PAGE_ACTION_Y"
+// spread-join: show the two halves of a page manga spread as one picture
+#define SPREAD_JOIN_ACTION_Y "SPREAD_JOIN_ACTION_Y"
+// spread-join: show or hide the floating cross-page panel
+#define SPREAD_PANEL_ACTION_Y "SPREAD_PANEL_ACTION_Y"
+// spread-join: measure the open comic's spreads again
+#define SPREAD_RESCAN_ACTION_Y "SPREAD_RESCAN_ACTION_Y"
 #define GO_TO_PAGE_ACTION_Y "GO_TO_PAGE_ACTION_Y"
 #define OPTIONS_ACTION_Y "OPTIONS_ACTION_Y"
 #define HELP_ABOUT_ACTION_Y "HELP_ABOUT_ACTION_Y"
@@ -140,6 +194,43 @@ public:
 #define SHOW_BOOKMARKS_ACTION_Y "SHOW_BOOKMARKS_ACTION_Y"
 #define SHOW_SHORCUTS_ACTION_Y "SHOW_SHORCUTS_ACTION_Y"
 #define SHOW_INFO_ACTION_Y "SHOW_INFO_ACTION_Y"
+#define OCR_CAPTURE_ACTION_Y "OCR_CAPTURE_ACTION_Y"
+// ocr: the note that reads a page the reader turned.
+#define OCR_NOTE_ACTION_Y "OCR_NOTE_ACTION_Y"
+#define SAVE_ACTION_Y "SAVE_ACTION_Y"
+#define MARK_MODE_ACTION_Y "MARK_MODE_ACTION_Y"
+#define MARK_PAGE_ACTION_Y "MARK_PAGE_ACTION_Y"
+#define MARK_IN_ACTION_Y "MARK_IN_ACTION_Y"
+#define MARK_OUT_ACTION_Y "MARK_OUT_ACTION_Y"
+#define MARK_IN_ARROW_ACTION_Y "MARK_IN_ARROW_ACTION_Y"
+#define MARK_OUT_ARROW_ACTION_Y "MARK_OUT_ARROW_ACTION_Y"
+#define PREVIEW_CUT_ACTION_Y "PREVIEW_CUT_ACTION_Y"
+// cut mode's segment list: walk it, and jump to the ends of the current segment.
+#define CUT_PREV_SEGMENT_ACTION_Y "CUT_PREV_SEGMENT_ACTION_Y"
+#define CUT_NEXT_SEGMENT_ACTION_Y "CUT_NEXT_SEGMENT_ACTION_Y"
+#define CUT_SEGMENT_START_ACTION_Y "CUT_SEGMENT_START_ACTION_Y"
+#define CUT_SEGMENT_END_ACTION_Y "CUT_SEGMENT_END_ACTION_Y"
+// cut mode: split the current segment at the page on screen.
+#define CUT_SPLIT_ROW_ACTION_Y "CUT_SPLIT_ROW_ACTION_Y"
+// cut mode's plan history: walk back and forward through the edits.
+#define CUT_UNDO_ACTION_Y "CUT_UNDO_ACTION_Y"
+#define CUT_REDO_ACTION_Y "CUT_REDO_ACTION_Y"
+// The undo history of the reader's own cuts in the processing mode. Separate
+// from the page-plan history above: the two modes never run at once.
+#define WEBTOON_UNDO_ACTION_Y "WEBTOON_UNDO_ACTION_Y"
+#define WEBTOON_REDO_ACTION_Y "WEBTOON_REDO_ACTION_Y"
+// The manual cut switch of the processing mode: enters the line editor and
+// leaves it again, like the panel's button and the menu entry.
+#define WEBTOON_MANUAL_CUT_ACTION_Y "WEBTOON_MANUAL_CUT_ACTION_Y"
+// The sections of the reader's tool window. Every block has a View -> Panels
+// entry and a key, so one closed by accident can be brought back without the
+// pointer.
+#define PANEL_PAGE_ACTION_Y "PANEL_PAGE_ACTION_Y"
+#define PANEL_CUT_ACTION_Y "PANEL_CUT_ACTION_Y"
+#define PANEL_VIEW_ACTION_Y "PANEL_VIEW_ACTION_Y"
+#define PANEL_HISTORY_ACTION_Y "PANEL_HISTORY_ACTION_Y"
+#define PANEL_SETTINGS_ACTION_Y "PANEL_SETTINGS_ACTION_Y"
+#define RESET_PANEL_LAYOUT_ACTION_Y "RESET_PANEL_LAYOUT_ACTION_Y"
 #define CLOSE_ACTION_Y "CLOSE_ACTION_Y"
 #define SHOW_DICTIONARY_ACTION_Y "SHOW_DICTIONARY_ACTION_Y"
 #define ADJUST_TO_FULL_SIZE_ACTION_Y "ADJUST_TO_FULL_SIZE_ACTION_Y"
@@ -148,6 +239,8 @@ public:
 #define SHOW_FLOW_ACTION_Y "SHOW_FLOW_ACTION_Y"
 #define SHOW_EDIT_SHORTCUTS_ACTION_Y "SHOW_EDIT_SHORTCUTS_ACTION_Y"
 #define OPEN_LATEST_COMIC_Y "OPEN_LATEST_COMIC_Y"
+// history: the panel of what was read, next to the page
+#define SHOW_HISTORY_PANEL_ACTION_Y "SHOW_HISTORY_PANEL_ACTION_Y"
 
 // COMMANDS YACReader
 // main_viewer_window
@@ -172,6 +265,13 @@ public:
 #define GO_TO_LAST_PAGE_ACTION_Y "GO_TO_LAST_PAGE_ACTION_Y"
 #define OFFSET_DOUBLE_PAGE_TO_THE_LEFT_Y "OFFSET_DOUBLE_PAGE_TO_THE_LEFT_Y"
 #define OFFSET_DOUBLE_PAGE_TO_THE_RIGHT_Y "OFFSET_DOUBLE_PAGE_TO_THE_RIGHT_Y"
+// compare: Shift+P enters the side-by-side view and then switches the controlled pane,
+// Shift+L turns the page link on and off, Shift+O swaps the two comics, Shift+K leaves the
+// view and keeps the controlled pane's comic. The four keys sit together on the keyboard.
+#define COMPARE_MARK_ACTION_Y "COMPARE_MARK_ACTION_Y"
+#define COMPARE_LINK_ACTION_Y "COMPARE_LINK_ACTION_Y"
+#define COMPARE_SWAP_ACTION_Y "COMPARE_SWAP_ACTION_Y"
+#define COMPARE_EXIT_ACTION_Y "COMPARE_EXIT_ACTION_Y"
 // mglass
 #define SIZE_UP_MGLASS_ACTION_Y "SIZE_UP_MGLASS_ACTION_Y"
 #define SIZE_DOWN_MGLASS_ACTION_Y "SIZE_DOWN_MGLASS_ACTION_Y"

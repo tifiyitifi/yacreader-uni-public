@@ -17,6 +17,14 @@ YACReader::MouseHandler::MouseHandler(Viewer *viewer)
 
 void YACReader::MouseHandler::mousePressEvent(QMouseEvent *event)
 {
+    if (viewer->ocrMode) {
+        if (event->button() == Qt::LeftButton) {
+            viewer->ocrBeginSelection(event->position().toPoint());
+            event->accept();
+        }
+        return;
+    }
+
     if (event->button() == Qt::LeftButton) {
         viewer->drag = true;
         auto position = event->position();
@@ -29,6 +37,8 @@ void YACReader::MouseHandler::mousePressEvent(QMouseEvent *event)
 
 void YACReader::MouseHandler::mouseReleaseEvent(QMouseEvent *event)
 {
+    // The page can be turned while capture mode is on: the capture rectangle owns
+    // the left button, and the side buttons are page turns, not clicks on the page.
     if (event->button() == Qt::ForwardButton) {
         viewer->right();
         event->accept();
@@ -38,6 +48,14 @@ void YACReader::MouseHandler::mouseReleaseEvent(QMouseEvent *event)
     if (event->button() == Qt::BackButton) {
         viewer->left();
         event->accept();
+        return;
+    }
+
+    if (viewer->ocrMode) {
+        if (event->button() == Qt::LeftButton && viewer->ocrSelecting) {
+            viewer->ocrFinishSelection(event->position().toPoint());
+            event->accept();
+        }
         return;
     }
 
@@ -93,20 +111,35 @@ void YACReader::MouseHandler::mouseReleaseEvent(QMouseEvent *event)
 
 void YACReader::MouseHandler::mouseMoveEvent(QMouseEvent *event)
 {
+    if (viewer->ocrMode) {
+        const QPoint position = event->position().toPoint();
+        if (viewer->ocrSelecting) {
+            viewer->ocrUpdateSelection(position);
+            event->accept();
+        } else {
+            viewer->setCursor(viewer->ocrCursorAt(position));
+        }
+        return;
+    }
+
     viewer->showCursor();
     viewer->hideCursorTimer->start(2500);
 
     auto position = event->position();
 
     if (viewer->magnifyingGlassShown)
-        // Route through updateImage so the loupe uses the same eased content center and
-        // on-screen-clamped widget position as its own mouseMoveEvent handler, instead of
-        // snapping to the raw cursor (which fought the easing near the edges).
-        viewer->mglass->updateImage(static_cast<int>(position.x()), static_cast<int>(position.y()));
+        // Route through moveMagnifyingGlassTo so the loupe uses the same eased content center
+        // and on-screen-clamped widget position as its own mouseMoveEvent handler, instead of
+        // snapping to the raw cursor (which fought the easing near the edges). It also tells
+        // the other pane of a comparison where this one is looking.
+        viewer->moveMagnifyingGlassTo(QPoint(static_cast<int>(position.x()), static_cast<int>(position.y())));
 
     if (viewer->render->hasLoadedComic()) {
         if (viewer->showGoToFlowAnimation->state() != QPropertyAnimation::Running) {
-            if (Configuration::getConfiguration().getDisableShowOnMouseOver() == false) {
+            // The manual cut owns the pointer: the flow would rise over the frozen
+            // page and take the clicks meant for its lines.
+            if (Configuration::getConfiguration().getDisableShowOnMouseOver() == false &&
+                !viewer->isWebtoonLineCutActive()) {
                 if (viewer->goToFlow->isVisible()) {
                     QPoint gtfPos = viewer->goToFlow->mapFrom(this->viewer, event->pos());
                     if (gtfPos.y() < 0 || gtfPos.x() < 0 || gtfPos.x() > viewer->goToFlow->width()) // TODO this extra check is for Mavericks (mouseMove over goToFlowGL seems to be broken)

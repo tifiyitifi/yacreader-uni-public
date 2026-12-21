@@ -1,6 +1,7 @@
 #include "library_management_coordinator.h"
 
 #include "add_library_dialog.h"
+#include "comic_deletion.h"
 #include "create_library_dialog.h"
 #include "data_base_management.h"
 #include "db_helper.h"
@@ -14,11 +15,12 @@
 #include "yacreader_global.h"
 #include "yacreader_libraries.h"
 
+#include <QCheckBox>
 #include <QCoreApplication>
 #include <QDesktopServices>
 #include <QDir>
-#include <QDirListing>
 #include <QFile>
+#include <QFileInfo>
 #include <QGridLayout>
 #include <QMessageBox>
 #include <QPushButton>
@@ -43,8 +45,9 @@ LibraryManagementCoordinator::LibraryManagementCoordinator(QSettings *settings,
                                                            FolderModel *foldersModel,
                                                            CurrentLibraryNameProvider currentLibraryNameProvider,
                                                            CurrentFolderProvider currentFolderProvider,
+                                                           CurrentFolderUpdateProvider currentFolderUpdateProvider,
                                                            QString libraryInfoDialogTitle)
-    : QObject(dialogParent), libraries(libraries), dialogParent(dialogParent), createLibraryDialog(createLibraryDialog), addLibraryDialog(addLibraryDialog), exportLibraryDialog(exportLibraryDialog), importLibraryDialog(importLibraryDialog), foldersModel(foldersModel), currentLibraryNameProvider(std::move(currentLibraryNameProvider)), currentFolderProvider(std::move(currentFolderProvider)), libraryInfoDialogTitle(std::move(libraryInfoDialogTitle)), libraryCreator(new LibraryCreator(settings)), packageManager(new PackageManager()), xmlInfoLibraryScanner(new XMLInfoLibraryScanner())
+    : QObject(dialogParent), libraries(libraries), dialogParent(dialogParent), createLibraryDialog(createLibraryDialog), addLibraryDialog(addLibraryDialog), exportLibraryDialog(exportLibraryDialog), importLibraryDialog(importLibraryDialog), foldersModel(foldersModel), currentLibraryNameProvider(std::move(currentLibraryNameProvider)), currentFolderProvider(std::move(currentFolderProvider)), currentFolderUpdateProvider(std::move(currentFolderUpdateProvider)), libraryInfoDialogTitle(std::move(libraryInfoDialogTitle)), libraryCreator(new LibraryCreator(settings)), packageManager(new PackageManager()), xmlInfoLibraryScanner(new XMLInfoLibraryScanner())
 {
     libraryCreator->setParent(this);
     packageManager->setParent(this);
@@ -57,7 +60,11 @@ LibraryManagementCoordinator::LibraryManagementCoordinator(QSettings *settings,
     connect(libraryCreator, &QThread::finished, this, &LibraryManagementCoordinator::operationFinished);
     connect(libraryCreator, &LibraryCreator::updated, this, &LibraryManagementCoordinator::currentLibraryReloadRequested);
     connect(libraryCreator, &LibraryCreator::created, this, &LibraryManagementCoordinator::finishAddingLibrary);
-    connect(libraryCreator, &LibraryCreator::updatedCurrentFolder, this, &LibraryManagementCoordinator::folderUpdateFinished);
+    connect(libraryCreator, &LibraryCreator::updatedCurrentFolder, this, [this](qulonglong folderId) {
+        // the page that asked for the update has to know which library it belongs to: a folder
+        // id alone is only unique inside one library
+        emit folderUpdateFinished(LibraryPaths::libraryDataPath(operationLibraryPath), folderId);
+    });
     connect(libraryCreator, &LibraryCreator::comicAdded, this, &LibraryManagementCoordinator::comicAdded);
     connect(libraryCreator, &LibraryCreator::failedCreatingDB, this, [this](const QString &error) {
         if (!retryCreatorAfterLockFailure()) {
@@ -175,15 +182,10 @@ void LibraryManagementCoordinator::loadLibraryAtPath(const QString &libraryName,
         }
 
         if (versionComparison == 0) {
-            const auto flags = QDirListing::IteratorFlag::IncludeHidden | QDirListing::IteratorFlag::ExcludeSpecial;
-            int entryCount = 0;
-            for (const auto &entry : QDirListing(libraryPath, flags)) {
-                if (entry.isSymLink())
-                    continue;
-                if (++entryCount == 2)
-                    break;
-            }
-            emit libraryReady(libraryDataPath, entryCount <= 1);
+            // A root that holds nothing but its own metadata folder is read-only: the
+            // files may be on a drive or share that is away, and a scan would remove
+            // every row it cannot see. The window rechecks this when its menu opens (U9).
+            emit libraryReady(libraryDataPath, !LibraryPaths::libraryRootHasContent(libraryPath));
             return;
         }
 
@@ -277,24 +279,103 @@ void LibraryManagementCoordinator::createLibrary(const QString &source, const QS
 void LibraryManagementCoordinator::updateCurrentLibrary()
 {
     const auto libraryName = currentLibraryNameProvider();
-    updateLibrary(libraryName, libraries.getPath(libraryName));
+    const auto libraryPath = libraries.getPath(libraryName);
+    // The all-libraries list has no single library: an empty path would start an update of
+    // nothing (or of the working directory).
+    if (libraryPath.isEmpty())
+        return;
+
+    updateLibrary(libraryName, libraryPath);
+}
+
+void LibraryManagementCoordinator::emptyCurrentLibrary()
+{
+    const auto libraryName = currentLibraryNameProvider();
+    const auto libraryPath = libraries.getPath(libraryName);
+    if (libraryName.isEmpty() || libraryPath.isEmpty())
+        return;
+
+    // One scan at a time: the creator is a thread, and a second start() while one runs
+    // would lose the request.
+    if (libraryCreator->isRunning()) {
+        QMessageBox::information(dialogParent, tr("Clear library contents"),
+                                 tr("A library scan is already running. Wait for it to finish and try again."));
+        return;
+    }
+
+    // The menu was built from an earlier answer: ask the disk again before the
+    // dialog, so a drive that came back is not cleared by a stale action.
+    if (!QFileInfo(libraryPath).isDir()) {
+        QMessageBox::information(dialogParent, tr("Clear library contents"),
+                                 tr("The library folder is not available: %1. Reconnect it and try again.").arg(libraryPath));
+        return;
+    }
+    if (LibraryPaths::libraryRootHasContent(libraryPath)) {
+        QMessageBox::information(dialogParent, tr("Clear library contents"),
+                                 tr("The library folder has content again: %1. Use Update library to scan it.").arg(libraryPath));
+        return;
+    }
+
+    QMessageBox box(QMessageBox::Warning,
+                    tr("Clear library contents"),
+                    tr("Clear the contents of \"%1\"?").arg(libraryName),
+                    QMessageBox::NoButton,
+                    dialogParent);
+    auto *purgeMetadata = new QCheckBox(tr("Also delete the metadata of the removed comics (rating, reading progress, cut plans and covers)"), &box);
+    box.setCheckBox(purgeMetadata);
+    box.setInformativeText(tr("Every comic and folder is removed from the library database, and so are the reading list and label entries that point at them. The comic files are not touched, and the lists and labels themselves stay. The database is backed up first.\n\n"
+                              "Without the metadata, ratings, progress, cut plans and covers stay: the library info still counts them, and the files find them when they come back. With it, the library is left completely empty."));
+    auto *clear = box.addButton(tr("Clear the Library"), QMessageBox::DestructiveRole);
+    auto *keep = box.addButton(tr("Keep It"), QMessageBox::RejectRole);
+    box.setDefaultButton(keep);
+    box.exec();
+    const bool purge = purgeMetadata->isChecked();
+    if (box.clickedButton() != clear)
+        return;
+
+    creatorRecoveryAttempted = false;
+    creatorIsCreation = false;
+    operationLibraryName = libraryName;
+    operationLibraryPath = libraryPath;
+    emit updateStarted();
+    libraryCreator->emptyLibrary(libraryPath, LibraryPaths::libraryDataPath(libraryPath), purge);
+    libraryCreator->start();
 }
 
 void LibraryManagementCoordinator::updateCurrentFolder()
 {
-    updateFolder(currentFolderProvider());
+    const auto target = currentFolderUpdateProvider();
+    if (!target || target->libraryPath.isEmpty() || target->folderId == 0)
+        return;
+
+    // A comic directly in the library root: the folder to update is the library itself, which
+    // is also what the old page did before the folder id was dropped from the scan.
+    if (target->folderId == FolderModel::RootFolderId) {
+        updateLibrary(target->libraryName, target->libraryPath);
+        return;
+    }
+
+    startFolderUpdate(target->libraryName, target->libraryPath, target->folderId);
 }
 
 void LibraryManagementCoordinator::updateFolder(const QModelIndex &folderIndex)
 {
     const auto libraryName = currentLibraryNameProvider();
-    const auto libraryPath = QDir::cleanPath(libraries.getPath(libraryName));
-    emit updateStarted();
-    startFolderUpdate(
-            libraryName,
-            libraryPath,
-            QDir::cleanPath(libraryPath + foldersModel->getFolderPath(folderIndex)),
-            folderIndex.data(FolderModel::IdRole).toULongLong());
+    const auto libraryPath = libraries.getPath(libraryName);
+    // The all-libraries list has no library of its own, and the folder tree it would read
+    // belongs to the library that was loaded before it.
+    if (libraryPath.isEmpty())
+        return;
+
+    if (!folderIndex.isValid())
+        return;
+
+    // A folder id only means something inside the library it was read from, and the panel can
+    // be listing the folders of another library.
+    if (QDir::cleanPath(foldersModel->getDatabase()) != QDir::cleanPath(LibraryPaths::libraryDataPath(libraryPath)))
+        return;
+
+    startFolderUpdate(libraryName, libraryPath, folderIndex.data(FolderModel::IdRole).toULongLong());
 }
 
 void LibraryManagementCoordinator::updateLibrary(const QString &libraryName, const QString &libraryPath)
@@ -308,19 +389,50 @@ void LibraryManagementCoordinator::updateLibrary(const QString &libraryName, con
     libraryCreator->start();
 }
 
-void LibraryManagementCoordinator::startFolderUpdate(const QString &libraryName, const QString &libraryPath, const QString &folderPath, qulonglong folderId)
+bool LibraryManagementCoordinator::startFolderUpdate(const QString &libraryName, const QString &libraryPath, qulonglong folderId,
+                                                     const CopyInheritance &inherit)
 {
     creatorRecoveryAttempted = false;
     creatorIsCreation = false;
     operationLibraryName = libraryName;
-    operationLibraryPath = libraryPath;
-    libraryCreator->updateFolder(libraryPath, LibraryPaths::libraryDataPath(libraryPath), folderPath, folderId);
+    operationLibraryPath = QDir::cleanPath(libraryPath);
+    // the folder is resolved again against the library database: the caller cannot name one
+    // that is not there, and a failed resolution must not start the thread. The import widget
+    // is shown only once the scan is really going to run.
+    if (!libraryCreator->updateFolder(operationLibraryPath, LibraryPaths::libraryDataPath(operationLibraryPath), folderId, inherit))
+        return false;
+    emit updateStarted();
     libraryCreator->start();
+    return true;
 }
 
+bool LibraryManagementCoordinator::updateFolderOfLibrary(const QString &libraryName, const QString &libraryPath, qulonglong folderId,
+                                                         const CopyInheritance &inherit)
+{
+    if (libraryName.isEmpty() || libraryPath.isEmpty() || folderId == 0)
+        return false;
+    // One scan at a time: the creator is a QThread, and a second start() while one
+    // is running would lose the request or the thread.
+    if (libraryCreator->isRunning())
+        return false;
+    return startFolderUpdate(libraryName, libraryPath, folderId, inherit);
+}
+
+bool LibraryManagementCoordinator::updateLibraryOf(const QString &libraryName, const QString &libraryPath)
+{
+    if (libraryName.isEmpty() || libraryPath.isEmpty())
+        return false;
+    if (libraryCreator->isRunning())
+        return false;
+    updateLibrary(libraryName, libraryPath);
+    return true;
+}
 void LibraryManagementCoordinator::rescanCurrentLibraryForXMLInfo()
 {
     const auto libraryPath = libraries.getPath(currentLibraryNameProvider());
+    if (libraryPath.isEmpty())
+        return;
+
     xmlOperationLibraryPath = libraryPath;
     xmlRecoveryAttempted = false;
     emit xmlScanStarted();
@@ -351,7 +463,11 @@ void LibraryManagementCoordinator::rescanFolderForXMLInfo(const QModelIndex &fol
 void LibraryManagementCoordinator::exportCurrentLibrary(const QString &destinationPath)
 {
     const auto libraryName = currentLibraryNameProvider();
-    packageManager->createPackage(LibraryPaths::libraryDataPath(libraries.getPath(libraryName)), destinationPath + "/" + libraryName);
+    const auto libraryPath = libraries.getPath(libraryName);
+    if (libraryPath.isEmpty())
+        return;
+
+    packageManager->createPackage(LibraryPaths::libraryDataPath(libraryPath), destinationPath + "/" + libraryName);
 }
 
 void LibraryManagementCoordinator::importLibraryPackage(const QString &packagePath, const QString &destinationPath, const QString &libraryName)
@@ -368,16 +484,41 @@ void LibraryManagementCoordinator::addExistingLibrary(QString libraryPath, const
         return;
     }
 
-    libraryPath.remove("/.yacreaderlibrary");
-    if (!QDir(LibraryPaths::libraryDataPath(libraryPath)).exists()) {
-        QMessageBox::warning(dialogParent,
-                             QCoreApplication::translate("LibraryWindow", "Library not found"),
-                             QCoreApplication::translate("LibraryWindow", "The selected folder doesn't contain any library."));
+    libraryPath = LibraryPaths::libraryRootFromPath(libraryPath);
+
+    if (QDir(LibraryPaths::libraryDataPath(libraryPath)).exists()) {
+        prepareImportedLibrary(libraryName, libraryPath);
+        finishAddingLibrary();
         return;
     }
 
-    prepareImportedLibrary(libraryName, libraryPath);
-    finishAddingLibrary();
+    if (QDir(LibraryPaths::foreignLibraryDataPath(libraryPath)).exists()) {
+        QMessageBox box(dialogParent);
+        box.setIcon(QMessageBox::Question);
+        box.setWindowTitle(QCoreApplication::translate("LibraryWindow", "Library from another version"));
+        box.setText(QCoreApplication::translate("LibraryWindow", "This folder already contains a library created by another version of YACReaderLibrary. Do you want to copy it into YACReader Uni's own database?"));
+        box.setInformativeText(QCoreApplication::translate("LibraryWindow", "The copy is yours and the original is left untouched, so the other version can keep using it."));
+        auto *copyButton = box.addButton(QCoreApplication::translate("LibraryWindow", "Copy to YACReader Uni"), QMessageBox::AcceptRole);
+        box.addButton(QMessageBox::Cancel);
+        box.setDefaultButton(copyButton);
+        box.exec();
+        if (box.clickedButton() != copyButton)
+            return;
+
+        QString error;
+        if (!DataBaseManagement::copyLibraryToOwnDataFolder(libraryPath, &error)) {
+            QMessageBox::critical(dialogParent, QCoreApplication::translate("LibraryWindow", "Copy failed"), error);
+            return;
+        }
+
+        prepareImportedLibrary(libraryName, libraryPath);
+        finishAddingLibrary();
+        return;
+    }
+
+    QMessageBox::warning(dialogParent,
+                         QCoreApplication::translate("LibraryWindow", "Library not found"),
+                         QCoreApplication::translate("LibraryWindow", "The selected folder doesn't contain any library."));
 }
 
 void LibraryManagementCoordinator::prepareImportedLibrary(const QString &libraryName, const QString &libraryPath)
@@ -400,17 +541,31 @@ void LibraryManagementCoordinator::finishAddingLibrary()
 
 void LibraryManagementCoordinator::askToRemoveCurrentLibrary()
 {
-    askToRemoveLibrary(currentLibraryNameProvider());
+    // A pinned sidebar entry has no library of its own: an empty name would only open a
+    // confirmation for a library that does not exist.
+    const auto libraryName = currentLibraryNameProvider();
+    if (libraries.getPath(libraryName).isEmpty())
+        return;
+
+    askToRemoveLibrary(libraryName);
 }
 
 void LibraryManagementCoordinator::deleteCurrentLibrary(bool deleteMetadata)
 {
-    deleteLibrary(currentLibraryNameProvider(), deleteMetadata);
+    const auto libraryName = currentLibraryNameProvider();
+    // An empty name is the all-libraries list, not a library to delete.
+    if (libraries.getPath(libraryName).isEmpty())
+        return;
+
+    deleteLibrary(libraryName, deleteMetadata);
 }
 
 void LibraryManagementCoordinator::renameCurrentLibrary(const QString &newName)
 {
     const auto currentName = currentLibraryNameProvider();
+    if (libraries.getPath(currentName).isEmpty())
+        return;
+
     if (!renameLibrary(currentName, newName))
         return;
 
@@ -427,6 +582,9 @@ void LibraryManagementCoordinator::openCurrentLibraryFolder()
 void LibraryManagementCoordinator::showCurrentLibraryInfo()
 {
     const auto id = libraries.getUuid(currentLibraryNameProvider());
+    if (id.isNull())
+        return;
+
     const auto info = DBHelper::getLibraryInfo(id);
 
     QMessageBox messageBox(dialogParent);
@@ -460,10 +618,34 @@ void LibraryManagementCoordinator::askToRemoveLibrary(const QString &libraryName
 void LibraryManagementCoordinator::deleteLibrary(const QString &libraryName, bool deleteMetadata)
 {
     const auto libraryPath = libraries.getPath(libraryName);
+    // An empty path is not a library: without this, the data folder of a name that does not
+    // resolve would be removed recursively from the root of the drive.
+    if (libraryPath.isEmpty())
+        return;
+
     libraries.remove(libraryName);
 
-    if (deleteMetadata)
+    if (deleteMetadata) {
+        // The waiting comics live inside the data folder, so this erases them for good.
+        const auto removed = YACReader::trashedComics(libraryPath);
+        if (!removed.isEmpty()) {
+            const auto answer = QMessageBox::warning(dialogParent,
+                                                     QCoreApplication::translate("LibraryWindow", "Empty the trash too?"),
+                                                     QCoreApplication::translate("LibraryWindow",
+                                                                                 "This library still has %1 comic(s) waiting in its trash. "
+                                                                                 "Deleting the library metadata erases them permanently. Continue?")
+                                                             .arg(removed.size()),
+                                                     QMessageBox::Yes | QMessageBox::No,
+                                                     QMessageBox::No);
+            if (answer != QMessageBox::Yes) {
+                libraries.save();
+                emit libraryRemoved(libraryName, libraries.isEmpty());
+                return;
+            }
+        }
+
         QDir(LibraryPaths::libraryDataPath(libraryPath)).removeRecursively();
+    }
 
     libraries.save();
     emit libraryRemoved(libraryName, libraries.isEmpty());

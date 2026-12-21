@@ -3,6 +3,7 @@
 
 #include "themable.h"
 
+#include <QIcon>
 #include <QPixmap>
 #include <QWidget>
 
@@ -31,8 +32,14 @@ public slots:
     void select();
     void deselect();
     void setName(const QString &name);
+    // an entry that is not a library has no options of its own
+    void setPinned(bool pinned);
+    // an entry that stands for the comics waiting in `trash`: it keeps the recycle bin
+    // icon in both states, because it is not a library
+    void setTrashIcon(bool value);
 
 private:
+    QIcon iconForState() const;
     QLabel *icon;
     QLabel *nameLabel;
     QLabel *optionsIconLabel;
@@ -42,6 +49,8 @@ private:
     QToolButton *down;
 
     bool isSelected;
+    bool pinned = false;
+    bool usesTrashIcon = false;
 
 protected:
     void applyTheme(const Theme &theme) override;

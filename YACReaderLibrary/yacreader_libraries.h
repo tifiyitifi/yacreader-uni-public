@@ -59,7 +59,7 @@ private:
     QString name;
     QString path;
     int legacyId;
-    QUuid id; // stored in `id` file in .yacreaderlibrary
+    QUuid id; // stored in `id` file in .yacreaderunilibrary
 };
 
 #endif // YACREADER_LIBRARIES_H

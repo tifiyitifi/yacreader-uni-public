@@ -93,15 +93,15 @@ YACReaderTitledToolBar::YACReaderTitledToolBar(const QString &title, QWidget *pa
     initTheme(this);
 }
 
-void YACReaderTitledToolBar::addAction(QAction *action)
+void YACReaderTitledToolBar::addAction(QAction *action, int iconSize)
 {
     QHBoxLayout *mainLayout = dynamic_cast<QHBoxLayout *>(layout());
 
     QToolButton *tb = new QToolButton(this);
     tb->setCursor(QCursor(Qt::ArrowCursor));
     tb->setDefaultAction(action);
-    tb->setIconSize(QSize(16, 16));
-    tb->setFixedSize(24, 24);
+    tb->setIconSize(QSize(iconSize, iconSize));
+    tb->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Minimum);
     if (action->menu() != nullptr) {
         tb->setPopupMode(QToolButton::InstantPopup);
         tb->setStyleSheet("QToolButton::menu-indicator { image: none; }");

@@ -130,7 +130,9 @@ void LibrariesUpdateCoordinator::checkUpdatePolicy()
 
 void LibrariesUpdateCoordinator::updateLibraries()
 {
-    requestLibrariesUpdate();
+    // the timer, the startup policy and the periodic checks: a failure is logged, not
+    // announced
+    startUpdate({ }, false);
 }
 
 void LibrariesUpdateCoordinator::updateSingleLibrary(int id)
@@ -148,7 +150,7 @@ LibrariesUpdateCoordinator::UpdateRequestResult LibrariesUpdateCoordinator::requ
         return UpdateRequestResult::NotAllowed;
     }
 
-    return startUpdate({ });
+    return startUpdate({ }, true);
 }
 
 LibrariesUpdateCoordinator::UpdateRequestResult LibrariesUpdateCoordinator::requestSingleLibraryUpdate(int id)
@@ -166,7 +168,7 @@ LibrariesUpdateCoordinator::UpdateRequestResult LibrariesUpdateCoordinator::requ
         return UpdateRequestResult::NotAllowed;
     }
 
-    return startUpdate({ path });
+    return startUpdate({ path }, true);
 }
 
 LibrariesUpdateCoordinator::UpdateRequestResult LibrariesUpdateCoordinator::requestSingleLibraryXmlRescan(int id)
@@ -230,7 +232,7 @@ LibrariesUpdateCoordinator::RecoveryResult LibrariesUpdateCoordinator::recoverLi
     return RecoveryResult::Recovered;
 }
 
-LibrariesUpdateCoordinator::UpdateRequestResult LibrariesUpdateCoordinator::startUpdate(const QStringList &paths)
+LibrariesUpdateCoordinator::UpdateRequestResult LibrariesUpdateCoordinator::startUpdate(const QStringList &paths, bool reportFailures)
 {
     QMutexLocker locker(&futureMutex);
 
@@ -248,13 +250,26 @@ LibrariesUpdateCoordinator::UpdateRequestResult LibrariesUpdateCoordinator::star
         }
     }
 
-    updateFuture = std::async(std::launch::async, [this, targets] {
+    updateFuture = std::async(std::launch::async, [this, targets, reportFailures] {
         emit updateStarted();
+
+        // One library that cannot be read is not a reason to leave the others behind: the
+        // loop goes on and the ones that failed are named at the end.
+        QStringList failed;
         for (const auto &path : targets) {
-            if (!canceled) {
-                updateLibrary(path);
+            if (canceled) {
+                break;
+            }
+            if (!updateLibrary(path)) {
+                failed.append(path);
             }
         }
+
+        if (reportFailures && !failed.isEmpty()) {
+            QLOG_WARN() << "libraries that could not be updated:" << failed;
+            emit librariesCouldNotBeUpdated(failed);
+        }
+
         emit updateEnded();
     });
 
@@ -281,13 +296,13 @@ LibrariesUpdateCoordinator::UpdateRequestResult LibrariesUpdateCoordinator::star
     return UpdateRequestResult::Started;
 }
 
-void LibrariesUpdateCoordinator::updateLibrary(const QString &path)
+bool LibrariesUpdateCoordinator::updateLibrary(const QString &path)
 {
     clearLockProblem(path);
     QDir pathDir(path);
     if (!pathDir.exists()) {
-        QLOG_ERROR() << "Library update failed: folder not found:" << path;
-        return;
+        QLOG_WARN() << "library update skipped, the path is gone:" << path;
+        return false;
     }
 
     QEventLoop eventLoop;
@@ -295,6 +310,16 @@ void LibrariesUpdateCoordinator::updateLibrary(const QString &path)
     std::shared_ptr<LibraryCreator> sharedPtr(libraryCreator);
 
     QString cleanPath = QDir::cleanPath(pathDir.absolutePath());
+
+    // `QThread::finished` closes the loop whatever the outcome of the update, so the two
+    // failures are the only thing to watch for.
+    bool updated = true;
+    const auto noteFailure = [&updated](const QString &error) {
+        QLOG_WARN() << "library update failed:" << error;
+        updated = false;
+    };
+    connect(libraryCreator, &LibraryCreator::failedOpeningDB, &eventLoop, noteFailure);
+    connect(libraryCreator, &LibraryCreator::failedCreatingDB, &eventLoop, noteFailure);
 
     libraryCreator->updateLibrary(cleanPath, LibraryPaths::libraryDataPath(cleanPath));
     {
@@ -319,6 +344,8 @@ void LibrariesUpdateCoordinator::updateLibrary(const QString &path)
     }
     if (!libraryCreator->wasCanceled() && !canceled && !completed)
         recordFailure(path, "update", error.isEmpty() ? QString("the update did not complete") : error, libraryCreator->maintenanceFailure());
+
+    return updated;
 }
 
 void LibrariesUpdateCoordinator::rescanLibraryXml(const QString &path)

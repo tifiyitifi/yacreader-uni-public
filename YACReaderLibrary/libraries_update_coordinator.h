@@ -55,14 +55,21 @@ public slots:
 signals:
     void updateStarted();
     void updateEnded();
+    // The libraries of an update the user asked for that could not be read, after the
+    // update ends. An automatic update stays quiet: it runs on a timer, and a dialog would
+    // come out of nowhere.
+    void librariesCouldNotBeUpdated(QStringList paths);
 
 private slots:
     void checkUpdatePolicy();
 
 private:
-    UpdateRequestResult startUpdate(const QStringList &paths);
+    // `reportFailures` is what the user asked for: an update they started reports the
+    // libraries it could not read, an update on a timer does not.
+    UpdateRequestResult startUpdate(const QStringList &paths, bool reportFailures);
     UpdateRequestResult startXmlRescan(const QString &path);
-    void updateLibrary(const QString &path);
+    // false when the library could not be read, so the loop goes on with the next one
+    bool updateLibrary(const QString &path);
     void rescanLibraryXml(const QString &path);
     void clearLockProblem(const QString &path);
     void recordLockProblem(const QString &path, const QString &operation, const LibraryMaintenanceLockFailure &lockFailure);

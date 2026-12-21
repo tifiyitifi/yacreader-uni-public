@@ -90,6 +90,8 @@ ContinuousPageWidget::ContinuousPageWidget(QWidget *parent)
     setSizePolicy(sp);
     setMouseTracking(true);
     initTheme(this);
+    // The page marks use the cut colours from the settings, not the theme.
+    initCutColors(this);
 
     // Leave headroom for the page-decoding threads; scaling is heavy but should
     // not monopolize every core.
@@ -108,6 +110,12 @@ ContinuousPageWidget::~ContinuousPageWidget()
 
 void ContinuousPageWidget::applyTheme(const Theme &)
 {
+    update();
+}
+
+void ContinuousPageWidget::applyCutColors(const YACReader::PageEdit::CutColors &newColors)
+{
+    colors = newColors;
     update();
 }
 
@@ -242,6 +250,10 @@ void ContinuousPageWidget::paintEvent(QPaintEvent *event)
 
     const int w = width();
     for (int i = firstPage; i <= lastPage && i < numPages; ++i) {
+        // spread-join: the hidden half of a pair has no slot of its own.
+        if (continuousViewModel->pageIsHidden(i)) {
+            continue;
+        }
         const int y = continuousViewModel->yPositionForPage(i);
         const QSize scaled = continuousViewModel->scaledPageSize(i);
         // center horizontally if page is narrower than widget
@@ -269,12 +281,49 @@ void ContinuousPageWidget::paintEvent(QPaintEvent *event)
             painter.setPen(theme.viewer.defaultTextColor);
             painter.drawText(pageRect, Qt::AlignCenter, tr("Loading page %1").arg(i + 1));
         }
+
+        // page-edit: a page the cut plan touches keeps its mark on screen, the
+        // same one the paged reader draws.
+        const auto stateIt = pageStates.constFind(i);
+        if (stateIt != pageStates.cend()) {
+            const YACReader::PageEdit::PageOverlayState &state = stateIt.value();
+            if (state.inRange) {
+                painter.setPen(QPen(colors.inOut, 3));
+                painter.setBrush(Qt::NoBrush);
+                painter.drawRect(pageRect.adjusted(1, 1, -2, -2));
+            }
+            if (state.removed) {
+                painter.fillRect(pageRect, QColor(0, 0, 0, 120));
+            }
+            if (state.inPoint || state.outPoint) {
+                const QString label = state.inPoint && state.outPoint ? tr("IN/OUT") : (state.inPoint ? tr("IN") : tr("OUT"));
+                painter.save();
+                QFont badgeFont = painter.font();
+                badgeFont.setBold(true);
+                painter.setFont(badgeFont);
+                const QRect badge(pageRect.left() + 6, pageRect.top() + 6,
+                                  painter.fontMetrics().horizontalAdvance(label) + 12,
+                                  painter.fontMetrics().height() + 4);
+                painter.setPen(Qt::NoPen);
+                // One step darker than the frame, like the paged reader's badge.
+                QColor badgeColor = colors.inOut.darker(140);
+                badgeColor.setAlpha(225);
+                painter.setBrush(badgeColor);
+                painter.drawRoundedRect(badge, 3, 3);
+                painter.setPen(YACReader::PageEdit::cutContrastColor(badgeColor));
+                painter.drawText(badge, Qt::AlignCenter, label);
+                painter.restore();
+            }
+        }
     }
 
     // Pre-scale the pages just outside the viewport so they are ready by the
     // time they scroll in (paint only ever reads the cache, never scales).
     for (int i = prefetchMin; i <= prefetchMax; ++i) {
         if (i >= firstPage && i <= lastPage) {
+            continue;
+        }
+        if (continuousViewModel->pageIsHidden(i)) {
             continue;
         }
         const QImage *img = provider->image(i);
@@ -290,6 +339,15 @@ void ContinuousPageWidget::paintEvent(QPaintEvent *event)
             enqueueScale(i, img, scaled, targetPixelSize, dpr);
         }
     }
+}
+
+void ContinuousPageWidget::setPageStates(const QHash<int, YACReader::PageEdit::PageOverlayState> &states)
+{
+    if (pageStates == states) {
+        return;
+    }
+    pageStates = states;
+    update();
 }
 
 void ContinuousPageWidget::resizeEvent(QResizeEvent *event)

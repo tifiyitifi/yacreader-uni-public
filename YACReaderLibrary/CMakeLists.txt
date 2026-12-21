@@ -38,6 +38,8 @@ add_library(library_common STATIC
     ip_config_helper.cpp
     libraries_update_coordinator.h
     libraries_update_coordinator.cpp
+    missing_comic_state.h
+    missing_comic_state.cpp
 )
 target_include_directories(library_common PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}
@@ -70,6 +72,8 @@ add_library(db_helper STATIC
     db/placeholder.cpp
     db/comic_item.h
     db/comic_item.cpp
+    db/comic_deletion.h
+    db/comic_deletion.cpp
     db/smart_list.h
     db/smart_list.cpp
     db/list_folder.h
@@ -95,13 +99,18 @@ target_link_libraries(db_helper PUBLIC
     QsLog
 )
 
+# --- unified_library (fork-only, depends on db_helper) ---
+add_subdirectory(unified_library)
+
 # When BUILD_SERVER_STANDALONE=ON, only library_common and db_helper are built.
 # The full YACReaderLibrary GUI app requires Qt6::Widgets and other full-build components.
 if(NOT BUILD_SERVER_STANDALONE)
 
-# --- YACReaderLibrary executable ---
-qt_add_executable(YACReaderLibrary WIN32
-    main.cpp
+# --- library_features (fork-only, GUI-only small features) ---
+add_subdirectory(features)
+
+# --- YACReaderLibrary GUI (object library, linked by the app and by the window tests) ---
+add_library(yacreaderlibrary_gui OBJECT
     library_window.h
     library_window.cpp
     library_window_actions.h
@@ -134,6 +143,10 @@ qt_add_executable(YACReaderLibrary WIN32
     properties_dialog.cpp
     options_dialog.h
     options_dialog.cpp
+    trash_dialog.h
+    trash_dialog.cpp
+    missing_comic_dialog.h
+    missing_comic_dialog.cpp
     search_syntax_dialog.h
     search_syntax_dialog.cpp
     search_filters_menu.h
@@ -239,6 +252,12 @@ qt_add_executable(YACReaderLibrary WIN32
     ${PROJECT_SOURCE_DIR}/common/themes/theme_manager.h
     ${PROJECT_SOURCE_DIR}/common/themes/theme_manager.cpp
 )
+yacreader_apply_build_options(yacreaderlibrary_gui)
+
+# --- YACReaderLibrary executable ---
+# main.cpp only: the GUI is compiled once, in yacreaderlibrary_gui, and the window tests
+# link the same objects instead of a second copy of the sources.
+qt_add_executable(YACReaderLibrary WIN32 main.cpp)
 yacreader_apply_build_options(YACReaderLibrary)
 
 # macOS-specific sources
@@ -249,7 +268,7 @@ if(APPLE)
     )
 endif()
 
-target_sources(YACReaderLibrary PRIVATE
+target_sources(yacreaderlibrary_gui PRIVATE
     library_header/header_model.h
     library_header/header_model.cpp
     library_header/library_header.h
@@ -260,24 +279,25 @@ target_sources(YACReaderLibrary PRIVATE
     library_header/window_frame.cpp
 )
 if(WIN32)
-    target_sources(YACReaderLibrary PRIVATE
+    target_sources(yacreaderlibrary_gui PRIVATE
         library_header/caption_buttons.h
         library_header/caption_buttons.cpp
         library_header/window_frame_windows.cpp
     )
 endif()
 if(APPLE)
-    target_sources(YACReaderLibrary PRIVATE library_header/window_frame_macos.mm)
+    target_sources(yacreaderlibrary_gui PRIVATE library_header/window_frame_macos.mm)
     set_source_files_properties(library_header/window_frame_macos.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 endif()
 
-target_include_directories(YACReaderLibrary PRIVATE
+target_include_directories(yacreaderlibrary_gui PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/db
     ${CMAKE_CURRENT_SOURCE_DIR}/themes
 )
 
-target_compile_definitions(YACReaderLibrary PRIVATE
+# PUBLIC: main.cpp (SERVER_RELEASE) and the window tests compile against the same defines.
+target_compile_definitions(yacreaderlibrary_gui PUBLIC
     SERVER_RELEASE
     YACREADER_LIBRARY
 )
@@ -383,6 +403,9 @@ set(yacreaderlibrary_image_files
     ${PROJECT_SOURCE_DIR}/images/shortcuts/shortcuts_group_visualization.svg
     ${PROJECT_SOURCE_DIR}/images/sidebar/libraryIcon.svg
     ${PROJECT_SOURCE_DIR}/images/sidebar/setRoot.svg
+    ${PROJECT_SOURCE_DIR}/images/sidebar/pathTreeIcon.svg
+    ${PROJECT_SOURCE_DIR}/images/sidebar/allItemsIcon.svg
+    ${PROJECT_SOURCE_DIR}/images/sidebar/trashIcon.svg
     ${PROJECT_SOURCE_DIR}/images/sidebar/expand.svg
     ${PROJECT_SOURCE_DIR}/images/sidebar/colapse.svg
     ${PROJECT_SOURCE_DIR}/images/sidebar/newLibraryIcon.svg
@@ -413,6 +436,8 @@ set(yacreaderlibrary_image_files
 )
 set(yacreaderlibrary_file_files
     ${PROJECT_SOURCE_DIR}/files/about.html
+    ${PROJECT_SOURCE_DIR}/files/about_zh_CN.html
+    ${PROJECT_SOURCE_DIR}/files/about_zh_TW.html
     ${PROJECT_SOURCE_DIR}/files/helpYACReaderLibrary.html
 )
 set(yacreaderlibrary_file_files_es
@@ -430,6 +455,7 @@ set_source_files_properties(
 set(yacreaderlibrary_qml_files
     ${CMAKE_CURRENT_SOURCE_DIR}/qml/GridComicsView.qml
     ${CMAKE_CURRENT_SOURCE_DIR}/qml/ComicGridDelegate.qml
+    ${CMAKE_CURRENT_SOURCE_DIR}/qml/LocateHighlight.qml
     ${CMAKE_CURRENT_SOURCE_DIR}/qml/EmptyInfoView.qml
     ${CMAKE_CURRENT_SOURCE_DIR}/qml/FolderCover.qml
     ${CMAKE_CURRENT_SOURCE_DIR}/qml/FolderGridDelegate.qml
@@ -461,6 +487,7 @@ set(yacreaderlibrary_qml_files
 set(yacreaderlibrary_qml_translation_files
     ${CMAKE_CURRENT_SOURCE_DIR}/qml/GridComicsView.qml
     ${CMAKE_CURRENT_SOURCE_DIR}/qml/ComicGridDelegate.qml
+    ${CMAKE_CURRENT_SOURCE_DIR}/qml/LocateHighlight.qml
     ${CMAKE_CURRENT_SOURCE_DIR}/qml/EmptyInfoView.qml
     ${CMAKE_CURRENT_SOURCE_DIR}/qml/FolderCover.qml
     ${CMAKE_CURRENT_SOURCE_DIR}/qml/FolderGridDelegate.qml
@@ -498,44 +525,44 @@ set(yacreaderlibrary_common_theme_image_files
     ${PROJECT_SOURCE_DIR}/images/appearance_config/theme-mode-custom.svg
 )
 
-qt_add_resources(YACReaderLibrary "yacreaderlibrary_images"
+qt_add_resources(yacreaderlibrary_gui "yacreaderlibrary_images"
     PREFIX "/"
     BASE "${PROJECT_SOURCE_DIR}"
     FILES
         ${yacreaderlibrary_image_files}
 )
-qt_add_resources(YACReaderLibrary "yacreaderlibrary_files"
+qt_add_resources(yacreaderlibrary_gui "yacreaderlibrary_files"
     PREFIX "/files"
     BASE "${PROJECT_SOURCE_DIR}/files"
     FILES
         ${yacreaderlibrary_file_files}
 )
-qt_add_resources(YACReaderLibrary "yacreaderlibrary_files_es"
+qt_add_resources(yacreaderlibrary_gui "yacreaderlibrary_files_es"
     PREFIX "/files"
     LANG "es_ES"
     BASE "${PROJECT_SOURCE_DIR}/files"
     FILES
         ${yacreaderlibrary_file_files_es}
 )
-qt_add_resources(YACReaderLibrary "yacreaderlibrary_changelog"
+qt_add_resources(yacreaderlibrary_gui "yacreaderlibrary_changelog"
     PREFIX "/files"
     BASE "${PROJECT_SOURCE_DIR}"
     FILES
         ${PROJECT_SOURCE_DIR}/CHANGELOG.md
 )
-qt_add_resources(YACReaderLibrary "yacreaderlibrary_qml"
+qt_add_resources(yacreaderlibrary_gui "yacreaderlibrary_qml"
     PREFIX "/"
     BASE "${CMAKE_CURRENT_SOURCE_DIR}"
     FILES
         ${yacreaderlibrary_qml_files}
 )
-qt_add_resources(YACReaderLibrary "yacreaderlibrary_themes"
+qt_add_resources(yacreaderlibrary_gui "yacreaderlibrary_themes"
     PREFIX "/themes"
     BASE "${CMAKE_CURRENT_SOURCE_DIR}/themes"
     FILES
         ${yacreaderlibrary_theme_files}
 )
-qt_add_resources(YACReaderLibrary "yacreaderlibrary_common_theme_images"
+qt_add_resources(yacreaderlibrary_gui "yacreaderlibrary_common_theme_images"
     PREFIX "/"
     BASE "${PROJECT_SOURCE_DIR}"
     FILES
@@ -550,7 +577,7 @@ if(WIN32 OR (UNIX AND NOT APPLE))
         ${CMAKE_CURRENT_SOURCE_DIR}/icon.ico
         PROPERTIES QT_RESOURCE_ALIAS "icon.ico"
     )
-    qt_add_resources(YACReaderLibrary "yacreaderlibrary_windows_resources"
+    qt_add_resources(yacreaderlibrary_gui "yacreaderlibrary_windows_resources"
         PREFIX "/"
         BASE "${PROJECT_SOURCE_DIR}"
         FILES
@@ -558,7 +585,7 @@ if(WIN32 OR (UNIX AND NOT APPLE))
     )
 endif()
 if(APPLE)
-    qt_add_resources(YACReaderLibrary "yacreaderlibrary_macos_resources"
+    qt_add_resources(yacreaderlibrary_gui "yacreaderlibrary_macos_resources"
         PREFIX "/"
         BASE "${CMAKE_CURRENT_SOURCE_DIR}"
         FILES
@@ -569,6 +596,7 @@ endif()
 # Translations
 set(yacreaderlibrary_translation_source_targets
     YACReaderLibrary
+    yacreaderlibrary_gui
     library_common
     db_helper
     comic_backend
@@ -579,6 +607,8 @@ set(yacreaderlibrary_translation_source_targets
     organize_files
     cbl
     cbl_gui
+    unified_library
+    library_features
 )
 qt_add_translations(YACReaderLibrary
     SOURCE_TARGETS ${yacreaderlibrary_translation_source_targets}
@@ -611,7 +641,9 @@ qt_add_lupdate(
     LUPDATE_TARGET YACReaderLibrary_source_lupdate
 )
 
-target_link_libraries(YACReaderLibrary PRIVATE
+# Everything the GUI objects need is PUBLIC: the app and the window tests both link this
+# library, and an OBJECT library's PRIVATE link entries are not passed on to its consumers.
+target_link_libraries(yacreaderlibrary_gui PUBLIC
     Qt6::Concurrent
     Qt6::Core
     Qt6::Gui
@@ -626,6 +658,8 @@ target_link_libraries(YACReaderLibrary PRIVATE
     Qt6::Core5Compat
     library_common
     db_helper
+    unified_library
+    library_features
     comic_backend
     common_gui
     rhi_flow_library
@@ -642,6 +676,14 @@ target_link_libraries(YACReaderLibrary PRIVATE
     QrCode
     KDSignalThrottler
 )
+
+if(WIN32)
+    # The Windows window frame calls DwmSetWindowAttribute; the window tests link the
+    # same objects, so the import library has to be PUBLIC too.
+    target_link_libraries(yacreaderlibrary_gui PUBLIC dwmapi)
+endif()
+
+target_link_libraries(YACReaderLibrary PRIVATE yacreaderlibrary_gui)
 
 # Copy server web files to build output for development (Linux uses DATADIR at runtime)
 if(WIN32 OR APPLE)

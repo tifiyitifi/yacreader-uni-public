@@ -62,7 +62,7 @@ YACReader::WhatsNewDialog::WhatsNewDialog(QWidget *parent)
     headerLabel->setAlignment(Qt::AlignCenter);
 
     versionLabel = new QLabel();
-    versionLabel->setText(VERSION);
+    versionLabel->setText(YACREADER_DISPLAY_VERSION);
     QFont versionLabelFont("Arial", 12, QFont::Normal);
     versionLabel->setFont(versionLabelFont);
     versionLabel->setAlignment(Qt::AlignCenter);

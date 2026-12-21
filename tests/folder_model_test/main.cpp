@@ -29,6 +29,7 @@ private slots:
     void reloadUpdatesAChangedFolder();
     void statusChangesUpdateTheRowsAndTheDatabase();
     void typeChangesTheWholeSubtree();
+    void aFailedTypeWriteLeavesTheTreeAlone();
     void renameUpdatesThePathOfTheSubtree();
     void addedFolderStartsEmpty();
     void nullNumberOfChildrenIsZero();
@@ -147,6 +148,28 @@ void FolderModelTest::typeChangesTheWholeSubtree()
     QCOMPARE(model.data(indexOf(model, 2), FolderModel::TypeRole).value<YACReader::FileType>(), YACReader::FileType::Manga);
     QCOMPARE(model.data(indexOf(model, 3), FolderModel::TypeRole).value<YACReader::FileType>(), YACReader::FileType::Manga);
     QCOMPARE(value("SELECT type FROM folder WHERE id = 3"), QString::number(int(YACReader::FileType::Manga)));
+}
+
+// A type is a write to the library: a file that refuses it must leave the rows,
+// the menus and the database on the type they had, not show a change that was
+// never stored.
+void FolderModelTest::aFailedTypeWriteLeavesTheTreeAlone()
+{
+    FolderModel model;
+    model.setupModelData(dataPath);
+    const auto series = indexOf(model, 2);
+    QCOMPARE(model.data(series, FolderModel::TypeRole).value<YACReader::FileType>(), YACReader::FileType::Comic);
+
+    QVERIFY(exec("CREATE TRIGGER no_folder_type_update BEFORE UPDATE ON folder "
+                 "BEGIN SELECT RAISE(ABORT, 'no'); END"));
+
+    model.updateFolderType({ series }, YACReader::FileType::Manga);
+    QCOMPARE(model.data(series, FolderModel::TypeRole).value<YACReader::FileType>(), YACReader::FileType::Comic);
+    QCOMPARE(value("SELECT type FROM folder WHERE id = 2"), QStringLiteral("0"));
+
+    model.updateTreeType(YACReader::FileType::Manga);
+    QCOMPARE(model.data(series, FolderModel::TypeRole).value<YACReader::FileType>(), YACReader::FileType::Comic);
+    QCOMPARE(value("SELECT type FROM folder WHERE id = 2"), QStringLiteral("0"));
 }
 
 void FolderModelTest::deleteFolderDeletesItsUnusedMissingComics()

@@ -168,7 +168,7 @@ void YACReaderLibraries::addLibrary(const QString &name, const QString &path)
 
 void YACReaderLibraries::load()
 {
-    QSettings settings(YACReader::getSettingsPath() + "/" + QCoreApplication::applicationName() + ".ini", QSettings::IniFormat);
+    QSettings settings(YACReader::getSettingsPath() + "/YACReaderLibrary.ini", QSettings::IniFormat);
 
     if (settings.value(LIBRARIES).isValid()) {
         QByteArray data = settings.value(LIBRARIES).toByteArray();
@@ -204,7 +204,7 @@ void YACReaderLibraries::load()
 
 bool YACReaderLibraries::save()
 {
-    QSettings settings(YACReader::getSettingsPath() + "/" + QCoreApplication::applicationName() + ".ini", QSettings::IniFormat);
+    QSettings settings(YACReader::getSettingsPath() + "/YACReaderLibrary.ini", QSettings::IniFormat);
 
     QByteArray data;
     QDataStream out(&data, QIODevice::WriteOnly);

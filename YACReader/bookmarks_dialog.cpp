@@ -99,9 +99,16 @@ BookmarksDialog::BookmarksDialog(QWidget *parent)
     setLayout(l);
 }
 
+void BookmarksDialog::setPageLabelProvider(std::function<QString(int page)> provider)
+{
+    pageLabelProvider = std::move(provider);
+}
+
 void BookmarksDialog::setBookmarks(const Bookmarks &bm)
 {
     lastPage = bm.getLastPage();
+    pageNumbers = QList<int>(4, -1);
+    pageNumbers[0] = lastPage;
     if (lastPage > 0) {
         QPixmap p = QPixmap::fromImage(bm.getLastPagePixmap());
         if (p.isNull()) {
@@ -119,7 +126,9 @@ void BookmarksDialog::setBookmarks(const Bookmarks &bm)
     QList<int> l = bm.getBookmarkPages();
     int s = l.count();
     for (int i = 0; i < s; i++) {
-        pages.at(i + 1)->setText(QString::number(l.at(i) + 1));
+        pageNumbers[i + 1] = l.at(i);
+        const QString label = pageLabelProvider ? pageLabelProvider(l.at(i)) : QString::number(l.at(i) + 1);
+        pages.at(i + 1)->setText(label);
         QPixmap p = QPixmap::fromImage(bm.getBookmarkPixmap(l.at(i)));
         if (p.isNull()) {
             images.at(i + 1)->setAlignment(Qt::AlignHCenter | Qt::AlignVCenter);
@@ -139,16 +148,17 @@ void BookmarksDialog::setBookmarks(const Bookmarks &bm)
 bool BookmarksDialog::eventFilter(QObject *obj, QEvent *event)
 {
     if (event->type() == QEvent::MouseButtonPress) {
-        if (obj == images.at(0)) {
+        if (obj == images.at(0) || obj == pages.at(0)) {
             emit goToPage(lastPage);
             close();
             event->accept();
         }
         for (int i = 1; i <= 3; i++) {
-            if (obj == images.at(i)) {
-                bool b;
-                int page = pages.at(i)->text().toInt(&b) - 1;
-                if (b) {
+            if (obj == images.at(i) || obj == pages.at(i)) {
+                // The label may show a virtual page number, which cannot be
+                // parsed back to a page of the file.
+                const int page = pageNumbers.value(i, -1);
+                if (page >= 0) {
                     emit goToPage(page);
                     close();
                 }

@@ -28,6 +28,7 @@ private slots:
     void folderRowsHaveOnlyTheirTitle();
     void roleNames();
     void listCardsReplaceTheOtherRows();
+    void directoryCardsNameTheirKindAndLibrary();
     void removedRowsUpdateTheSourceIndexOfTheNextRows();
 
 private:
@@ -217,6 +218,51 @@ void GridContentModelTest::listCardsReplaceTheOtherRows()
     grid.setComicModel(&comics);
     QCOMPARE(grid.rowCount(), 2);
     QCOMPARE(grid.index(0, 0).data(GridContentModel::ItemKindRole).toInt(), int(GridContentModel::ComicItem));
+}
+
+void GridContentModelTest::directoryCardsNameTheirKindAndLibrary()
+{
+    GridContentModel grid;
+    QAbstractItemModelTester tester(&grid, QAbstractItemModelTester::FailureReportingMode::QtTest);
+
+    GridListCard library;
+    library.kind = GridListCard::Directory;
+    library.name = "first";
+    library.libraryPath = "/libraries/first";
+    library.folderId = 1;
+    library.isLibraryRoot = true;
+    library.icon = QUrl::fromLocalFile("/icons/library.svg");
+
+    GridListCard folder;
+    folder.kind = GridListCard::Directory;
+    folder.name = "Batman";
+    folder.libraryPath = "/libraries/first";
+    folder.folderId = 2;
+    folder.subtitle = "first";
+
+    grid.setListCards({ library, folder });
+
+    QCOMPARE(grid.rowCount(), 2);
+    QCOMPARE(grid.index(0, 0).data(GridContentModel::CardKindRole).toString(), QString("library"));
+    QCOMPARE(grid.index(0, 0).data(GridContentModel::SubtitleRole).toString(), QString());
+    QCOMPARE(grid.index(0, 0).data(GridContentModel::IconPathRole).toUrl(), library.icon);
+    // a folder of a library keeps the folder shape, and the library is its subtitle
+    QCOMPARE(grid.index(1, 0).data(GridContentModel::CardKindRole).toString(), QString("folder"));
+    QCOMPARE(grid.index(1, 0).data(GridContentModel::SubtitleRole).toString(), QString("first"));
+    QCOMPARE(grid.listCardAt(1).libraryPath, QString("/libraries/first"));
+    QCOMPARE(grid.listCardAt(1).folderId, 2ULL);
+
+    // The same page set again is the page that is already on screen: no reset of the
+    // delegates.
+    QSignalSpy resetSpy(&grid, &QAbstractItemModel::modelReset);
+    grid.setListCards({ library, folder });
+    QCOMPARE(resetSpy.count(), 0);
+
+    // one card changed: the page is built again
+    folder.subtitle = "second";
+    grid.setListCards({ library, folder });
+    QCOMPARE(resetSpy.count(), 1);
+    QCOMPARE(grid.index(1, 0).data(GridContentModel::SubtitleRole).toString(), QString("second"));
 }
 
 void GridContentModelTest::removedRowsUpdateTheSourceIndexOfTheNextRows()

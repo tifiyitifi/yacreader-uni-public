@@ -20,8 +20,8 @@ void YACReaderLibrariesTest::renamePreservesLibraryIdentityAndPath()
 
     const auto comicsPath = temporaryDirectory.filePath("comics");
     const auto mangaPath = temporaryDirectory.filePath("manga");
-    QVERIFY(QDir().mkpath(QDir(comicsPath).filePath(".yacreaderlibrary")));
-    QVERIFY(QDir().mkpath(QDir(mangaPath).filePath(".yacreaderlibrary")));
+    QVERIFY(QDir().mkpath(QDir(comicsPath).filePath(".yacreaderunilibrary")));
+    QVERIFY(QDir().mkpath(QDir(mangaPath).filePath(".yacreaderunilibrary")));
 
     YACReaderLibraries libraries;
     libraries.addLibrary("Comics", comicsPath);
@@ -48,7 +48,7 @@ void YACReaderLibrariesTest::removingUnknownLibraryDoesNothing()
     QVERIFY(temporaryDirectory.isValid());
 
     const auto libraryPath = temporaryDirectory.filePath("library");
-    QVERIFY(QDir().mkpath(QDir(libraryPath).filePath(".yacreaderlibrary")));
+    QVERIFY(QDir().mkpath(QDir(libraryPath).filePath(".yacreaderunilibrary")));
 
     YACReaderLibraries libraries;
     libraries.addLibrary("Library", libraryPath);

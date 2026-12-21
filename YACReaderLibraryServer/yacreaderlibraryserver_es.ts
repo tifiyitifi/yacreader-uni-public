@@ -4,7 +4,7 @@
 <context>
     <name>DBHelper</name>
     <message>
-        <location filename="../YACReaderLibrary/db_helper.cpp" line="1872"/>
+        <location filename="../YACReaderLibrary/db_helper.cpp" line="2148"/>
         <source>The folder entry could not be found in the library database.</source>
         <translation>No se ha encontrado la entrada de la carpeta en la base de datos de la biblioteca.</translation>
     </message>
@@ -12,23 +12,23 @@
 <context>
     <name>FileComic</name>
     <message>
-        <location filename="../common/comic.cpp" line="503"/>
+        <location filename="../common/comic.cpp" line="531"/>
         <source>CRC error on page (%1): some of the pages will not be displayed correctly</source>
         <translation>Error CRC en la página (%1): algunas de las páginas no se mostrarán correctamente</translation>
     </message>
     <message>
-        <location filename="../common/comic.cpp" line="510"/>
+        <location filename="../common/comic.cpp" line="538"/>
         <source>Unknown error opening the file</source>
         <translation>Error desconocido al abrir el archivo</translation>
     </message>
     <message>
-        <location filename="../common/comic.cpp" line="617"/>
+        <location filename="../common/comic.cpp" line="645"/>
         <source>7z not found</source>
         <translation>7z no encontrado</translation>
     </message>
     <message>
-        <location filename="../common/comic.cpp" line="623"/>
-        <location filename="../common/comic.cpp" line="639"/>
+        <location filename="../common/comic.cpp" line="651"/>
+        <location filename="../common/comic.cpp" line="672"/>
         <source>Format not supported</source>
         <translation>Formato no soportado</translation>
     </message>
@@ -36,29 +36,34 @@
 <context>
     <name>LibraryCreator</name>
     <message>
-        <location filename="../YACReaderLibrary/library_creator.cpp" line="172"/>
+        <location filename="../YACReaderLibrary/library_creator.cpp" line="274"/>
         <source>Unable to create the library data folder: %1. Check folder access and available disk space.</source>
         <translation>No se pudo crear la carpeta de datos de la biblioteca: %1. Comprueba el acceso a la carpeta y el espacio disponible.</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/library_creator.cpp" line="177"/>
+        <location filename="../YACReaderLibrary/library_creator.cpp" line="279"/>
         <source>The library data folder is missing: %1. Restore it or recreate the library before updating.</source>
         <translation>Falta la carpeta de datos de la biblioteca: %1. Restáurala o vuelve a crear la biblioteca antes de actualizar.</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/library_creator.cpp" line="225"/>
+        <location filename="../YACReaderLibrary/library_creator.cpp" line="327"/>
         <source>The library database is missing: %1. Restore a backup or recreate the library before updating.</source>
         <translation>Falta la base de datos de la biblioteca: %1. Restaura una copia de seguridad o vuelve a crear la biblioteca antes de actualizar.</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/library_creator.cpp" line="262"/>
-        <location filename="../YACReaderLibrary/library_creator.cpp" line="324"/>
+        <location filename="../YACReaderLibrary/library_creator.cpp" line="341"/>
+        <source>The library folder is empty: %1. Nothing was changed. Restore the library files (an external drive or network location may be disconnected) and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../YACReaderLibrary/library_creator.cpp" line="376"/>
+        <location filename="../YACReaderLibrary/library_creator.cpp" line="438"/>
         <source>Unable to start a library database transaction: %1</source>
         <translation>No se pudo iniciar una transacción en la base de datos de la biblioteca: %1</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/library_creator.cpp" line="280"/>
-        <location filename="../YACReaderLibrary/library_creator.cpp" line="355"/>
+        <location filename="../YACReaderLibrary/library_creator.cpp" line="394"/>
+        <location filename="../YACReaderLibrary/library_creator.cpp" line="484"/>
         <source>Unable to commit the library database: %1</source>
         <translation>No se pudo confirmar la transacción en la base de datos de la biblioteca: %1</translation>
     </message>
@@ -66,42 +71,42 @@
 <context>
     <name>LibraryMaintenanceLock</name>
     <message>
-        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="319"/>
+        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="488"/>
         <source>The library lock owner changed. Retry the operation and review the new owner before recovering it.</source>
         <translation>El propietario del bloqueo de la biblioteca ha cambiado. Reintenta la operación y revisa el nuevo propietario antes de recuperar el acceso.</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="323"/>
+        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="492"/>
         <source>Unable to remove the maintenance lock: %1. Make sure the file is not read-only and that you can write to the library data folder, then retry.</source>
         <translation>No se pudo eliminar el bloqueo de mantenimiento: %1. Asegúrate de que el archivo no sea de solo lectura y de que puedas escribir en la carpeta de datos de la biblioteca, y vuelve a intentarlo.</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="379"/>
+        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="548"/>
         <source>A folder is occupying the maintenance lock file path: %1. Rename or move that folder before retrying.</source>
         <translation>Una carpeta ocupa la ruta del archivo de bloqueo de mantenimiento: %1. Renómbrala o muévela antes de reintentar.</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="381"/>
+        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="550"/>
         <source>Unable to create the library lock file: %1. Check write permissions for the library data folder.</source>
         <translation>No se pudo crear el archivo de bloqueo de la biblioteca: %1. Comprueba los permisos de escritura de la carpeta de datos de la biblioteca.</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="383"/>
+        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="552"/>
         <source>The library data folder is missing: %1. Restore the folder or recreate the library before updating it.</source>
         <translation>Falta la carpeta de datos de la biblioteca: %1. Restaura la carpeta o vuelve a crear la biblioteca antes de actualizarla.</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="389"/>
+        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="558"/>
         <source>The library has a maintenance lock whose owner could not be verified (%1)%2</source>
         <translation>La biblioteca tiene un bloqueo de mantenimiento cuyo propietario no se pudo verificar (%1)%2</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="390"/>
+        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="559"/>
         <source>Another maintenance operation is using this library (%1)%2</source>
         <translation>Otra operación de mantenimiento está usando esta biblioteca (%1)%2</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="386"/>
+        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="555"/>
         <source>Unable to create the library lock file: %1. Check available disk space and access to the library data folder.</source>
         <translation>No se pudo crear el archivo de bloqueo de la biblioteca: %1. Comprueba el espacio disponible y el acceso a la carpeta de datos de la biblioteca.</translation>
     </message>
@@ -109,7 +114,7 @@
 <context>
     <name>QCoreApplication</name>
     <message>
-        <location filename="main.cpp" line="83"/>
+        <location filename="main.cpp" line="88"/>
         <source>
 YACReaderLibraryServer is the headless (no GUI) version of YACReaderLibrary.
 
@@ -396,6 +401,156 @@ Para conocer los ajustes disponibles, consulta la documentación en https://raw.
     </message>
 </context>
 <context>
+    <name>YACReader</name>
+    <message>
+        <location filename="../YACReaderLibrary/yacreader_local_server.cpp" line="699"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="326"/>
+        <source>A comic can only be deleted permanently from the Trash.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="180"/>
+        <source>The destination folder could not be created.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="183"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="344"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="487"/>
+        <source>The comic file could not be moved. Close any program using it and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="266"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="269"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="275"/>
+        <source>The comic could not be removed from the trash.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="307"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="383"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="424"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="454"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="530"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="567"/>
+        <source>The library is not configured.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="311"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="387"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="428"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="458"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="536"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="573"/>
+        <source>The library database could not be opened.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="316"/>
+        <source>The comic is not part of this library any more.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="320"/>
+        <source>The comic is not inside the library.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="330"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="438"/>
+        <source>The comic file could not be moved to the recycle bin. Close any program using it and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="334"/>
+        <source>The comic could not be removed from the library.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="338"/>
+        <source>The file was deleted, but the library could not forget the comic.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="348"/>
+        <source>deleted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="360"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="366"/>
+        <source>The comic could not be moved to the trash. The file was put back.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="380"/>
+        <source>The comic is already in the trash. Delete it permanently with Shift+Delete.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="391"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="395"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="432"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="436"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="462"/>
+        <source>The comic is not in the trash any more.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="403"/>
+        <source>deleting</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="405"/>
+        <source>The comic file could not be deleted. Close any program using it and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="443"/>
+        <source>The file was moved to the recycle bin, but the library could not forget the comic.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="466"/>
+        <source>The metadata of this comic is not in the library any more.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="483"/>
+        <source>The file of this comic is not in the trash any more.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="488"/>
+        <source>restored</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="492"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="518"/>
+        <source>The comic could not be restored. The file was left in the trash.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="544"/>
+        <source>The trash could not be read.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="587"/>
+        <source>The comics of this folder could not be read.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="604"/>
+        <source>Some comics of this folder could not be deleted.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>YACReader::XMLInfoLibraryScanner</name>
     <message>
         <location filename="../YACReaderLibrary/xml_info_library_scanner.cpp" line="64"/>
@@ -431,6 +586,14 @@ Para conocer los ajustes disponibles, consulta la documentación en https://raw.
         <location filename="../YACReaderLibrary/xml_info_library_scanner.cpp" line="157"/>
         <source>Unable to update XML metadata for %1.</source>
         <translation>No se pudieron actualizar los metadatos XML de %1.</translation>
+    </message>
+</context>
+<context>
+    <name>YACReaderLibrary</name>
+    <message>
+        <location filename="../YACReaderLibrary/yacreader_local_server.cpp" line="506"/>
+        <source>YACReader Library is running without a window, so it cannot show comics.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 </TS>

@@ -23,6 +23,16 @@ Rectangle {
 
     signal currentCoverChanged(int index)
 
+    // locate-in-library: the row the flow has to scroll to and mark. The list keeps its own
+    // current index, and the highlight follows the row on screen.
+    function revealLocateTarget() {
+        const row = currentIndexHelper.locateSourceRow
+        if (row < 0 || row >= list.count)
+            return
+        list.currentIndex = row
+        list.positionViewAtIndex(row, ListView.Center)
+    }
+
     Rectangle {
         id: background
         color: backgroundBlurOverlayColor
@@ -198,6 +208,21 @@ Rectangle {
                     border {
                         color: comicCoverBorderColor
                         width: 1
+                    }
+                }
+
+                // locate-in-library: the blue frame the reader's Locate in library sweeps
+                // over the cover. The loader keeps the canvas out of the covers that are
+                // not the located row.
+                Loader {
+                    anchors.fill: coverElement
+                    anchors.margins: -2
+                    active: index === currentIndexHelper.locateSourceRow
+                    sourceComponent: Component {
+                        LocateHighlight {
+                            active: true
+                            revision: currentIndexHelper.locateRevision
+                        }
                     }
                 }
 

@@ -1,6 +1,7 @@
 #include "continuous_page_provider.h"
 
 #include "render.h"
+#include "spread_join/spread_compose.h"
 
 #include <QRunnable>
 #include <QThread>
@@ -12,6 +13,28 @@ namespace {
 // Keep a few pages beyond the requested window cached so a small scroll back
 // does not force an immediate re-decode.
 constexpr int kEvictMargin = 2;
+
+// spread-join: the scan reports one page at a time, so most of these arrays only
+// add one entry. Rebuilding every composed pair on each report would flash the
+// layout, so only pairs whose analysis actually changed are dropped.
+bool samePair(const SpreadJoin::SpreadAnalysis &a, const SpreadJoin::SpreadAnalysis &b)
+{
+    return a.continuous == b.continuous && a.overlap == b.overlap && a.seamSide == b.seamSide &&
+            a.trimA == b.trimA && a.trimB == b.trimB;
+}
+
+bool samePairs(const QVector<SpreadJoin::SpreadAnalysis> &first, const QVector<SpreadJoin::SpreadAnalysis> &second)
+{
+    if (first.size() != second.size()) {
+        return false;
+    }
+    for (int index = 0; index < first.size(); ++index) {
+        if (!samePair(first.at(index), second.at(index))) {
+            return false;
+        }
+    }
+    return true;
+}
 }
 
 // Decodes one page off the GUI thread (load + rotate + filters, matching
@@ -112,6 +135,7 @@ void ContinuousPageProvider::setRender(Render *r)
 void ContinuousPageProvider::setNumPages(int numPages)
 {
     numPagesValue = std::max(0, numPages);
+    joinedAnalyses.clear();
     invalidateAll();
 }
 
@@ -121,7 +145,59 @@ void ContinuousPageProvider::reset()
     requestedFirst = 0;
     requestedLast = -1;
     rawDataReady.clear();
+    joinedAnalyses.clear();
     invalidateAll();
+}
+
+bool ContinuousPageProvider::setJoinedSpreads(const QVector<SpreadJoin::SpreadAnalysis> &analyses)
+{
+    if (samePairs(joinedAnalyses, analyses)) {
+        return false;
+    }
+
+    // Keep the composed picture of every pair whose analysis did not change: the
+    // scan only appends results, and recomposing the visible pairs on every
+    // scanned page would make the strip flicker.
+    QHash<int, QImage> previous = joinedCache;
+    joinedCache.clear();
+    const int kept = qMin(joinedAnalyses.size(), analyses.size());
+    for (int start = 0; start < kept; ++start) {
+        if (samePair(joinedAnalyses.at(start), analyses.at(start))) {
+            auto entry = previous.constFind(start);
+            if (entry != previous.constEnd()) {
+                joinedCache.insert(start, entry.value());
+            }
+        }
+    }
+
+    joinedAnalyses = analyses;
+
+    // When the halves are already decoded, the new picture can be built right
+    // away; otherwise the delivery of the second half does it.
+    for (int start = 0; start < joinedAnalyses.size(); ++start) {
+        if (!joinedAnalyses.at(start).continuous || joinedCache.contains(start)) {
+            continue;
+        }
+        if (composeJoinedPair(start)) {
+            emit pageReady(start);
+        }
+    }
+    return true;
+}
+
+bool ContinuousPageProvider::pageStartsJoinedSpread(int page) const
+{
+    return page >= 0 && page < joinedAnalyses.size() && joinedAnalyses.at(page).continuous;
+}
+
+bool ContinuousPageProvider::pageIsHidden(int page) const
+{
+    return page > 0 && page - 1 < joinedAnalyses.size() && joinedAnalyses.at(page - 1).continuous;
+}
+
+int ContinuousPageProvider::slotStartFor(int page) const
+{
+    return pageIsHidden(page) ? page - 1 : page;
 }
 
 void ContinuousPageProvider::setRotation(int degrees)
@@ -168,10 +244,12 @@ void ContinuousPageProvider::requestRange(int firstPage, int lastPage)
     requestedFirst = firstPage;
     requestedLast = lastPage;
 
-    const int keepMin = std::max(0, firstPage - kEvictMargin);
-    const int keepMax = std::min(numPagesValue - 1, lastPage + kEvictMargin);
+    // The window is expressed in source pages, but a pair is one slot: keep and
+    // decode both halves whenever either of them is in it.
+    const int keepMin = std::max(0, slotStartFor(firstPage) - kEvictMargin);
+    const int keepMax = std::min(numPagesValue - 1, slotStartFor(lastPage) + 1 + kEvictMargin);
 
-    // Evict cached pages outside the kept window.
+    // Evict cached pages and composed pairs outside the kept window.
     for (auto it = cache.begin(); it != cache.end();) {
         if (it.key() < keepMin || it.key() > keepMax) {
             it = cache.erase(it);
@@ -179,23 +257,70 @@ void ContinuousPageProvider::requestRange(int firstPage, int lastPage)
             ++it;
         }
     }
-
-    // Schedule decode for requested pages whose raw bytes are loaded and that
-    // are not already decoded or in flight.
-    for (int i = firstPage; i <= lastPage; ++i) {
-        if (rawDataReady.contains(i) && !cache.contains(i) && !pending.contains(i)) {
-            scheduleDecode(i);
+    for (auto it = joinedCache.begin(); it != joinedCache.end();) {
+        if (it.key() < keepMin || it.key() > keepMax) {
+            it = joinedCache.erase(it);
+        } else {
+            ++it;
         }
+    }
+
+    // Schedule decode for the slots in the window: a pair start stands for both
+    // of its pages, a hidden page never decodes on its own.
+    for (int i = firstPage; i <= lastPage; ++i) {
+        const int start = slotStartFor(i);
+        requestDecode(start);
+        if (pageStartsJoinedSpread(start)) {
+            requestDecode(start + 1);
+        }
+    }
+}
+
+void ContinuousPageProvider::requestDecode(int pageIndex)
+{
+    if (pageIndex < 0 || pageIndex >= numPagesValue) {
+        return;
+    }
+    if (rawDataReady.contains(pageIndex) && !cache.contains(pageIndex) && !pending.contains(pageIndex)) {
+        scheduleDecode(pageIndex);
     }
 }
 
 const QImage *ContinuousPageProvider::image(int pageIndex) const
 {
+    // The second half of a pair has no slot of its own.
+    if (pageIsHidden(pageIndex)) {
+        return nullptr;
+    }
+
+    auto joined = joinedCache.constFind(pageIndex);
+    if (joined != joinedCache.constEnd() && !joined.value().isNull()) {
+        return &joined.value();
+    }
+
     auto it = cache.constFind(pageIndex);
     if (it == cache.constEnd() || it.value().isNull()) {
         return nullptr;
     }
     return &it.value();
+}
+
+bool ContinuousPageProvider::composeJoinedPair(int start)
+{
+    if (!pageStartsJoinedSpread(start) || start + 1 >= numPagesValue) {
+        return false;
+    }
+
+    auto first = cache.constFind(start);
+    auto second = cache.constFind(start + 1);
+    if (first == cache.constEnd() || second == cache.constEnd() || first.value().isNull() || second.value().isNull()) {
+        return false;
+    }
+
+    const SpreadJoin::SpreadAnalysis &analysis = joinedAnalyses.at(start);
+    const bool pageAOnLeft = analysis.seamSide != SpreadJoin::SeamSide::BOnLeft;
+    joinedCache.insert(start, SpreadJoin::composeSpread(first.value(), second.value(), rotation, pageAOnLeft, analysis.trimA, analysis.trimB, analysis.overlap));
+    return true;
 }
 
 void ContinuousPageProvider::onRawDataReady(int page)
@@ -204,13 +329,17 @@ void ContinuousPageProvider::onRawDataReady(int page)
         rawDataReady.insert(page);
     }
 
-    if (page < requestedFirst || page > requestedLast) {
+    // A page belongs to a slot: the first half of a pair asks for the second one
+    // too, and the second half waits for the first.
+    const int start = slotStartFor(page);
+    if (start < requestedFirst || start > requestedLast + 1) {
         return;
     }
-    if (cache.contains(page) || pending.contains(page)) {
-        return;
+
+    requestDecode(start);
+    if (pageStartsJoinedSpread(start)) {
+        requestDecode(start + 1);
     }
-    scheduleDecode(page);
 }
 
 void ContinuousPageProvider::scheduleDecode(int pageIndex)
@@ -240,11 +369,22 @@ void ContinuousPageProvider::deliverDecodedImage(int pageIndex, quint64 generati
     }
 
     // Ignore results that fell outside the current window while decoding.
-    if (pageIndex < std::max(0, requestedFirst - kEvictMargin) || pageIndex > requestedLast + kEvictMargin) {
+    if (pageIndex < std::max(0, requestedFirst - kEvictMargin) || pageIndex > requestedLast + kEvictMargin + 1) {
         return;
     }
 
     cache.insert(pageIndex, std::move(decoded));
+
+    // spread-join: a pair is published as one picture, and only once both halves
+    // are there. Publishing the first half alone would reflow the layout twice.
+    if (pageStartsJoinedSpread(pageIndex) || pageIsHidden(pageIndex)) {
+        const int start = slotStartFor(pageIndex);
+        if (composeJoinedPair(start)) {
+            emit pageReady(start);
+        }
+        return;
+    }
+
     emit pageReady(pageIndex);
 }
 
@@ -252,6 +392,7 @@ void ContinuousPageProvider::invalidateAll()
 {
     ++generation;
     cache.clear();
+    joinedCache.clear();
     pending.clear();
     decodePool.clear();
 }

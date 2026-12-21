@@ -162,6 +162,18 @@ public:
     static bool createComicInfoTable9_14(QSqlDatabase &database, QString tableName);
     static bool createV8Tables(QSqlDatabase &database);
     static bool createV10_5Tables(QSqlDatabase &database);
+    // webtoon: the measurement of a comic and the position inside the page
+    static bool createWebtoonStateTable(QSqlDatabase &database);
+    // page-edit: the cut plan of a comic and the copies it produced
+    static bool createCutPlanTables(QSqlDatabase &database);
+    // page-ops: the orientation of each page of a comic
+    static bool createPageTransformTable(QSqlDatabase &database);
+    // spread-join: the automatic scan of a page manga and the reader's manual verdicts
+    static bool createSpreadTables(QSqlDatabase &database);
+    // comics deleted with the `trash` policy, waiting for a restore or a permanent delete
+    static bool createTrashComicTable(QSqlDatabase &database);
+    // index on comic_info.lastTimeOpened, which the history list and "continue reading" order by
+    static bool ensureHistoryIndex(QSqlDatabase &database);
     static bool createV10_5_3Indexes(QSqlDatabase &database);
     static bool createPlaceholderTable(QSqlDatabase &database);
     static bool createReadingListEntryTable(QSqlDatabase &database);
@@ -179,6 +191,9 @@ public:
     static int compareVersions(const QString &v1, const QString v2); // retorna <0 si v1 < v2, 0 si v1 = v2 y >0 si v1 > v2
     static bool updateToCurrentVersion(const QString &libraryPath, bool maintenanceLockHeld = false);
     static bool backupLibrary(const QString &libraryPath, DatabaseBackupReason reason, QString *error = nullptr, const QString &destinationPath = { }, const QString &protectedBackup = { });
+    // unified-library: copy the database, covers, id and deleted comics of a library created by
+    // another YACReader version into Uni's own metadata folder, leaving the original untouched.
+    static bool copyLibraryToOwnDataFolder(const QString &libraryPath, QString *error = nullptr);
     static DatabaseRestoreResult restoreLibrary(const QString &libraryPath, const QString &backupPath, bool allowInvalidCurrent = false, bool removeStaleLock = false);
     static bool recoverInterruptedRestore(const QString &libraryPath, QString *error = nullptr, bool maintenanceLockHeld = false, QLockFile::LockError *lockError = nullptr);
     static bool prepareForRecreation(const QString &libraryPath, QString *error = nullptr, bool maintenanceLockHeld = false);

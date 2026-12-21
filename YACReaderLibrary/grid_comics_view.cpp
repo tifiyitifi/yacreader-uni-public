@@ -31,6 +31,10 @@
 #include <utility>
 
 namespace {
+// locate-in-library: the frame lasts about a second. The row is kept a little longer, so a
+// delegate that the scroll creates after the request still starts its own frame.
+constexpr int LocateHighlightLifetimeMs = 2500;
+
 QString pixmapDataUrl(const QPixmap &pixmap)
 {
     if (pixmap.isNull())
@@ -49,6 +53,16 @@ GridComicsView::GridComicsView(QWidget *parent)
 {
     qmlRegisterUncreatableType<GridContentModel>("com.yacreader.GridContentModel", 1, 0, "GridContentModel", QStringLiteral("GridContentModel is provided by GridComicsView"));
 
+    connect(contentModel, &QAbstractItemModel::rowsRemoved, this, [this](const QModelIndex &, int, int) {
+        QMetaObject::invokeMethod(this, [this] { logGridRows("rowsRemoved"); }, Qt::QueuedConnection);
+    });
+    connect(contentModel, &QAbstractItemModel::rowsInserted, this, [this](const QModelIndex &, int, int) {
+        QMetaObject::invokeMethod(this, [this] { logGridRows("rowsInserted"); }, Qt::QueuedConnection);
+    });
+    connect(contentModel, &QAbstractItemModel::modelReset, this, [this] {
+        QMetaObject::invokeMethod(this, [this] { logGridRows("modelReset"); }, Qt::QueuedConnection);
+    });
+
     settings = new QSettings(YACReader::getSettingsPath() + "/YACReaderLibrary.ini", QSettings::IniFormat, this);
     settings->beginGroup("libraryConfig");
 
@@ -56,9 +70,19 @@ GridComicsView::GridComicsView(QWidget *parent)
 
     selectionHelper = new YACReaderComicsSelectionHelper(this);
     connect(selectionHelper, &YACReaderComicsSelectionHelper::selectionChanged, this, [this]() {
-        emit comicSelectionStateChanged(selectionHelper->numItemsSelected() > 0);
+        const auto selectedCount = selectionHelper->numItemsSelected();
+        emit comicSelectionStateChanged(selectedCount > 0);
         emit comicSelectionChanged();
         emit selectedComicsInfoChanged();
+
+        // The info panel follows the selection, not only the focused row: reducing a selection
+        // to one comic has to show that comic, and clearing it has to empty the panel.
+        if (showInfoAction == nullptr || !showInfoAction->isChecked() || focusedFolderIndex.isValid())
+            return;
+        if (selectedCount == 1)
+            updateInfoForIndex(selectionHelper->currentIndex().row());
+        else if (selectedCount == 0)
+            updateInfoForIndex(-1);
     });
 
     comicInfoHelper = new YACReaderComicInfoHelper(this);
@@ -239,6 +263,17 @@ void GridComicsView::saveViewConfig()
     settings->setValue(COMICS_GRID_INFO_WIDTH, infoWidth);
 }
 
+void GridComicsView::logGridRows(const char *why)
+{
+    auto *rootObject = view == nullptr ? nullptr : view->rootObject();
+    auto *grid = rootObject == nullptr ? nullptr : rootObject->findChild<QQuickItem *>(QStringLiteral("grid"));
+    QLOG_DEBUG() << "[grid]" << why
+                 << "comic rows" << (model == nullptr ? -1 : model->rowCount())
+                 << "view rows" << (contentModel == nullptr ? -1 : contentModel->rowCount())
+                 << "grid count" << (grid == nullptr ? -1 : grid->property("count").toInt())
+                 << "folders" << (contentModel == nullptr ? -1 : contentModel->visibleFolderCount());
+}
+
 void GridComicsView::setModel(ComicModel *model)
 {
     if (model == nullptr)
@@ -393,6 +428,33 @@ void GridComicsView::scrollTo(const QModelIndex &mi, QAbstractItemView::ScrollHi
     Q_UNUSED(hint);
 }
 
+void GridComicsView::revealComic(const QModelIndex &index)
+{
+    if (!index.isValid() || model == nullptr)
+        return;
+
+    // The selection and the current row can be set now; the scroll and the frame need the
+    // delegate of the row, which the grid builds after the model reset of the folder load.
+    setCurrentIndex(index);
+
+    locateRow = index.row();
+    ++locateCount;
+    emit locateChanged();
+
+    QTimer::singleShot(0, this, [this] {
+        if (auto *root = view->rootObject())
+            QMetaObject::invokeMethod(root, "revealLocateTarget");
+    });
+
+    QTimer::singleShot(LocateHighlightLifetimeMs, this, [this] {
+        if (locateRow < 0)
+            return;
+        locateRow = -1;
+        ++locateCount;
+        emit locateChanged();
+    });
+}
+
 void GridComicsView::toFullScreen()
 {
     toolbar->hide();
@@ -471,7 +533,15 @@ void GridComicsView::updateBannerSettings()
 
 void GridComicsView::rate(int index, int rating)
 {
-    model->updateRating(rating, model->index(index, 0));
+    if (model == nullptr)
+        return;
+
+    const auto comic = model->index(index, 0);
+    // A row that cannot be edited, like a placeholder, does not change the rows in memory.
+    if (!model->supports(comic, ComicAction::SetReadState))
+        return;
+
+    model->updateRating(rating, comic);
 }
 
 void GridComicsView::requestItemContextMenu(const QPoint &point, int viewRow)
@@ -491,6 +561,11 @@ void GridComicsView::requestItemContextMenu(const QPoint &point, int viewRow)
 void GridComicsView::requestOpenLibraryFolder()
 {
     emit openLibraryFolderRequested();
+}
+
+void GridComicsView::suspendContentResets()
+{
+    contentModel->suspendSourceChanges();
 }
 
 void GridComicsView::setFolderModel(FolderModel *model, const QModelIndex &folderIndex, const QString &rootName, const QVariantMap &libraryInfo)
@@ -547,6 +622,9 @@ void GridComicsView::setCurrentList(const QModelIndex &listIndex)
             kind = QStringLiteral("recent");
             recentDays = settings->value(NUM_DAYS_TO_CONSIDER_RECENT, 1).toInt();
             break;
+        case ReadingListModel::TypeSpecialList::History:
+            kind = QStringLiteral("history");
+            break;
         }
         break;
     }
@@ -593,6 +671,8 @@ void GridComicsView::updateCurrentListIcon()
     else if (kind == QStringLiteral("reading"))
         icon = theme.emptyContainer.emptyCurrentReadingsIcon;
     else if (kind == QStringLiteral("recent"))
+        icon = theme.emptyContainer.emptyRecentIcon;
+    else if (kind == QStringLiteral("history"))
         icon = theme.emptyContainer.emptyRecentIcon;
     else if (kind == QStringLiteral("tag"))
         icon = theme.emptyContainer.emptyLabelIcons.value(currentLocationInfo.value(QStringLiteral("labelColor")).toInt());
@@ -669,6 +749,16 @@ int GridComicsView::selectedComicCount() const
 QVariantMap GridComicsView::selectedComicsInfo() const
 {
     return selectionHelper->selectionInfo();
+}
+
+int GridComicsView::locateSourceRow() const
+{
+    return locateRow;
+}
+
+int GridComicsView::locateRevision() const
+{
+    return locateCount;
 }
 
 void GridComicsView::reloadRootContinueReadingModel()
@@ -765,7 +855,17 @@ void GridComicsView::openListCard(int viewRow)
 
     // selecting the list resets the model that owns the QML delegate
     const auto card = contentModel->listCardAt(viewRow);
+    if (card.kind == GridListCard::Directory) {
+        QTimer::singleShot(0, this, [this, card]() { emit directoryCardOpened(card.libraryPath, card.folderId); });
+        return;
+    }
+
     QTimer::singleShot(0, this, [this, card]() { emit listCardOpened(card.listType, card.id); });
+}
+
+int GridComicsView::cardCount() const
+{
+    return contentModel->hasListCards() ? contentModel->rowCount() : -1;
 }
 
 void GridComicsView::setListCards(const QList<GridListCard> &cards)
@@ -795,6 +895,16 @@ void GridComicsView::focusItem(int viewRow)
     const auto sourceRow = contentModel->sourceComicRow(viewRow);
     if (sourceRow >= 0 && model && sourceRow < model->rowCount())
         setCurrentIndex(model->index(sourceRow, 0));
+}
+
+void GridComicsView::setCurrentViewRow(int viewRow)
+{
+    if (viewRow < 0 || contentModel->isSpacerRow(viewRow) || contentModel->isListCardRow(viewRow) || contentModel->isFolderRow(viewRow))
+        return;
+
+    const auto sourceRow = contentModel->sourceComicRow(viewRow);
+    if (model && sourceRow >= 0 && sourceRow < model->rowCount())
+        selectionHelper->setCurrent(sourceRow);
 }
 
 void GridComicsView::selectComicRange(int from, int to)
@@ -1240,7 +1350,7 @@ void GridComicsView::applyTheme(const Theme &theme)
     }
 
     const auto locationKind = currentLocationInfo.value(QStringLiteral("kind")).toString();
-    if (locationKind == QStringLiteral("favorites") || locationKind == QStringLiteral("reading") || locationKind == QStringLiteral("recent") || locationKind == QStringLiteral("tag") || locationKind == QStringLiteral("readingList")) {
+    if (locationKind == QStringLiteral("favorites") || locationKind == QStringLiteral("reading") || locationKind == QStringLiteral("recent") || locationKind == QStringLiteral("history") || locationKind == QStringLiteral("tag") || locationKind == QStringLiteral("readingList")) {
         updateCurrentListIcon();
         emit currentLocationInfoChanged();
     }

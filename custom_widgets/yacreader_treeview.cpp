@@ -1,9 +1,10 @@
 #include "yacreader_treeview.h"
 
+#include <QFocusEvent>
 #include <QHeaderView>
 
 YACReaderTreeView::YACReaderTreeView(QWidget *parent)
-    : QTreeView(parent), clicking(false)
+    : QTreeView(parent), clicking(false), focusing(false)
 {
     setAcceptDrops(true);
     setDragDropMode(QAbstractItemView::DropOnly);
@@ -101,6 +102,20 @@ void YACReaderTreeView::currentChanged(const QModelIndex &current, const QModelI
     // By default Qt calls currentChanged while the left mouse button is pressed down an you move the mouse around,
     // this causes troubles when the tree view is showing a filtered model and the model changes under the mouse cursor (e.g. after clicking on an item when the view is showing search results)
     // so this view filters `currentIndexChanged` calls when the mouse is being pressed down.
-    if (!clicking)
+    //
+    // Gaining focus is not the user choosing a row either: Qt moves the current index to the
+    // first row when a view without one is focused, and the folder panel opens whatever this
+    // signal names. Without the second condition the window would open that folder as soon as
+    // it is activated.
+    if (!clicking && !focusing)
         emit currentIndexChanged(current);
+}
+
+void YACReaderTreeView::focusInEvent(QFocusEvent *event)
+{
+    // Only the selection Qt makes by itself while the view is being focused is held back;
+    // the keyboard moves the current row later, with `focusing` already cleared.
+    focusing = true;
+    QTreeView::focusInEvent(event);
+    focusing = false;
 }

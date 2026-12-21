@@ -12,10 +12,16 @@ void YACReaderComicInfoHelper::setModel(ComicModel *model)
     this->model = model;
 }
 
+// Every edit goes through `supports()`: a row that cannot be edited, like a placeholder or
+// a row of a page that does not know which library it belongs to, leaves the model alone.
 void YACReaderComicInfoHelper::rate(int index, int rating)
 {
-    if (model != nullptr)
-        model->updateRating(rating, model->index(index, 0));
+    if (model == nullptr)
+        return;
+
+    const auto comic = model->index(index, 0);
+    if (model->supports(comic, ComicAction::SetReadState))
+        model->updateRating(rating, comic);
 }
 
 void YACReaderComicInfoHelper::setRead(int index, bool read)
@@ -23,18 +29,31 @@ void YACReaderComicInfoHelper::setRead(int index, bool read)
     YACReaderComicReadStatus status;
     read ? (status = YACReaderComicReadStatus::Read) : (status = YACReaderComicReadStatus::Unread);
 
-    if (model != nullptr)
-        model->setComicsRead(QModelIndexList() << model->index(index, 0), status);
+    if (model == nullptr)
+        return;
+
+    const auto comic = model->index(index, 0);
+    if (model->supports(comic, ComicAction::SetReadState))
+        model->setComicsRead(QModelIndexList() << comic, status);
 }
 
 void YACReaderComicInfoHelper::addToFavorites(int index)
 {
-    if (model != nullptr)
-        model->addComicsToFavorites(QModelIndexList() << model->index(index, 0));
+    if (model == nullptr)
+        return;
+
+    const auto comic = model->index(index, 0);
+    if (model->supports(comic, ComicAction::AddToFavorites))
+        model->addComicsToFavorites(QModelIndexList() << comic);
 }
 
 void YACReaderComicInfoHelper::removeFromFavorites(int index)
 {
-    if (model != nullptr)
-        model->deleteComicsFromFavorites(QModelIndexList() << model->index(index, 0));
+    if (model == nullptr)
+        return;
+
+    // A comic that can be a favorite can also stop being one; the row is needed either way.
+    const auto comic = model->index(index, 0);
+    if (model->supports(comic, ComicAction::AddToFavorites))
+        model->deleteComicsFromFavorites(QModelIndexList() << comic);
 }

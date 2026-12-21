@@ -64,12 +64,12 @@ QSqlQuery comicsQuery(QSqlDatabase &db, const QString &filter, std::optional<int
 
 QSqlQuery comicsSearchQuery(QSqlDatabase &db, const QString &filter)
 {
-    return comicsQuery(db, filter, 500); // TODO, load this value from settings
+    return comicsQuery(db, filter, SearchComicsLimit);
 }
 
 QSqlQuery comicsSearchQuery(QSqlDatabase &db, const QString &filter, qulonglong folderId)
 {
-    return comicsQuery(db, filter, 500, folderId);
+    return comicsQuery(db, filter, SearchComicsLimit, folderId);
 }
 
 QSqlQuery allComicsSearchQuery(QSqlDatabase &db, const QString &filter)

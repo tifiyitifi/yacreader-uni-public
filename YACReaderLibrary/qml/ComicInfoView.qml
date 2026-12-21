@@ -257,7 +257,7 @@ Rectangle {
                     id: pages
                     color: infoColor
                     font: mainContainer.infoFont
-                    text: comicInfo ? comicInfo.numPages ?? "" : "" + " pages"
+                    text: comicInfo && comicInfo.numPages ? qsTr("%1 pages").arg(comicInfo.numPages) : ""
                     rightPadding: 20
                     visible: comicInfo ? comicInfo.numPages ?? false : false
                 }
@@ -266,7 +266,7 @@ Rectangle {
                     id: showInComicVine
                     font: mainContainer.infoFont
                     color: themeLinkColor
-                    text: "Show in Comic Vine"
+                    text: qsTr("Show in Comic Vine")
                     visible: comicInfo ? comicInfo.comicVineID ?? false : false
                     MouseArea {
                         anchors.fill: parent

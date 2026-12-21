@@ -2,6 +2,78 @@
 
 Version counting is based on semantic versioning (Major.Feature.Patch)
 
+## 10.7.1
+
+### YACReader Uni
+
+* Name the deleted items the trash, as digiKam does. The sidebar, the page, the dialog and the
+  options say Trash; the files wait in `.yacreaderunilibrary/trash`, and the database keeps them in
+  `trash_comic`. A 10.7.0 library is upgraded in place, with a backup written first, and keeps every
+  file waiting in its old `to_remove` folder.
+
+### YACReaderLibrary
+
+* A comic deleted into the trash is now called that everywhere, including the messages that tell
+  where the file went.
+* The Trash entry sits below every library, so adding, removing or renaming a library never moves
+  it into the list.
+* Choosing a folder view or All items always leaves the content area on it. Leaving the Trash with
+  All libraries no longer leaves the all-items list under an All directories panel, and choosing
+  All directories afterwards works instead of doing nothing.
+* The folder panel mode menu ends with an explanation of the three views: what each one lists, and
+  why All directories keeps a row per library as the group header instead of one flat list.
+* The Help button opens a menu with the log file of the application: it can be opened directly, or
+  its path copied to send with a bug report.
+
+### YACReader
+
+* The reader follows the trash of the library, which is where the Trash page opens its comics from.
+
+## 10.7.0
+
+### YACReader Uni
+
+* Keep the library database, covers, deleted items and backups in a hidden `.yacreaderunilibrary`
+  folder of its own, so an official YACReader can use the same comic folder without sharing,
+  upgrading or blocking Uni's database.
+* Adding a folder that only contains a library created by the official YACReader offers to copy its
+  database, covers, deleted items and id into `.yacreaderunilibrary`; the original is left untouched.
+* Stop checking the version of the official YACReader, which only ever offered the official build.
+  Portable builds are updated by replacing the program folder; settings and the library list live in
+  `%LOCALAPPDATA%`.
+
+### YACReaderLibrary
+
+* Deleting a comic moves its file into `.yacreaderunilibrary/to_remove` and keeps its metadata and
+  cover, so it can still be read, restored or deleted for good later. The delete policy can use the
+  recycle bin instead, and the warnings can be re-enabled in the options dialog.
+* A fixed Deleted sidebar entry lists the deleted comics of every library as one page.
+* Deleting a folder moves each of its comics to the deleted items individually.
+
+### YACReader
+
+* The reader follows the library's delete policy and adds Shift+Delete.
+* Window toggles such as fullscreen stay in the context menu; the duplicate fullscreen check box
+  was removed from the options dialog.
+
+### YACReaderLibraryServer
+
+* The shared delete policy also applies to comics deleted through the server.
+
+## 10.6.1
+
+### YACReader Uni
+
+* First release of YACReader Uni, an unofficial build of YACReader. It installs next to an official
+  YACReader, keeps its own settings, logs and library list, and registers no file association, so
+  both can be installed and run at the same time.
+* Browse the comics of every library as a single list.
+* Reading history: the library opens the comics that were read, and the reader records each comic it
+  opens so the next one follows it.
+* The system information page of the About dialog reports the database size and the estimated cover
+  storage of each library, with reference figures for 100 GB, 500 GB and 1 TB of comics.
+* Chinese translations for the new panels and dialogs.
+
 ## 10.6.0
 
 ### YACReader
@@ -52,12 +124,6 @@ Version counting is based on semantic versioning (Major.Feature.Patch)
 
 ## 10.5.0
 
-### YACReader
-
-* Add Bicubic as a scaling method in Settings, offering sharper images than Bilinear and faster scaling than Lanczos.
-* Fix opening comics at page -1 after removing them from the "Reading" list.
-* Improve toolbar on macOS.
-
 ### YACReaderLibrary
 
 * Reading lists and labels keep comics whose files are removed from the library. Their covers show in gray, with their metadata and last known file name. You can still edit their metadata, get data from Comic Vine, set a custom cover, reorder them, and remove them from the list. When the same file comes back, at any path, the comic is available again.
@@ -74,35 +140,17 @@ Version counting is based on semantic versioning (Major.Feature.Patch)
 * Report failed Comic Vine lookups and incomplete results.
 * Fix removing comics belonging to child reading lists from a parent list view.
 * Fix newly added comics sometimes appearing in the middle of a reading list instead of at the end.
-* Fix library lock handling and add a way to clear these locks from the GUI and webui.
-* Improve library opening speed over network shares.
-* Unify the title and tool bars for a more integrated look (Windows/macOS).
 
 ### Server
 
 * Add server API v3 so compatible mobile clients can browse missing comics, reading lists, and smart lists, including their folders, with content ordered as on the desktop. Existing clients remain supported.
 * Fix a security issue that could let cover requests access image files outside the library's covers folder.
-* Fix memory leak updating libraries.
-* Improve covers API performance.
 
 ### WebUI
 
 * Browse reading lists, smart lists, their folders, Favorites, tags, and Recent from the library menu.
 * View missing comics in reading lists and folders, including their available metadata and covers.
 * Choose how many days count as recent in this browser's settings.
-* Improve the home page and add a connect device dialog. iOS and Android clients can use now the QR scaner with the webui.
-* Add mouse wheel page navigation to the reader.
-* Add PageUp, PageDown, Home and End keys to the reader.
-* The back button now returns to where you were, keeping the scroll position.
-* Save the reading progress when the tab goes to the background.
-* Show better error messages.
-* Add a favicon.
-* Open read comics on the first page.
-* Go to the next or previous comic from the reader. Comics opened from a list follow the order of that list, all others follow their folder.
-
-### All GUI apps
-
-* Fix the apps sometimes getting stuck in fullscreen mode after a restart. YACReaderLibrary no longer starts in fullscreen mode, and YACReader still does when you close it in fullscreen mode, but you can always leave it.
 
 ## 10.4.0
 

@@ -11,6 +11,7 @@
 #include <QQmlProperty>
 #include <QQuickItem>
 #include <QQuickView>
+#include <QTimer>
 #include <QToolBar>
 #include <QVBoxLayout>
 
@@ -147,6 +148,41 @@ void InfoComicsView::scrollTo(const QModelIndex &mi, QAbstractItemView::ScrollHi
 {
     Q_UNUSED(mi);
     Q_UNUSED(hint);
+}
+
+int InfoComicsView::locateSourceRow() const
+{
+    return locateRow;
+}
+
+int InfoComicsView::locateRevision() const
+{
+    return locateCount;
+}
+
+void InfoComicsView::revealComic(const QModelIndex &index)
+{
+    if (!index.isValid() || model == nullptr)
+        return;
+
+    setCurrentIndex(index);
+
+    locateRow = index.row();
+    ++locateCount;
+    emit locateChanged();
+
+    QTimer::singleShot(0, this, [this] {
+        if (flow != nullptr)
+            QMetaObject::invokeMethod(flow, "revealLocateTarget");
+    });
+
+    QTimer::singleShot(2500, this, [this] {
+        if (locateRow < 0)
+            return;
+        locateRow = -1;
+        ++locateCount;
+        emit locateChanged();
+    });
 }
 
 ContentViewState InfoComicsView::captureViewState() const

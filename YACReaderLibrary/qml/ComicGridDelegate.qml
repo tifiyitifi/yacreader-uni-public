@@ -24,6 +24,8 @@ Rectangle {
     required property double added_date
     required property bool show_recent
     required property double recent_range
+    // empty unless the view mixes libraries (the unified page)
+    required property string library_name
 
     required property int currentViewIndex
     required property var selectionHelper
@@ -114,6 +116,11 @@ Rectangle {
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             hoverEnabled: true
+
+            // The cover only says which comic it is; the unified page also mixes libraries.
+            ToolTip.visible: mouseArea.containsMouse && cell.library_name.length > 0
+            ToolTip.delay: 700
+            ToolTip.text: cell.library_name
 
             onDoubleClicked: {
                 cell.selectionHelper.selectOnly(cell.source_index)
@@ -219,6 +226,20 @@ Rectangle {
         anchors { horizontalCenter: parent.horizontalCenter; top: realCell.top }
         color: "transparent"
         border { color: comicCoverBorderColor; width: 1 }
+    }
+
+    // locate-in-library: the blue frame the reader's Locate in library sweeps over the cover.
+    // The loader keeps the canvas out of the delegates that are not the located row.
+    Loader {
+        anchors.fill: coverElement
+        anchors.margins: -2
+        active: cell.source_index === currentIndexHelper.locateSourceRow
+        sourceComponent: Component {
+            LocateHighlight {
+                active: true
+                revision: currentIndexHelper.locateRevision
+            }
+        }
     }
 
     Image {

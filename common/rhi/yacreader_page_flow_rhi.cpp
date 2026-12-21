@@ -149,6 +149,16 @@ QImage ImageLoaderByteArray3D::loadImage(const QByteArray &raw)
         break;
     }
 
+    // The flow lays a card out by the aspect of its image, so a webtoon page --
+    // a strip several screens tall -- would become a card several units tall,
+    // which the 3D layout cannot frame: the page flow of a sliced comic showed
+    // an empty area. The card keeps the top of the page in a portrait shape,
+    // which is enough to identify it in the flow. Normal pages are unaffected.
+    constexpr qreal kMaxCardAspect = 1.6;
+    if (image.height() > qRound(image.width() * kMaxCardAspect)) {
+        image = image.copy(0, 0, image.width(), qRound(image.width() * kMaxCardAspect));
+    }
+
     return image.convertToFormat(QImage::Format_RGBA8888);
 }
 

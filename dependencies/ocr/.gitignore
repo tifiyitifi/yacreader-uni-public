@@ -1,0 +1,6 @@
+# The ONNX files are large and can be re-fetched with fetch-models.ps1.
+# The two DLLs are force-added because the server recognizer needs the rebuilt
+# RapidOCR + the matching ONNX Runtime 1.24.4 pair.
+models/*.onnx
+!RapidOCR.dll
+!onnxruntime.dll

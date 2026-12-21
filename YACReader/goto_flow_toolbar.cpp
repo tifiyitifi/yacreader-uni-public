@@ -30,6 +30,10 @@ GoToFlowToolBar::GoToFlowToolBar(QWidget *parent)
     connect(slider, &QSlider::valueChanged, this, &GoToFlowToolBar::setPage);
 
     pageHint = new QLabel("<b>" + tr("Page: ") + "</b>", this);
+    pageHint->setObjectName(QStringLiteral("goToFlowPageHint"));
+    virtualLabel = new QLabel(this);
+    virtualLabel->setObjectName(QStringLiteral("goToFlowVirtualPage"));
+    virtualLabel->hide();
     v = new QIntValidator();
     v->setBottom(1);
     edit = new QLineEdit();
@@ -63,6 +67,7 @@ GoToFlowToolBar::GoToFlowToolBar(QWidget *parent)
     normalLayout->addStretch();
     normalLayout->addWidget(pageHint);
     normalLayout->addWidget(edit);
+    normalLayout->addWidget(virtualLabel);
     normalLayout->addWidget(centerButton);
     normalLayout->addWidget(goToButton);
     normalLayout->addStretch();
@@ -89,6 +94,7 @@ void GoToFlowToolBar::applyTheme(const Theme &theme)
     slider->setStyleSheet(goToFlowTheme.sliderQSS);
     edit->setStyleSheet(goToFlowTheme.editQSS);
     pageHint->setStyleSheet(goToFlowTheme.labelQSS);
+    virtualLabel->setStyleSheet(goToFlowTheme.labelQSS);
 
     centerButton->setStyleSheet(goToFlowTheme.buttonQSS);
     centerButton->setIcon(goToFlowTheme.centerIcon);
@@ -112,6 +118,27 @@ void GoToFlowToolBar::setPage(int pageNumber)
 {
     edit->setText(QString::number(pageNumber + 1));
     slider->setValue(pageNumber);
+}
+
+int GoToFlowToolBar::pageCount() const
+{
+    return v->top();
+}
+
+int GoToFlowToolBar::page() const
+{
+    return edit->text().toInt() - 1;
+}
+
+void GoToFlowToolBar::setVirtualPage(int current, int total, bool visible)
+{
+    pageHint->setText("<b>" + (visible ? tr("File page : ") : tr("Page : ")) + "</b>");
+    if (!visible || total <= 0) {
+        virtualLabel->hide();
+        return;
+    }
+    virtualLabel->setText(tr("· sliced %1/%2").arg(qMax(1, current)).arg(total));
+    virtualLabel->show();
 }
 
 void GoToFlowToolBar::setTop(int numPages)

@@ -14,8 +14,13 @@ class YACReaderComicInfoHelper;
 class InfoComicsView : public ComicsView, protected Themable
 {
     Q_OBJECT
+    // locate-in-library: the row the flow has to scroll to and mark, -1 when none.
+    Q_PROPERTY(int locateSourceRow READ locateSourceRow NOTIFY locateChanged)
+    Q_PROPERTY(int locateRevision READ locateRevision NOTIFY locateChanged)
 public:
     explicit InfoComicsView(QWidget *parent = nullptr);
+    int locateSourceRow() const;
+    int locateRevision() const;
 
 protected:
     void applyTheme(const Theme &theme) override;
@@ -27,6 +32,7 @@ protected:
     QModelIndex currentIndex() override;
     QItemSelectionModel *selectionModel() override;
     void scrollTo(const QModelIndex &mi, QAbstractItemView::ScrollHint hint) override;
+    void revealComic(const QModelIndex &index) override;
     void toFullScreen() override;
     void toNormal() override;
     void updateConfig(QSettings *settings) override;
@@ -60,6 +66,12 @@ protected:
 
     YACReaderComicsSelectionHelper *selectionHelper;
     YACReaderComicInfoHelper *comicInfoHelper;
+
+    int locateRow = -1;
+    int locateCount = 0;
+
+signals:
+    void locateChanged();
 };
 
 #endif // INFOCOMICSVIEW_H

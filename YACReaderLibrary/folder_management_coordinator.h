@@ -8,9 +8,18 @@
 #include <QString>
 
 #include <functional>
+#include <optional>
 
 class FolderModel;
 class QWidget;
+
+// The folder a row of the folder panel names, with the library it belongs to. A folder id is
+// only unique inside one library, and the all-libraries pages list folders of libraries whose
+// tree is not loaded, so the library travels with the folder.
+struct FolderTarget {
+    qulonglong folderId = 0;
+    QString libraryPath;
+};
 
 class FolderManagementCoordinator : public QObject
 {
@@ -20,12 +29,17 @@ public:
     using CurrentFolderProvider = std::function<QModelIndex()>;
     using SelectedFolderProvider = std::function<QModelIndex()>;
     using LibraryPathProvider = std::function<QString()>;
+    using PanelFolderTargetProvider = std::function<std::optional<FolderTarget>()>;
 
     explicit FolderManagementCoordinator(FolderModel *foldersModel,
                                          QWidget *dialogParent,
                                          CurrentFolderProvider currentFolderProvider,
                                          SelectedFolderProvider selectedFolderProvider,
                                          LibraryPathProvider libraryPathProvider);
+
+    // The folder the panel names when the panel lists folders of libraries that are not
+    // loaded. The row, not the loaded tree, is what says where a type goes.
+    void setPanelFolderTargetProvider(PanelFolderTargetProvider provider);
 
     void renameFolder(qulonglong folderId, const QString &libraryPath);
     void setFolderCompleted(qulonglong folderId, const QString &libraryPath, bool completed);
@@ -51,6 +65,9 @@ signals:
     void folderCreationStarted();
     void folderNavigationRequested(const QModelIndex &folder);
     void folderRenamed();
+    // The type of a folder and of every comic below it was written. A page that shows rows
+    // read from the database has to read them again.
+    void folderTypeWritten(qulonglong folderId, const QString &libraryPath);
     void folderAboutToBeDeleted(const QModelIndex &parentFolder);
     void folderDeletionFinished();
 
@@ -84,6 +101,7 @@ private:
     CurrentFolderProvider currentFolderProvider;
     SelectedFolderProvider selectedFolderProvider;
     LibraryPathProvider libraryPathProvider;
+    PanelFolderTargetProvider panelFolderTargetProvider;
 };
 
 #endif // FOLDER_MANAGEMENT_COORDINATOR_H

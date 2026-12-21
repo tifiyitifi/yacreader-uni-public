@@ -30,6 +30,9 @@ public:
     virtual QModelIndex currentIndex() = 0;
     virtual QItemSelectionModel *selectionModel() = 0;
     virtual void scrollTo(const QModelIndex &mi, QAbstractItemView::ScrollHint hint) = 0;
+    // Shows the row: selects it, scrolls it into sight and, where the view draws one, marks
+    // it with the locate highlight. The default is the selection and scroll every view shares.
+    virtual void revealComic(const QModelIndex &index);
     virtual void toFullScreen() = 0;
     virtual void toNormal() = 0;
     virtual void updateConfig(QSettings *settings) = 0;
@@ -45,6 +48,10 @@ public:
     // because their drag events do not propagate to this widget.
     bool canImportDrop(const QDropEvent *event) const;
     void importDrop(QDropEvent *event);
+
+    // The QML window of this view, for tests and for the shortcut forwarding below. It is a
+    // native child window, not a widget: do not add it to a layout.
+    QQuickView *qmlView() const { return view; }
 
 public slots:
     virtual void updateInfoForIndex(int index);
@@ -81,6 +88,9 @@ protected:
     QWidget *container;
 
     ComicInfoObject *comicInfo;
+
+    // a key is being handed to QML from the event filter, so the filter does not see it again
+    bool forwardingKey = false;
 
 private:
 };

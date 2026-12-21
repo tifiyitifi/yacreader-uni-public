@@ -118,7 +118,14 @@ void MagnifyingGlass::paintEvent(QPaintEvent *event)
 
 void MagnifyingGlass::mouseMoveEvent(QMouseEvent *event)
 {
-    updateImage();
+    if (auto *viewer = qobject_cast<Viewer *>(parentWidget())) {
+        // Route through the viewer: it updates the loupe's own image and tells the other pane
+        // of a comparison where this one is looking. Calling updateImage() here moved the
+        // loupe under the cursor without ever emitting that signal.
+        viewer->moveMagnifyingGlassTo(viewer->mapFromGlobal(event->globalPosition().toPoint()));
+    } else {
+        updateImage();
+    }
     event->accept();
 }
 

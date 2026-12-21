@@ -108,6 +108,9 @@ bool supportsAction(const ComicItem &item, ComicAction action)
         case ComicAction::RemoveFromList:
         case ComicAction::RemoveFromFolder:
         case ComicAction::MatchToLibraryComic:
+        case ComicAction::ShowInLibrary:
+        case ComicAction::Restore:
+        case ComicAction::DeletePermanently:
             return false;
         }
         return false;
@@ -136,6 +139,8 @@ bool supportsAction(const ComicItem &item, ComicAction action)
                                   case ComicAction::OpenContainingFolder:
                                   case ComicAction::ChangeFile:
                                   case ComicAction::RemoveFromFolder:
+                                  case ComicAction::Restore:
+                                  case ComicAction::DeletePermanently:
                                       return false;
                                   }
                                   return false;
@@ -161,6 +166,8 @@ bool supportsAction(const ComicItem &item, ComicAction action)
                                   case ComicAction::DeleteMetadata:
                                   case ComicAction::AddToFavorites:
                                   case ComicAction::RemoveFromFolder:
+                                  case ComicAction::Restore:
+                                  case ComicAction::DeletePermanently:
                                       return false;
                                   }
                                   return false;
@@ -185,6 +192,8 @@ bool supportsAction(const ComicItem &item, ComicAction action)
                                   case ComicAction::DeleteMetadata:
                                   case ComicAction::AddToFavorites:
                                   case ComicAction::RemoveFromList:
+                                  case ComicAction::Restore:
+                                  case ComicAction::DeletePermanently:
                                       return false;
                                   }
                                   return false;
@@ -603,6 +612,7 @@ QHash<int, QByteArray> ComicModel::roleNames() const
     roles[ListItemIdRole] = "list_item_id";
     roles[ListIdRole] = "list_id";
     roles[FullTitleWithoutNumberOrFileNameRole] = "full_title_without_number_or_file_name";
+    roles[LibraryNameRole] = "library_name";
 
     return roles;
 }
@@ -715,6 +725,9 @@ QVariant ComicModel::data(const QModelIndex &index, int role) const
         return value(StoryArc);
     else if (role == KindRole || role == AvailableRole || role == LastKnownNameRole || role == ListItemIdRole || role == ListIdRole)
         return identityValue(item, role);
+    else if (role == LibraryNameRole)
+        // A single library is not worth naming in every row; the unified page answers it.
+        return QString();
 
     if (role != Qt::DisplayRole)
         return QVariant();
@@ -790,6 +803,9 @@ QVariant ComicModel::headerData(int section, Qt::Orientation orientation,
             return QVariant(QString(tr("Volume")));
         case ComicModel::StoryArc:
             return QVariant(QString(tr("Story Arc")));
+        case ComicModel::Library:
+            // unified-library: only the models that hold rows of several libraries have it
+            return QVariant(QString(tr("Library")));
         }
     }
 
@@ -1112,6 +1128,39 @@ void ComicModel::setupRecentModelData(const QString &databasePath)
     endResetModel();
 }
 
+QList<ComicItem> ComicModel::createHistoryModelData(const QString &databasePath) const
+{
+    QList<ComicItem> modelData;
+
+    QString connectionName = "";
+    {
+        QSqlDatabase db = DataBaseManagement::loadDatabase(databasePath);
+        modelData = ComicItems::loadHistory(db, historyLimit, historyOffset);
+        connectionName = db.connectionName();
+    }
+    QSqlDatabase::removeDatabase(connectionName);
+
+    return modelData;
+}
+
+void ComicModel::setupHistoryModelData(const QString &databasePath, int limit, int offset)
+{
+    enableResorting = false;
+    mode = History;
+    sourceId = -1;
+    historyLimit = qMax(1, limit);
+    historyOffset = qMax(0, offset);
+
+    beginResetModel();
+    _data.clear();
+
+    _databasePath = databasePath;
+
+    takeData(createHistoryModelData(databasePath));
+
+    endResetModel();
+}
+
 void ComicModel::setModelData(QList<ComicItem> *data, const QString &databasePath)
 {
     enableResorting = false;
@@ -1260,21 +1309,25 @@ QVector<YACReaderComicReadStatus> ComicModel::getReadList()
 QList<ComicDB> ComicModel::getComics(QList<QModelIndex> list)
 {
     QList<ComicDB> comics;
-    QString connectionName = "";
-    {
-        QSqlDatabase db = DataBaseManagement::loadDatabase(_databasePath);
+    // unified-library: the rows can come from several libraries, and an id only means
+    // something inside its own
+    for (const auto &group : groupByDatabase(list)) {
+        QString connectionName = "";
+        {
+            QSqlDatabase db = DataBaseManagement::loadDatabase(group.first);
 
-        QList<qulonglong> ids;
-        ids.reserve(list.size());
-        for (const auto &mi : std::as_const(list)) {
-            if (const auto *comic = rowComic(_data.at(mi.row())))
-                ids.append(comic->file.id.value());
+            QList<qulonglong> ids;
+            ids.reserve(group.second.size());
+            for (const auto &mi : std::as_const(group.second)) {
+                if (const auto *comic = rowComic(_data.at(mi.row())))
+                    ids.append(comic->file.id.value());
+            }
+            comics.append(DBHelper::loadComics(ids, db));
+
+            connectionName = db.connectionName();
         }
-        comics = DBHelper::loadComics(ids, db);
-
-        connectionName = db.connectionName();
+        QSqlDatabase::removeDatabase(connectionName);
     }
-    QSqlDatabase::removeDatabase(connectionName);
 
     return comics;
 }
@@ -1313,6 +1366,32 @@ bool ComicModel::hasUnavailableRows() const
     return std::any_of(_data.cbegin(), _data.cend(), [](const ComicItem &item) { return rowComic(item) == nullptr; });
 }
 
+QString ComicModel::databasePathForRow(int row) const
+{
+    Q_UNUSED(row)
+    return _databasePath;
+}
+
+QList<QPair<QString, QList<QModelIndex>>> ComicModel::groupByDatabase(const QList<QModelIndex> &indexes) const
+{
+    QList<QPair<QString, QList<QModelIndex>>> groups;
+    QHash<QString, qsizetype> positions;
+    for (const auto &index : indexes) {
+        if (!index.isValid())
+            continue;
+
+        const auto dataPath = databasePathForRow(index.row());
+        const auto known = positions.constFind(dataPath);
+        if (known == positions.cend()) {
+            positions.insert(dataPath, groups.size());
+            groups.append({ dataPath, { index } });
+        } else {
+            groups[known.value()].second.append(index);
+        }
+    }
+    return groups;
+}
+
 bool ComicModel::supports(const QModelIndex &index, ComicAction action) const
 {
     if (!index.isValid())
@@ -1321,6 +1400,19 @@ bool ComicModel::supports(const QModelIndex &index, ComicAction action) const
     if (action == ComicAction::RemoveFromList && (mode == Favorites || mode == Reading))
         return true;
     return supportsAction(_data.at(index.row()), action);
+}
+
+YACReader::OpenComicSource::Source ComicModel::comicSource() const
+{
+    switch (mode) {
+    case ReadingList:
+        return YACReader::OpenComicSource::ReadingList;
+    case History:
+        // the reader follows the history order, so the previous and next keys walk it
+        return YACReader::OpenComicSource::History;
+    default:
+        return YACReader::OpenComicSource::Folder;
+    }
 }
 
 QModelIndexList ComicModel::supportedIndexes(const QModelIndexList &indexes, ComicAction action) const
@@ -1335,118 +1427,194 @@ QModelIndexList ComicModel::supportedIndexes(const QModelIndexList &indexes, Com
 
 void ComicModel::deleteMetadata(const QModelIndexList &indexes)
 {
-    QString connectionName = "";
-    {
-        QSqlDatabase db = DataBaseManagement::loadDatabase(_databasePath);
-        db.transaction();
+    // unified-library: every row is written to the database of its own library, and only
+    // the rows of that library are refreshed afterwards.
+    for (const auto &group : groupByDatabase(indexes)) {
         QSet<ComicInfoId> done;
-        for (const auto &mi : indexes) {
-            const auto *info = rowInfo(_data.at(mi.row()));
-            if (info == nullptr)
-                continue;
-            const auto id = info->id;
-            if (done.contains(id))
-                continue;
-            done.insert(id);
-            if (auto info = DBHelper::loadComicInfo(id, db)) {
-                info->deleteMetadata();
-                DBHelper::update(&*info, db);
+        QString connectionName = "";
+        {
+            QSqlDatabase db = DataBaseManagement::loadDatabase(group.first);
+            db.transaction();
+            for (const auto &mi : group.second) {
+                const auto *info = rowInfo(_data.at(mi.row()));
+                if (info == nullptr)
+                    continue;
+                const auto id = info->id;
+                if (done.contains(id))
+                    continue;
+                done.insert(id);
+                if (auto info = DBHelper::loadComicInfo(id, db)) {
+                    info->deleteMetadata();
+                    DBHelper::update(&*info, db);
+                }
             }
+            db.commit();
+            connectionName = db.connectionName();
         }
-        db.commit();
-        connectionName = db.connectionName();
-    }
-    QSqlDatabase::removeDatabase(connectionName);
+        QSqlDatabase::removeDatabase(connectionName);
 
-    reload();
+        if (holdsRowsOfSeveralDatabases())
+            refreshRowsFromDatabase(group.first, done);
+    }
+
+    // A single library reloads its source, which also re-sorts the rows. A page that mixes
+    // libraries has no source to reload: the rows it wrote are refreshed above, and the
+    // order it shows is rebuilt the next time the page is built.
+    if (!holdsRowsOfSeveralDatabases())
+        reload();
 }
 // TODO
 QVector<YACReaderComicReadStatus> ComicModel::setComicsRead(QList<QModelIndex> list, YACReaderComicReadStatus read)
 {
-    QString connectionName = "";
-    const auto &comicIndexes = list;
-    QSet<ComicInfoId> changed;
-    {
-        QSqlDatabase db = DataBaseManagement::loadDatabase(_databasePath);
-        db.transaction();
-        for (const auto &mi : comicIndexes) {
-            const auto *rowComicInfo = rowInfo(_data.at(mi.row()));
-            if (rowComicInfo == nullptr)
-                continue;
-            const auto id = rowComicInfo->id;
-            if (read == YACReader::Read) {
-                if (auto info = DBHelper::loadComicInfo(id, db)) {
-                    info->read = true;
-                    DBHelper::update(&*info, db);
+    // unified-library: one transaction per library, and the rows of each library are the
+    // only ones changed in memory
+    for (const auto &group : groupByDatabase(list)) {
+        QSet<ComicInfoId> changed;
+        QString connectionName = "";
+        {
+            QSqlDatabase db = DataBaseManagement::loadDatabase(group.first);
+            db.transaction();
+            for (const auto &mi : group.second) {
+                const auto *rowComicInfo = rowInfo(_data.at(mi.row()));
+                if (rowComicInfo == nullptr)
+                    continue;
+                const auto id = rowComicInfo->id;
+                if (read == YACReader::Read) {
+                    if (auto info = DBHelper::loadComicInfo(id, db)) {
+                        info->read = true;
+                        DBHelper::update(&*info, db);
+                    }
                 }
-            }
-            if (read == YACReader::Unread) {
-                if (auto info = DBHelper::loadComicInfo(id, db)) {
-                    info->read = false;
-                    info->currentPage = 1;
-                    info->hasBeenOpened = false;
-                    info->lastTimeOpened.setValue(QVariant());
-                    DBHelper::update(&*info, db);
+                if (read == YACReader::Unread) {
+                    if (auto info = DBHelper::loadComicInfo(id, db)) {
+                        info->read = false;
+                        info->currentPage = 1;
+                        info->hasBeenOpened = false;
+                        info->lastTimeOpened.setValue(QVariant());
+                        DBHelper::update(&*info, db);
+                    }
                 }
+                if (read == YACReader::Read || read == YACReader::Unread)
+                    changed.insert(id);
             }
-            if (read == YACReader::Read || read == YACReader::Unread)
-                changed.insert(id);
+            db.commit();
+            connectionName = db.connectionName();
         }
-        db.commit();
-        connectionName = db.connectionName();
-    }
-    QSqlDatabase::removeDatabase(connectionName);
+        QSqlDatabase::removeDatabase(connectionName);
 
-    updateRowsOf(changed, [read](ComicInfo &info) {
-        info.read = read == YACReader::Read;
-        if (read == YACReader::Unread) {
-            info.currentPage = 1;
-            info.hasBeenOpened = false;
-        } }, ComicModel::ReadColumn, ComicModel::HasBeenOpened, { ReadColumnRole, CurrentPageRole, HasBeenOpenedRole });
+        updateRowsOf(changed, group.first, [read](ComicInfo &info) {
+            info.read = read == YACReader::Read;
+            if (read == YACReader::Unread) {
+                info.currentPage = 1;
+                info.hasBeenOpened = false;
+            } }, ComicModel::ReadColumn, ComicModel::HasBeenOpened, { ReadColumnRole, CurrentPageRole, HasBeenOpenedRole });
+    }
 
     return getReadList();
 }
 
 void ComicModel::setComicsType(QList<QModelIndex> list, FileType type)
 {
-    QString connectionName = "";
-    const auto &comicIndexes = list;
-    QSet<ComicInfoId> changed;
-    {
-        QSqlDatabase db = DataBaseManagement::loadDatabase(_databasePath);
-        db.transaction();
-        for (const auto &mi : comicIndexes) {
-            const auto *rowComicInfo = rowInfo(_data.at(mi.row()));
-            if (rowComicInfo == nullptr)
-                continue;
-            const auto id = rowComicInfo->id;
-            if (auto info = DBHelper::loadComicInfo(id, db)) {
-                info->type = QVariant::fromValue(type);
-                DBHelper::update(&*info, db);
+    // unified-library: one transaction per library
+    for (const auto &group : groupByDatabase(list)) {
+        QSet<ComicInfoId> changed;
+        QString connectionName = "";
+        {
+            QSqlDatabase db = DataBaseManagement::loadDatabase(group.first);
+            db.transaction();
+            for (const auto &mi : group.second) {
+                const auto *rowComicInfo = rowInfo(_data.at(mi.row()));
+                if (rowComicInfo == nullptr)
+                    continue;
+                const auto id = rowComicInfo->id;
+                if (auto info = DBHelper::loadComicInfo(id, db)) {
+                    info->type = QVariant::fromValue(type);
+                    DBHelper::update(&*info, db);
+                }
+                changed.insert(id);
             }
-            changed.insert(id);
+            db.commit();
+            connectionName = db.connectionName();
         }
-        db.commit();
-        connectionName = db.connectionName();
-    }
-    QSqlDatabase::removeDatabase(connectionName);
+        QSqlDatabase::removeDatabase(connectionName);
 
-    updateRowsOf(changed, [type](ComicInfo &info) { info.type = QVariant::fromValue(type); }, ComicModel::Type, ComicModel::Type, { TypeRole });
+        updateRowsOf(changed, group.first, [type](ComicInfo &info) { info.type = QVariant::fromValue(type); }, ComicModel::Type, ComicModel::Type, { TypeRole });
+    }
 }
 
 void ComicModel::updateRowsOf(const QSet<ComicInfoId> &ids, const std::function<void(ComicInfo &)> &change, int firstColumn, int lastColumn, const QList<int> &roles)
 {
+    updateRowsOf(ids, QString(), change, firstColumn, lastColumn, roles);
+}
+
+// An empty `databasePath` means the database of the model. A model that mixes libraries
+// passes the one of the rows it just wrote: a comic_info id is only unique inside a library,
+// so matching by id alone would change the rows of another library that happens to share it.
+void ComicModel::updateRowsOf(const QSet<ComicInfoId> &ids, const QString &databasePath, const std::function<void(ComicInfo &)> &change, int firstColumn, int lastColumn, const QList<int> &roles)
+{
     if (ids.isEmpty())
         return;
+
+    const auto wanted = databasePath.isEmpty() ? _databasePath : databasePath;
     QList<int> rows;
     for (int row = 0; row < _data.size(); row++) {
         auto *info = rowInfo(_data[row]);
         if (info == nullptr || !ids.contains(info->id))
             continue;
+        if (databasePathForRow(row) != wanted)
+            continue;
         change(*info);
         rows.append(row);
     }
     emitRowRuns(rows, firstColumn, lastColumn, roles);
+}
+
+bool ComicModel::refreshRowFromDatabase(const QString &databasePath, ComicInfoId id)
+{
+    // A page of 500 rows is scanned to find out whether the row is one of them, which is
+    // cheaper than loading a comic the page is not showing.
+    bool present = false;
+    for (int row = 0; row < _data.size() && !present; row++) {
+        const auto *info = rowInfo(_data.at(row));
+        present = info != nullptr && info->id == id && databasePathForRow(row) == databasePath;
+    }
+
+    if (!present)
+        return false;
+
+    refreshRowsFromDatabase(databasePath, { id });
+    return true;
+}
+
+void ComicModel::refreshRowsFromDatabase(const QString &databasePath, const QSet<ComicInfoId> &ids)
+{
+    if (ids.isEmpty())
+        return;
+
+    QHash<ComicInfoId, ComicInfo> loaded;
+    QString connectionName = "";
+    {
+        QSqlDatabase db = DataBaseManagement::loadDatabase(databasePath);
+        for (const auto id : ids) {
+            if (auto info = DBHelper::loadComicInfo(id, db))
+                loaded.insert(id, *info);
+        }
+        connectionName = db.connectionName();
+    }
+    QSqlDatabase::removeDatabase(connectionName);
+
+    QList<int> rows;
+    for (int row = 0; row < _data.size(); row++) {
+        auto *info = rowInfo(_data[row]);
+        if (info == nullptr || databasePathForRow(row) != databasePath)
+            continue;
+        const auto refreshed = loaded.constFind(info->id);
+        if (refreshed == loaded.cend())
+            continue;
+        *info = *refreshed;
+        rows.append(row);
+    }
+    emitRowRuns(rows, 0, columnCount() - 1, { });
 }
 
 void ComicModel::emitRowRuns(const QList<int> &rows, int firstColumn, int lastColumn, const QList<int> &roles)
@@ -1594,6 +1762,7 @@ void ComicModel::reloadContinueReading()
 // The `comparator` passed to `takeUpdatedData` is used to determine if a row has been removed or added
 void ComicModel::reload()
 {
+    const auto before = _data.size();
     switch (mode) {
     case Folder:
         takeUpdatedData(createFolderModelData(sourceId, _databasePath), ComicItems::folderLessThan);
@@ -1611,6 +1780,11 @@ void ComicModel::reload()
             return rowInfo(c1)->added.toLongLong() > rowInfo(c2)->added.toLongLong();
         });
         break;
+    case History:
+        // A page is a slice of the whole history, so a comic that moved changes which rows
+        // the page holds: the page is loaded again rather than patched.
+        setupHistoryModelData(_databasePath, historyLimit, historyOffset);
+        break;
     case Label:
         setupLabelModelData(sourceId, _databasePath); // TODO we need a comparator
         break;
@@ -1624,11 +1798,23 @@ void ComicModel::reload()
         takeUpdatedData(createSmartListModelData(sourceId, _databasePath), ComicItems::searchLessThan);
         break;
     }
+    QLOG_DEBUG() << "[reload] mode" << int(mode) << "source" << sourceId << "rows" << before << "->" << _data.size();
 }
 
 void ComicModel::remove(int row)
 {
     removeInTransaction(row);
+}
+
+void ComicModel::removeRowFromModel(int row)
+{
+    if (row < 0 || row >= _data.size())
+        return;
+
+    beginRemoveRows(QModelIndex(), row, row);
+    removeRow(row);
+    _data.removeAt(row);
+    endRemoveRows();
 }
 
 void ComicModel::reload(const ComicDB &comic)
@@ -1645,20 +1831,27 @@ void ComicModel::resetComicRating(const QModelIndex &mi)
     if (info == nullptr)
         return;
     const auto id = info->id;
+    // unified-library: the row can belong to a library that is not the loaded one
+    const auto dataPath = databasePathForRow(mi.row());
+    // startTransaction() holds a write transaction on this connection; a second connection would
+    // wait on its lock, so the reset has to happen on the transaction one.
+    const bool inTransaction = !_databaseConnection.isEmpty() && dataPath == _databasePath && QSqlDatabase::contains(_databaseConnection);
     QString connectionName = "";
     {
-        QSqlDatabase db = DataBaseManagement::loadDatabase(_databasePath);
+        QSqlDatabase db = inTransaction ? QSqlDatabase::database(_databaseConnection) : DataBaseManagement::loadDatabase(dataPath);
 
         if (auto info = DBHelper::loadComicInfo(id, db)) {
             info->rating = 0;
             DBHelper::update(&*info, db);
         }
 
-        connectionName = db.connectionName();
+        if (!inTransaction)
+            connectionName = db.connectionName();
     }
-    QSqlDatabase::removeDatabase(connectionName);
+    if (!connectionName.isEmpty())
+        QSqlDatabase::removeDatabase(connectionName);
 
-    updateRowsOf({ id }, [](ComicInfo &info) { info.rating = 0; }, 0, columnCount() - 1, { });
+    updateRowsOf({ id }, dataPath, [](ComicInfo &info) { info.rating = 0; }, 0, columnCount() - 1, { });
 }
 
 void ComicModel::notifyCoverChange(const QList<ComicInfoId> &ids)
@@ -1713,20 +1906,27 @@ void ComicModel::addComicsToFavorites(const QList<qulonglong> &comicIds)
 
 void ComicModel::addComicsToFavorites(const QList<QModelIndex> &comicsList)
 {
-    QList<ComicDB> comics = getComics(comicsList);
-    QString connectionName = "";
-    {
-        QSqlDatabase db = DataBaseManagement::loadDatabase(_databasePath);
-
-        DBHelper::insertComicsInFavorites(comics, db);
-        connectionName = db.connectionName();
-    }
-    QSqlDatabase::removeDatabase(connectionName);
-
     QList<qulonglong> comicIds;
-    comicIds.reserve(comics.size());
-    for (const auto &comic : std::as_const(comics))
-        comicIds.append(comic.file.id.value());
+    // unified-library: favorites belong to the library of the comic, so each library gets
+    // the rows that were selected in it
+    for (const auto &group : groupByDatabase(comicsList)) {
+        const auto comics = getComics(group.second);
+        if (comics.isEmpty())
+            continue;
+
+        QString connectionName = "";
+        {
+            QSqlDatabase db = DataBaseManagement::loadDatabase(group.first);
+
+            DBHelper::insertComicsInFavorites(comics, db);
+            connectionName = db.connectionName();
+        }
+        QSqlDatabase::removeDatabase(connectionName);
+
+        for (const auto &comic : std::as_const(comics))
+            comicIds.append(comic.file.id.value());
+    }
+
     emit favoritesChanged(comicIds);
 }
 
@@ -1776,20 +1976,26 @@ void ComicModel::addComicsToReadingList(const QList<ComicRowId> &rows, qulonglon
 
 void ComicModel::deleteComicsFromFavorites(const QList<QModelIndex> &comicsList)
 {
-    QList<ComicDB> comics = getComics(comicsList);
-    QString connectionName = "";
-    {
-        QSqlDatabase db = DataBaseManagement::loadDatabase(_databasePath);
-
-        DBHelper::deleteComicsFromFavorites(comics, db);
-        connectionName = db.connectionName();
-    }
-    QSqlDatabase::removeDatabase(connectionName);
-
     QList<qulonglong> comicIds;
-    comicIds.reserve(comics.size());
-    for (const auto &comic : std::as_const(comics))
-        comicIds.append(comic.file.id.value());
+    // unified-library: favorites belong to the library of the comic
+    for (const auto &group : groupByDatabase(comicsList)) {
+        const auto comics = getComics(group.second);
+        if (comics.isEmpty())
+            continue;
+
+        QString connectionName = "";
+        {
+            QSqlDatabase db = DataBaseManagement::loadDatabase(group.first);
+
+            DBHelper::deleteComicsFromFavorites(comics, db);
+            connectionName = db.connectionName();
+        }
+        QSqlDatabase::removeDatabase(connectionName);
+
+        for (const auto &comic : std::as_const(comics))
+            comicIds.append(comic.file.id.value());
+    }
+
     emit favoritesChanged(comicIds);
 
     if (mode == Favorites)
@@ -1825,6 +2031,10 @@ void ComicModel::deleteComicsFromSpecialList(const QList<QModelIndex> &comicsLis
         break;
     case ReadingListModel::TypeSpecialList::Recent:
         // do nothing, recent is read only
+        break;
+    case ReadingListModel::TypeSpecialList::History:
+        // do nothing: the history is what was read, and nothing is removed from it here. A
+        // comic that is not in the library any more leaves it by itself.
         break;
     }
 }
@@ -1884,32 +2094,39 @@ void ComicModel::deleteComicsFromLists(const QList<QModelIndex> &comicsList)
 void ComicModel::removeMissingComicsFromFolder(const QList<QModelIndex> &comicsList)
 {
     QSet<int> rows;
-    QMap<FolderId, QList<PlaceholderId>> placeholderIdsByFolder;
+    // unified-library: a row is a placeholder of a folder of its own library, so the removal
+    // is grouped by database first. A single-library model groups into one, as before.
+    QHash<QString, QHash<FolderId, QList<PlaceholderId>>> byDatabase;
     for (const auto &index : comicsList) {
         if (const auto *row = std::get_if<ComicItemCase::PlaceholderInFolder>(&_data.at(index.row())); row != nullptr && !rows.contains(index.row())) {
             rows.insert(index.row());
-            placeholderIdsByFolder[row->folderId].append(row->placeholder.id);
+            byDatabase[databasePathForRow(index.row())][row->folderId].append(row->placeholder.id);
         }
     }
 
     bool removed = true;
-    QStringList placeholderCovers;
-    QString connectionName = "";
-    {
-        QSqlDatabase db = DataBaseManagement::loadDatabase(_databasePath);
-        for (auto it = placeholderIdsByFolder.cbegin(); it != placeholderIdsByFolder.cend(); ++it) {
-            if (const auto covers = DBHelper::removePlaceholdersFromFolder(it.value(), it.key(), db))
-                placeholderCovers.append(*covers);
-            else
-                removed = false;
+    for (auto database = byDatabase.cbegin(); database != byDatabase.cend(); ++database) {
+        QStringList placeholderCovers;
+        QString connectionName = "";
+        {
+            QSqlDatabase db = DataBaseManagement::loadDatabase(database.key());
+            for (auto folder = database.value().cbegin(); folder != database.value().cend(); ++folder) {
+                if (const auto covers = DBHelper::removePlaceholdersFromFolder(folder.value(), folder.key(), db))
+                    placeholderCovers.append(*covers);
+                else
+                    removed = false;
+            }
+            connectionName = db.connectionName();
         }
-        connectionName = db.connectionName();
+        QSqlDatabase::removeDatabase(connectionName);
+        DBHelper::removePlaceholderCovers(database.key(), placeholderCovers);
     }
-    QSqlDatabase::removeDatabase(connectionName);
-    DBHelper::removePlaceholderCovers(_databasePath, placeholderCovers);
 
     if (!removed) {
-        reload();
+        // a page that mixes libraries is rebuilt by the window: there is no single library
+        // whose rows could be read again
+        if (!holdsRowsOfSeveralDatabases())
+            reload();
         return;
     }
 
@@ -1947,10 +2164,14 @@ void ComicModel::deleteComicsFromModel(const QList<QModelIndex> &comicsList)
 
 bool ComicModel::isFavorite(const QModelIndex &index)
 {
-    bool isFavorite;
+    if (!index.isValid())
+        return false;
+
+    bool isFavorite = false;
     QString connectionName = "";
     {
-        QSqlDatabase db = DataBaseManagement::loadDatabase(_databasePath);
+        // unified-library: favorites belong to the library of the row
+        QSqlDatabase db = DataBaseManagement::loadDatabase(databasePathForRow(index.row()));
 
         const auto *comic = rowComic(_data.at(index.row()));
         isFavorite = comic != nullptr && DBHelper::isFavoriteComic(comic->file.id.value(), db);
@@ -1990,9 +2211,11 @@ void ComicModel::updateRating(int rating, QModelIndex mi)
     if (info == nullptr)
         return;
     const auto id = info->id;
+    // unified-library: the row can belong to a library that is not the loaded one
+    const auto dataPath = databasePathForRow(mi.row());
     QString connectionName = "";
     {
-        QSqlDatabase db = DataBaseManagement::loadDatabase(_databasePath);
+        QSqlDatabase db = DataBaseManagement::loadDatabase(dataPath);
         // TODO optimize update
 
         if (auto info = DBHelper::loadComicInfo(id, db)) {
@@ -2004,7 +2227,7 @@ void ComicModel::updateRating(int rating, QModelIndex mi)
     }
     QSqlDatabase::removeDatabase(connectionName);
 
-    updateRowsOf({ id }, [rating](ComicInfo &info) { info.rating = rating; }, 0, columnCount() - 1, { });
+    updateRowsOf({ id }, dataPath, [rating](ComicInfo &info) { info.rating = rating; }, 0, columnCount() - 1, { });
 }
 
 QString ComicModel::localizedDate(const QString &dbDate) const

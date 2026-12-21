@@ -6,6 +6,7 @@
 #include "themable.h"
 #include "yacreader_global_gui.h"
 
+#include <QModelIndex>
 #include <QSettings>
 #include <QStackedWidget>
 
@@ -38,9 +39,15 @@ public:
     QWidget *containerWidget();
     GridComicsView *gridView() const;
     bool isComicsViewVisible() const;
+    // The comics view that owns the rows on screen. The directory page shows the grid without
+    // being a comics view, so `comicsView` can be hidden while its selection is not the one
+    // the user sees.
+    ComicsView *visibleComicsView() const;
     void prepareToClose();
     ContentViewState captureViewState() const;
     void restoreViewState(const ContentViewState &state);
+    // locate-in-library: select the row in the view on screen, scroll to it and mark it.
+    void revealComic(const QModelIndex &index);
     void setComicManagementCoordinator(ComicManagementCoordinator *coordinator);
     void setLibraryWindowMenus(LibraryWindowMenus *menus);
 
@@ -88,6 +95,10 @@ public slots:
     void showEmptyReadingList();
     void showEmptyListFolder();
     void showEmptyFolder();
+    // unified-library: the page of every library, when none of them has a comic
+    void showEmptyUnifiedLibrary();
+    // unified-library: the page of the trash, when `trash` is empty
+    void showEmptyTrash();
     void showNoSearchResults();
 
 protected slots:

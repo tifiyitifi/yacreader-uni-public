@@ -3,6 +3,7 @@
 #include "api_key_dialog.h"
 #include "app_language_utils.h"
 #include "appearance_tab_widget.h"
+#include "search_history/search_history_store.h"
 #include "theme_factory.h"
 #include "theme_manager.h"
 #include "yacreader_3d_flow_config_widget.h"
@@ -15,6 +16,7 @@
 #include <QLayout>
 #include <QMessageBox>
 #include <QSettings>
+#include <QToolButton>
 #include <QVBoxLayout>
 
 FlowType flowType = Strip;
@@ -22,6 +24,23 @@ FlowType flowType = Strip;
 OptionsDialog::OptionsDialog(QWidget *parent)
     : YACReaderOptionsDialog(parent)
 {
+    // restoreOptions() hands the settings over; until then the chosen language is unknown
+    settings = nullptr;
+
+    // The language is the one option the app only reads at start, so offer the restart
+    // instead of asking for it. The button stays in place and enables itself when needed,
+    // so the row does not move.
+    restartHint = new QLabel(tr("Restart is needed"));
+    restartHint->setVisible(false);
+    restartButton = new QPushButton(tr("Save and restart"));
+    restartButton->setEnabled(false);
+    connect(restartButton, &QPushButton::clicked, this, [this] {
+        // saveOptions() writes the language, the unified settings and syncs them to disk;
+        // unlike Cancel, this does not only close the dialog.
+        saveOptions();
+        emit restartRequested();
+    });
+
     auto generalW = createGeneralTab();
     auto librariesW = createLibrariesTab();
     auto comicFlowW = createFlowTab();
@@ -39,7 +58,8 @@ OptionsDialog::OptionsDialog(QWidget *parent)
 
     auto buttons = new QHBoxLayout();
     buttons->addStretch();
-    buttons->addWidget(new QLabel(tr("Restart is needed")));
+    buttons->addWidget(restartHint);
+    buttons->addWidget(restartButton);
     buttons->addWidget(accept);
     buttons->addWidget(cancel);
 
@@ -66,6 +86,7 @@ void OptionsDialog::restoreOptions(QSettings *settings)
     if (languageIndex < 0)
         languageIndex = 0;
     languageCombo->setCurrentIndex(languageIndex);
+    updateRestartHint();
 
     trayIconCheckbox->setChecked(settings->value(CLOSE_TO_TRAY, false).toBool());
     startToTrayCheckbox->setChecked(settings->value(START_TO_TRAY, false).toBool());
@@ -103,7 +124,26 @@ void OptionsDialog::restoreOptions(QSettings *settings)
 
     compareModifiedDateWhenUpdatingLibrariesCheck->setChecked(settings->value(COMPARE_MODIFIED_DATE_ON_LIBRARY_UPDATES, false).toBool());
 
+    // paging: one page size for both paged lists. A value saved before the setting was shared
+    // lives under the old keys, so they are read before the default.
+    pageSizeSpin->setValue(settings->value(LIBRARY_PAGE_SIZE,
+                                           settings->value(UNIFIED_PAGE_SIZE,
+                                                           settings->value(HISTORY_PAGE_SIZE, PageSizeDefault)))
+                                   .toInt());
+    historyMaxPagesSpin->setValue(settings->value(HISTORY_MAX_PAGES, HistoryMaxPagesDefault).toInt());
+    unifiedModeOnStartupCheck->setChecked(settings->value(UNIFIED_MODE_ON_STARTUP, false).toBool());
+
+    const auto deletePreferences = YACReader::deletePreferences();
+    deleteToTrashRadio->setChecked(deletePreferences.policy == YACReader::DeletePolicy::Trash);
+    deleteRecycleBinRadio->setChecked(deletePreferences.policy == YACReader::DeletePolicy::RecycleBin);
+
     thirdPartyReaderEdit->setText(settings->value(THIRD_PARTY_READER_COMMAND, "").toString());
+
+    const bool searchHistoryEnabled = settings->value(SearchHistory::EnabledKey, true).toBool();
+    searchHistoryCheck->setChecked(searchHistoryEnabled);
+    searchHistoryMaxSpin->setValue(settings->value(SearchHistory::MaxItemsKey, SearchHistory::DefaultMaxItems).toInt());
+    searchHistoryMaxSpin->setEnabled(searchHistoryEnabled);
+    clearSearchHistoryButton->setEnabled(searchHistoryEnabled);
 }
 
 void OptionsDialog::saveOptions()
@@ -115,7 +155,43 @@ void OptionsDialog::saveOptions()
         settings->setValue(UI_LANGUAGE, selectedLanguage);
 
     settings->setValue(THIRD_PARTY_READER_COMMAND, thirdPartyReaderEdit->text());
+
+    // Both keys are also written on change; repeating them here makes Save flush them to
+    // disk even if a widget missed the change. The old page-size keys are dropped: the value
+    // they held has been read into the shared one.
+    settings->setValue(LIBRARY_PAGE_SIZE, pageSizeSpin->value());
+    const int historyMaxPages = historyMaxPagesSpin->value();
+    settings->setValue(HISTORY_MAX_PAGES, historyMaxPages);
+    settings->remove(UNIFIED_PAGE_SIZE);
+    settings->remove(HISTORY_PAGE_SIZE);
+    settings->setValue(UNIFIED_MODE_ON_STARTUP, unifiedModeOnStartupCheck->isChecked());
+    settings->setValue(SearchHistory::EnabledKey, searchHistoryCheck->isChecked());
+    settings->setValue(SearchHistory::MaxItemsKey, searchHistoryMaxSpin->value());
+    settings->sync();
+
+    YACReader::DeletePreferences deletePreferences;
+    deletePreferences.policy = deleteRecycleBinRadio->isChecked() ? YACReader::DeletePolicy::RecycleBin : YACReader::DeletePolicy::Trash;
+    YACReader::saveDeletePreferences(deletePreferences);
+
+    // a normal Save writes the language too, so the hint has to follow the new value
+    updateRestartHint();
+
     YACReaderOptionsDialog::saveOptions();
+}
+
+void OptionsDialog::updateRestartHint()
+{
+    // The combo changes while it is being filled, before restoreOptions() hands the settings
+    // over.
+    if (settings == nullptr || languageCombo == nullptr || restartButton == nullptr)
+        return;
+
+    const auto savedLanguage = settings->value(UI_LANGUAGE).toString().trimmed();
+    const auto selectedLanguage = languageCombo->currentData().toString().trimmed();
+    const bool needed = savedLanguage != selectedLanguage;
+
+    restartHint->setVisible(needed);
+    restartButton->setEnabled(needed);
 }
 
 void OptionsDialog::useBackgroundImageCheckClicked(bool checked)
@@ -185,6 +261,7 @@ QWidget *OptionsDialog::createGeneralTab()
                 QString("%1 (%2)").arg(language.displayName, language.code), language.code);
     }
     languageLayout->addWidget(languageCombo);
+    connect(languageCombo, &QComboBox::currentIndexChanged, this, &OptionsDialog::updateRestartHint);
     languageBox->setLayout(languageLayout);
 
     // Tray icon settings
@@ -252,6 +329,46 @@ QWidget *OptionsDialog::createGeneralTab()
     thirdPartyReaderBox->setLayout(thirdPartyReaderLayout);
     connect(clearButton, &QPushButton::clicked, thirdPartyReaderEdit, &QLineEdit::clear);
 
+    // Search history (fork-only): the master switch, the cap and a way to empty it.
+    auto searchHistoryBox = new QGroupBox(tr("Search history"));
+    searchHistoryCheck = new QCheckBox(tr("Keep the search history"));
+    auto searchHistoryHint = new QLabel(tr("Show it when the search box is empty; turning this off restores the plain search menu."));
+    searchHistoryHint->setWordWrap(true);
+    searchHistoryMaxSpin = new QSpinBox();
+    searchHistoryMaxSpin->setRange(SearchHistory::MinMaxItems, SearchHistory::MaxMaxItems);
+    clearSearchHistoryButton = new QPushButton(tr("Clear history"));
+
+    auto searchHistoryMaxLayout = new QHBoxLayout();
+    searchHistoryMaxLayout->addWidget(new QLabel(tr("Keep at most")));
+    searchHistoryMaxLayout->addWidget(searchHistoryMaxSpin);
+    searchHistoryMaxLayout->addWidget(new QLabel(tr("searches")));
+    searchHistoryMaxLayout->addStretch();
+
+    auto searchHistoryLayout = new QVBoxLayout();
+    searchHistoryLayout->addWidget(searchHistoryCheck);
+    searchHistoryLayout->addWidget(searchHistoryHint);
+    searchHistoryLayout->addLayout(searchHistoryMaxLayout);
+    searchHistoryLayout->addWidget(clearSearchHistoryButton);
+    searchHistoryBox->setLayout(searchHistoryLayout);
+
+    connect(searchHistoryCheck, &QCheckBox::clicked, this, [this](bool checked) {
+        SearchHistory::Store store(settings);
+        store.setEnabled(checked);
+        searchHistoryMaxSpin->setEnabled(checked);
+        clearSearchHistoryButton->setEnabled(checked);
+        emit optionsChanged();
+    });
+    connect(searchHistoryMaxSpin, &QSpinBox::valueChanged, this, [this](int value) {
+        SearchHistory::Store store(settings);
+        store.setMaxItems(value);
+        emit optionsChanged();
+    });
+    connect(clearSearchHistoryButton, &QPushButton::clicked, this, [this] {
+        SearchHistory::Store store(settings);
+        store.clear();
+        emit optionsChanged();
+    });
+
     auto generalLayout = new QVBoxLayout();
     generalLayout->addWidget(languageBox);
     generalLayout->addWidget(trayIconBox);
@@ -259,6 +376,7 @@ QWidget *OptionsDialog::createGeneralTab()
     generalLayout->addWidget(comicInfoXMLBox);
     generalLayout->addWidget(recentlyAddedBox);
     generalLayout->addWidget(thirdPartyReaderBox);
+    generalLayout->addWidget(searchHistoryBox);
     generalLayout->addStretch();
 
     auto generalW = new QWidget;
@@ -357,7 +475,95 @@ QWidget *OptionsDialog::createLibrariesTab()
     libraryUpdatesBoxLayout->addWidget(compareModifiedDateWhenUpdatingLibrariesCheck);
     libraryModificationsBox->setLayout(libraryUpdatesBoxLayout);
 
+    // paging: the all-libraries list and the reading history page the same way, so one
+    // setting holds the size of both pages
+    pageSizeSpin = new QSpinBox(this);
+    pageSizeSpin->setRange(PageSizeMin, PageSizeMax);
+    pageSizeSpin->setSingleStep(50);
+    connect(pageSizeSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, [this](int value) {
+        settings->setValue(LIBRARY_PAGE_SIZE, value);
+        emit optionsChanged();
+    });
+
+    auto pageSizeLayout = new QHBoxLayout();
+    pageSizeLayout->addWidget(new QLabel(tr("Comics per page:")));
+    pageSizeLayout->addWidget(pageSizeSpin);
+    pageSizeLayout->addStretch();
+
+    // history: the list is capped, so it stays a history and not the whole library
+    historyMaxPagesSpin = new QSpinBox(this);
+    historyMaxPagesSpin->setRange(HistoryMaxPagesMin, HistoryMaxPagesMax);
+    connect(historyMaxPagesSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, [this](int value) {
+        settings->setValue(HISTORY_MAX_PAGES, value);
+        emit optionsChanged();
+    });
+
+    auto historyMaxPagesLayout = new QHBoxLayout();
+    historyMaxPagesLayout->addWidget(new QLabel(tr("History pages at most:")));
+    historyMaxPagesLayout->addWidget(historyMaxPagesSpin);
+    historyMaxPagesLayout->addStretch();
+
+    auto pagingBoxLayout = new QVBoxLayout();
+    pagingBoxLayout->addLayout(pageSizeLayout);
+    pagingBoxLayout->addLayout(historyMaxPagesLayout);
+
+    auto pagingBox = new QGroupBox(tr("Paged lists"));
+    pagingBox->setLayout(pagingBoxLayout);
+
+    unifiedModeOnStartupCheck = new QCheckBox(tr("Open \"All libraries\" at startup"));
+    connect(unifiedModeOnStartupCheck, &QCheckBox::clicked, this, [this](bool checked) {
+        settings->setValue(UNIFIED_MODE_ON_STARTUP, checked);
+    });
+
+    auto unifiedBoxLayout = new QVBoxLayout();
+    unifiedBoxLayout->addWidget(unifiedModeOnStartupCheck);
+
+    auto unifiedBox = new QGroupBox(tr("All libraries"));
+    unifiedBox->setLayout(unifiedBoxLayout);
+
+    auto deleteBoxLayout = new QVBoxLayout();
+
+    deleteToTrashRadio = new QRadioButton(tr("Move to Trash (recommended)"));
+    deleteRecycleBinRadio = new QRadioButton(tr("Move to the recycle bin"));
+    deleteBoxLayout->addWidget(deleteToTrashRadio);
+    deleteBoxLayout->addWidget(deleteRecycleBinRadio);
+
+    manageTrashButton = new QPushButton(tr("Manage trash…"));
+    connect(manageTrashButton, &QPushButton::clicked, this, &OptionsDialog::manageTrashRequested);
+
+    auto manageLayout = new QHBoxLayout();
+    manageLayout->addWidget(manageTrashButton);
+    manageLayout->addStretch();
+    deleteBoxLayout->addLayout(manageLayout);
+
+    auto explanationToggle = new QToolButton;
+    explanationToggle->setCheckable(true);
+    explanationToggle->setChecked(false);
+    explanationToggle->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    explanationToggle->setArrowType(Qt::RightArrow);
+    explanationToggle->setText(tr("Why a Trash folder?"));
+    explanationToggle->setAutoRaise(true);
+
+    auto explanation = new QLabel(tr("The recycle bin keeps the file outside the library and gives no easy way back. "
+                                     "The Trash keeps deleted comics inside their library: they stay readable, can be restored, "
+                                     "and are only erased when you delete them permanently. Comics moved to the recycle bin do not appear in the Trash."));
+    explanation->setWordWrap(true);
+    explanation->setVisible(false);
+    connect(explanationToggle, &QToolButton::toggled, this, [explanationToggle, explanation](bool checked) {
+        explanation->setVisible(checked);
+        explanationToggle->setArrowType(checked ? Qt::DownArrow : Qt::RightArrow);
+    });
+
+    deleteBoxLayout->addWidget(explanationToggle);
+    deleteBoxLayout->addWidget(explanation);
+
+    auto deleteBox = new QGroupBox(tr("Deleting comics"));
+    deleteBox->setLayout(deleteBoxLayout);
+
     auto layout = new QVBoxLayout();
+    layout->addWidget(pagingBox);
+    layout->addWidget(unifiedBox);
+    layout->addWidget(deleteBox);
     layout->addWidget(librariesBox);
     layout->addWidget(libraryModificationsBox);
     layout->addStretch();

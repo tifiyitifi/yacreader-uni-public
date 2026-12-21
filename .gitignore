@@ -68,3 +68,6 @@ c_x86_64.pch
 
 # Claude Code
 .claude/
+
+# AI agent scratch space: per-machine build notes, never committed
+.ai_tmp/

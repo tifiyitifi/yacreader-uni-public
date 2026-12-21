@@ -8,6 +8,7 @@
 #include <QAbstractItemModel>
 #include <QHash>
 #include <QModelIndex>
+#include <QPair>
 #include <QSqlDatabase>
 #include <QSqlQuery>
 #include <QUrl>
@@ -47,6 +48,8 @@ public:
     enum CalculatedColumns {
         Size = Columns::StoryArc + 1,
         State,
+        // unified-library: the library of the row, shown only by the unified page
+        Library,
     };
 
     enum Roles {
@@ -79,6 +82,8 @@ public:
         ListItemIdRole,
         ListIdRole,
         FullTitleWithoutNumberOrFileNameRole,
+        // unified-library: the name of the library the row came from
+        LibraryNameRole,
     };
 
     enum Mode {
@@ -89,7 +94,9 @@ public:
         Label,
         ReadingList,
         SearchResult,
-        SmartList
+        SmartList,
+        // history: the comics that were read, the most recently opened first
+        History
     };
 
 public:
@@ -105,6 +112,15 @@ public:
     QModelIndex parent(const QModelIndex &index) const override;
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     int columnCount(const QModelIndex &parent = QModelIndex()) const override;
+    // unified-library: true when the model has the Library column after the calculated ones
+    virtual bool showsLibraryColumn() const { return false; }
+    // unified-library: the data path of the database a row is stored in, which is what every
+    // write uses to pick the database. A model that mixes libraries answers per row; a
+    // single-library model answers the same path for every row.
+    virtual QString databasePathForRow(int row) const;
+    // unified-library: true when the rows come from more than one database, so an edit
+    // refreshes the written rows instead of reloading one source
+    virtual bool holdsRowsOfSeveralDatabases() const { return false; }
     bool canDropMimeData(const QMimeData *data, Qt::DropAction action, int row, int column, const QModelIndex &parent) const override;
     bool dropMimeData(const QMimeData *data, Qt::DropAction action, int row, int column, const QModelIndex &parent) override;
     bool canBeResorted();
@@ -119,14 +135,21 @@ public:
     void setupFavoritesModelData(const QString &databasePath);
     void setupReadingModelData(const QString &databasePath);
     void setupRecentModelData(const QString &databasePath);
+    // The history of a library, one page of it: `offset` rows in, `limit` rows shown. The
+    // pages are the only thing on screen, so a page never depends on the ones before it.
+    void setupHistoryModelData(const QString &databasePath, int limit, int offset);
 
     // Métodos de conveniencia
-    QStringList getPaths(const QString &_source);
+    // unified-library: virtual so a model that holds the rows of several libraries can
+    // resolve each cover in the library of its own row
+    virtual QStringList getPaths(const QString &_source);
     QList<bool> getUnavailableList() const;
     QString getComicPath(QModelIndex mi); // empty for a row without a file
-    QString getCurrentPath() { return QString(_databasePath).remove("/.yacreaderlibrary"); }
+    QString getCurrentPath() { return LibraryPaths::libraryRootFromPath(_databasePath); }
     // the comic of a row with a file, loaded again; nothing for a deleted comic
-    std::optional<ComicDB> getComic(const QModelIndex &mi);
+    // unified-library: virtual so a model that holds the rows of several libraries can
+    // answer from the row instead of loading it again from one database
+    virtual std::optional<ComicDB> getComic(const QModelIndex &mi);
     // from the row, without a query
     ComicRecord record(const QModelIndex &index) const;
     // nothing for a row that is not in a list
@@ -134,7 +157,12 @@ public:
     QVector<YACReaderComicReadStatus> getReadList();
     // the comics of the rows that have a file, loaded again; rows without a file are skipped
     QList<ComicDB> getComics(QList<QModelIndex> list);
-    bool supports(const QModelIndex &index, ComicAction action) const;
+    // unified-library: virtual so the unified page can be browsed but not edited
+    virtual bool supports(const QModelIndex &index, ComicAction action) const;
+    // unified-library: the rows are the comics waiting in `trash`
+    virtual bool isTrashPage() const { return false; }
+    // unified-library: which sibling list the reader asks the library for
+    virtual YACReader::OpenComicSource::Source comicSource() const;
     bool hasUnavailableRows() const;
     QModelIndexList supportedIndexes(const QModelIndexList &indexes, ComicAction action) const;
     // each comic_info of the rows once, loaded again, in row order
@@ -155,12 +183,18 @@ public:
     void reloadContinueReading();
     void reload();
     void reload(const ComicDB &comic);
+    // unified-library: puts the row of `id` of `databasePath` back in sync with the database
+    // after a change that does not move it, such as the reading progress the reader sends.
+    // False when the rows on screen do not hold it, which is no work at all: the next load
+    // of that page reads it from the database anyway.
+    bool refreshRowFromDatabase(const QString &databasePath, ComicInfoId id);
     void resetComicRating(const QModelIndex &mi);
     void notifyCoverChange(const QList<ComicInfoId> &ids);
     // the rows of each placeholder show its new cover
     void notifyPlaceholderCoverChange(const QHash<PlaceholderId, std::optional<QString>> &coverKeys);
 
-    Q_INVOKABLE QUrl getCoverUrlPathForComicHash(const QString &hash) const;
+    // unified-library: virtual so a model that mixes libraries can resolve the cover per row
+    Q_INVOKABLE virtual QUrl getCoverUrlPathForComicHash(const QString &hash) const;
 
     void addComicsToFavorites(const QList<QModelIndex> &comicsList);
     void addComicsToLabel(const QList<QModelIndex> &comicsList, qulonglong labelId);
@@ -173,7 +207,9 @@ public:
     // the missing comics of the folder; the others are skipped
     void removeMissingComicsFromFolder(const QList<QModelIndex> &comicsList);
 
-    void deleteComicsFromModel(const QList<QModelIndex> &comicsList);
+    // unified-library: virtual so a model that mixes libraries can keep its per-row data in
+    // step with the rows it drops
+    virtual void deleteComicsFromModel(const QList<QModelIndex> &comicsList);
 
     bool isFavorite(const QModelIndex &index);
 
@@ -187,6 +223,9 @@ public:
 
 public slots:
     void remove(int row);
+    // Drops the row from the view without touching the database: the deletion service has
+    // already removed the `comic` row.
+    virtual void removeRowFromModel(int row);
     void startTransaction();
     void finishTransaction();
     void updateRating(int rating, QModelIndex mi);
@@ -210,11 +249,20 @@ private:
     QList<ComicItem> createFavoritesModelData(const QString &databasePath) const;
     QList<ComicItem> createReadingModelData(const QString &databasePath) const;
     QList<ComicItem> createRecentModelData(const QString &databasePath) const;
+    QList<ComicItem> createHistoryModelData(const QString &databasePath) const;
     QList<ComicItem> createSmartListModelData(unsigned long long smartListId, const QString &databasePath) const;
 
     void takeData(const QList<ComicItem> &data);
     void takeUpdatedData(const QList<ComicItem> &updatedData, std::function<bool(const ComicItem &, const ComicItem &)> comparator);
+    // unified-library: the rows of `indexes` grouped by the database they belong to, in the
+    // order their databases first appear. A single-library model always gets one group.
+    QList<QPair<QString, QList<QModelIndex>>> groupByDatabase(const QList<QModelIndex> &indexes) const;
     void updateRowsOf(const QSet<ComicInfoId> &ids, const std::function<void(ComicInfo &)> &change, int firstColumn, int lastColumn, const QList<int> &roles);
+    // unified-library: `databasePath` is the database of the rows that were written
+    void updateRowsOf(const QSet<ComicInfoId> &ids, const QString &databasePath, const std::function<void(ComicInfo &)> &change, int firstColumn, int lastColumn, const QList<int> &roles);
+    // unified-library: the rows of `ids` that belong to `databasePath` are read again and
+    // replaced in memory, which is how a model that mixes libraries refreshes an edited row
+    void refreshRowsFromDatabase(const QString &databasePath, const QSet<ComicInfoId> &ids);
     // one dataChanged for each run of consecutive rows; `rows` is ascending
     void emitRowRuns(const QList<int> &rows, int firstColumn, int lastColumn, const QList<int> &roles);
     QList<ComicItem> _data;
@@ -229,6 +277,9 @@ private:
 
     bool showRecent;
     qlonglong recentDays;
+    // history: the page on screen, which reload() loads again
+    int historyLimit = 1;
+    int historyOffset = 0;
 
 signals:
     void isEmpty();

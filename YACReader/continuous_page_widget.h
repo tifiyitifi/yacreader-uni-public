@@ -1,11 +1,14 @@
 #ifndef CONTINUOUS_PAGE_WIDGET_H
 #define CONTINUOUS_PAGE_WIDGET_H
 
+#include "page_edit/cut_colors.h"
+#include "page_edit/page_edit_plan.h"
 #include "themable.h"
 
 #include <QHash>
 #include <QImage>
 #include <QList>
+#include <QSet>
 #include <QSize>
 #include <QThreadPool>
 #include <QVector>
@@ -15,7 +18,7 @@ class Render;
 class ContinuousViewModel;
 class ContinuousPageProvider;
 
-class ContinuousPageWidget : public QWidget, protected Themable
+class ContinuousPageWidget : public QWidget, protected Themable, protected YACReader::PageEdit::CutColorable
 {
     Q_OBJECT
 public:
@@ -27,6 +30,12 @@ public:
     void setViewModel(ContinuousViewModel *viewModel);
     void reset();
 
+    // page-edit: the cut overlay of the pages on screen, by absolute page index.
+    // They are drawn with the same marks the paged reader uses.
+    void setPageStates(const QHash<int, YACReader::PageEdit::PageOverlayState> &states);
+    // The two mark colours the pages draw with, as the settings hold them.
+    const YACReader::PageEdit::CutColors &cutColors() const { return colors; }
+
     bool hasHeightForWidth() const override;
     int heightForWidth(int w) const override;
     QSize sizeHint() const override;
@@ -37,6 +46,11 @@ public:
                             qint64 sourceCacheKey, QSize sourceSize, QSize targetSize,
                             QSize targetPixelSize, qreal devicePixelRatio);
 
+    // The rectangle a page occupies in this widget's coordinates. The manual
+    // cut's whole page lays its cut layer on top of the strip, so it needs the
+    // same rectangle the pages are painted in.
+    QRect pageRectFor(int pageIndex) const;
+
 public slots:
     void onPageAvailable(int absolutePageIndex);
     void invalidateScaledImageCache();
@@ -45,6 +59,7 @@ protected:
     void paintEvent(QPaintEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
     void applyTheme(const Theme &theme) override;
+    void applyCutColors(const YACReader::PageEdit::CutColors &colors) override;
 
 private:
     struct ScaledPageCacheEntry {
@@ -120,8 +135,6 @@ private:
     void enqueueScale(int pageIndex, const QImage *source, const QSize &targetSize, const QSize &targetPixelSize, qreal dpr);
     // Drops the whole scaled cache and discards/ignores any in-flight work.
     void resetScaledCache();
-    // Rect (widget coords) occupied by a page, centered horizontally.
-    QRect pageRectFor(int pageIndex) const;
     // Page range to keep cached / preload, derived from the real viewport
     // (not the paint dirty rect, which can be a single page).
     void managedPageRange(int &minPageIndex, int &maxPageIndex) const;
@@ -130,6 +143,8 @@ private:
     ContinuousPageProvider *provider = nullptr;
     ContinuousViewModel *continuousViewModel = nullptr;
     ScaledPageCache scaledPageCache;
+    QHash<int, YACReader::PageEdit::PageOverlayState> pageStates;
+    YACReader::PageEdit::CutColors colors;
 
     // Bumped whenever the cache is invalidated; results from older generations
     // are discarded when they arrive from the background pool.

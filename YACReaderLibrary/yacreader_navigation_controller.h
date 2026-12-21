@@ -39,6 +39,10 @@ public slots:
     void loadIndexFromHistory(const YACReaderLibrarySourceContainer &sourceContainer);
 
     void loadFolderContent(const QModelIndex &folderIndex);
+    // the folder the content is showing, which is the source a page opened from it comes back
+    // to. The panel can disagree with it (a row of another library, a panel without a selected
+    // row), so the loaded folder is the answer instead of the current row of the folder panel.
+    QModelIndex currentFolder() const { return loadedFolder; }
     void loadListContent(const QModelIndex &listIndex);
     void loadSpecialListContent(const QModelIndex &listIndex);
     void loadLabelContent(const QModelIndex &listIndex);

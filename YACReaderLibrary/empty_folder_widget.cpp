@@ -5,7 +5,17 @@ EmptyFolderWidget::EmptyFolderWidget(QWidget *parent)
 {
     setUpDefaultLayout(true);
     setPixmap(theme.emptyContainer.emptyFolderIcon);
-    setText(tr("This folder doesn't contain comics yet"));
+    setMessage(folderMessage());
+}
+
+void EmptyFolderWidget::setMessage(const QString &message)
+{
+    setText(message);
+}
+
+QString EmptyFolderWidget::folderMessage()
+{
+    return tr("This folder doesn't contain comics yet");
 }
 
 void EmptyFolderWidget::applyTheme(const Theme &theme)

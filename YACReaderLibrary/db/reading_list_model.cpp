@@ -737,8 +737,11 @@ QList<SpecialListItem *> ReadingListModel::setupSpecialLists(QSqlDatabase &db)
         list << new SpecialListItem(::SpecialList { selectQuery.value(id).toULongLong(), selectQuery.value(name).toString() });
     }
 
-    list.insert(1, new SpecialListItem(::SpecialList { 0, "Reading" }));
-    list.insert(2, new SpecialListItem(::SpecialList { 2, "Recent" }));
+    // The names are shown as they are, so they are translated here; the ids are what the rest
+    // of the application switches on.
+    list.insert(1, new SpecialListItem(::SpecialList { 0, tr("Reading") }));
+    list.insert(2, new SpecialListItem(::SpecialList { 2, tr("Recent") }));
+    list.append(new SpecialListItem(::SpecialList { 3, tr("History") }));
 
     return list;
 }

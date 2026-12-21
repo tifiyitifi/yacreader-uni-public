@@ -26,15 +26,25 @@ private:
     QPushButton *goToButton;
     QPushButton *goToButton2;
     QLabel *pageHint;
+    QLabel *virtualLabel;
     QWidget *bar;
     void paintEvent(QPaintEvent *) override;
 
 public:
     GoToFlowToolBar(QWidget *parent = nullptr);
 
+    // The number of slides and the slide the flow is on, 0-based. The page flow
+    // is one slide per file page, so these are file pages.
+    int pageCount() const;
+    int page() const;
+
 public slots:
     void setPage(int pageNumber);
     void setTop(int numPages);
+    // The processed page the file page belongs to: the toolbar names the flow as
+    // file pages and shows the sliced page next to it, so the two numbers the
+    // reader sees (this bar and the page label) do not disagree.
+    void setVirtualPage(int current, int total, bool visible);
     void goTo();
     void centerSlide();
     void updateOptions();

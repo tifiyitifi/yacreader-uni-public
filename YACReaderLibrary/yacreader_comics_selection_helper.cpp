@@ -33,16 +33,34 @@ void YACReaderComicsSelectionHelper::setModel(ComicModel *model)
     emit selectionChanged();
 }
 
+void YACReaderComicsSelectionHelper::setCurrent(int index)
+{
+    if (itemSelectionModel == nullptr || model == nullptr || index < 0 || index >= model->rowCount())
+        return;
+
+    itemSelectionModel->setCurrentIndex(model->index(index, 0), QItemSelectionModel::NoUpdate);
+}
+
 void YACReaderComicsSelectionHelper::selectIndex(int index)
 {
-    if (itemSelectionModel != nullptr && model != nullptr && index >= 0 && index < model->rowCount())
-        itemSelectionModel->select(model->index(index, 0), QItemSelectionModel::Select | QItemSelectionModel::Rows);
+    if (itemSelectionModel == nullptr || model == nullptr || index < 0 || index >= model->rowCount())
+        return;
+
+    const auto selected = model->index(index, 0);
+    // Set the current row before selecting it: the selectionChanged handlers ask the helper
+    // which comic is current, and they have to see the one that was just clicked.
+    itemSelectionModel->setCurrentIndex(selected, QItemSelectionModel::NoUpdate);
+    itemSelectionModel->select(selected, QItemSelectionModel::Select | QItemSelectionModel::Rows);
 }
 
 void YACReaderComicsSelectionHelper::selectOnly(int index)
 {
-    if (itemSelectionModel != nullptr && model != nullptr && index >= 0 && index < model->rowCount())
-        itemSelectionModel->select(model->index(index, 0), QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+    if (itemSelectionModel == nullptr || model == nullptr || index < 0 || index >= model->rowCount())
+        return;
+
+    const auto selected = model->index(index, 0);
+    itemSelectionModel->setCurrentIndex(selected, QItemSelectionModel::NoUpdate);
+    itemSelectionModel->select(selected, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
 }
 
 void YACReaderComicsSelectionHelper::deselectIndex(int index)
@@ -70,6 +88,13 @@ QModelIndex YACReaderComicsSelectionHelper::currentIndex()
 {
     if (!itemSelectionModel)
         return QModelIndex();
+
+    // The row that was clicked last, as long as it is still part of the selection. A view can
+    // move its current row without selecting it (the grid does it while dragging), and a
+    // deselected row must not keep naming the comic the actions work on.
+    const auto current = itemSelectionModel->currentIndex();
+    if (current.isValid() && itemSelectionModel->isSelected(current))
+        return current;
 
     QModelIndexList indexes = itemSelectionModel->selectedRows();
     if (indexes.length() > 0)

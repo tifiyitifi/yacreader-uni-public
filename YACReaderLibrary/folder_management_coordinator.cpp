@@ -1,7 +1,10 @@
 #include "folder_management_coordinator.h"
 
+#include "QsLog.h"
 #include "comics_remover.h"
 #include "cover_utils.h"
+#include "data_base_management.h"
+#include "db_helper.h"
 #include "folder_model.h"
 #include "yacreader_global.h"
 #include "yacreader_global_gui.h"
@@ -211,10 +214,14 @@ void FolderManagementCoordinator::deleteCurrentFolder()
         return;
     }
 
+    const auto preferences = YACReader::deletePreferences();
+    const auto question = preferences.policy == YACReader::DeletePolicy::Trash
+            ? QCoreApplication::translate("LibraryWindow", "The comics in the selected folder and its subfolders will be moved to the library's trash. The folders are removed from the library, and from the disk when nothing else is left in them. Are you sure?")
+            : QCoreApplication::translate("LibraryWindow", "The selected folder and all its contents will be moved to the recycle bin. Are you sure?");
     const auto result = QMessageBox::question(
             dialogParent,
             QCoreApplication::translate("LibraryWindow", "Delete folder"),
-            QCoreApplication::translate("LibraryWindow", "The selected folder and all its contents will be deleted from your disk. Are you sure?") + "\n\nFolder : " + folderPath,
+            question + "\n\nFolder : " + folderPath,
             QMessageBox::Yes,
             QMessageBox::No);
     if (result != QMessageBox::Yes)
@@ -228,8 +235,9 @@ void FolderManagementCoordinator::deleteFolder(const QModelIndex &folder, const 
 {
     QModelIndexList folders { folder };
     QList<QString> paths { folderPath };
+    QList<qulonglong> folderIds { folder.data(FolderModel::IdRole).toULongLong() };
 
-    auto remover = new FoldersRemover(folders, paths);
+    auto remover = new FoldersRemover(folders, paths, folderIds, QDir::cleanPath(libraryPathProvider()), YACReader::deletePreferences().policy);
     auto thread = new QThread(this);
     remover->moveToThread(thread);
 
@@ -265,11 +273,50 @@ void FolderManagementCoordinator::setFolderRead(qulonglong folderId, const QStri
         foldersModel->updateFolderFinishedStatus({ index }, read);
 }
 
+void FolderManagementCoordinator::setPanelFolderTargetProvider(PanelFolderTargetProvider provider)
+{
+    panelFolderTargetProvider = std::move(provider);
+}
+
 void FolderManagementCoordinator::setFolderType(qulonglong folderId, const QString &libraryPath, YACReader::FileType type)
 {
     const auto index = folderIndex(folderId, libraryPath);
-    if (index.isValid())
+    if (index.isValid()) {
         foldersModel->updateFolderType({ index }, type);
+        emit folderTypeWritten(folderId, libraryPath);
+        return;
+    }
+
+    // A folder of a library whose tree is not loaded, which is what a row of the all-libraries
+    // pages can name: that library is opened only to write the folder and the comics below it,
+    // in one transaction.
+    if (libraryPath.isEmpty())
+        return;
+
+    const auto databasePath = YACReader::LibraryPaths::libraryDataPath(libraryPath);
+    QString connectionName;
+    bool written = false;
+    {
+        QSqlDatabase db = DataBaseManagement::loadDatabase(databasePath);
+        if (db.isValid() && db.isOpen()) {
+            connectionName = db.connectionName();
+            db.transaction();
+            written = DBHelper::updateFolderTreeType(folderId, db, type) && db.commit();
+        }
+    }
+    if (!connectionName.isEmpty())
+        QSqlDatabase::removeDatabase(connectionName);
+
+    if (!written) {
+        QLOG_WARN() << "the type of folder" << folderId << "could not be written to" << databasePath;
+        QMessageBox::warning(dialogParent,
+                             QCoreApplication::translate("LibraryWindow", "Folder type"),
+                             QCoreApplication::translate("LibraryWindow", "The type could not be written to %1.")
+                                     .arg(QFileInfo(libraryPath).fileName()));
+        return;
+    }
+
+    emit folderTypeWritten(folderId, libraryPath);
 }
 
 void FolderManagementCoordinator::setCurrentFolderCompleted(bool completed)
@@ -288,6 +335,15 @@ void FolderManagementCoordinator::setCurrentFolderRead(bool read)
 
 void FolderManagementCoordinator::setCurrentFolderType(YACReader::FileType type)
 {
+    // The all-libraries pages list the folders of every library: the row says which folder
+    // it is and which library holds it, which the loaded tree cannot answer.
+    if (panelFolderTargetProvider) {
+        if (const auto target = panelFolderTargetProvider()) {
+            setFolderType(target->folderId, target->libraryPath, type);
+            return;
+        }
+    }
+
     const auto index = currentFolderProvider();
     if (index.isValid())
         setFolderType(index.data(FolderModel::IdRole).toULongLong(), libraryPathProvider(), type);

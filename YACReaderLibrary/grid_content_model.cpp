@@ -42,6 +42,8 @@ QVariant GridContentModel::data(const QModelIndex &index, int role) const
             return card.cover;
         case IconPathRole:
             return card.icon;
+        case SubtitleRole:
+            return card.subtitle;
         case CardKindRole:
             switch (card.kind) {
             case GridListCard::Folder:
@@ -50,6 +52,10 @@ QVariant GridContentModel::data(const QModelIndex &index, int role) const
                 return QStringLiteral("readingList");
             case GridListCard::SmartList:
                 return QStringLiteral("smartList");
+            case GridListCard::Directory:
+                // A library reads as a library, not as one more folder: the card shows the
+                // library icon instead of the empty folder shape.
+                return card.isLibraryRoot ? QStringLiteral("library") : QStringLiteral("folder");
             }
             return { };
         default:
@@ -144,6 +150,8 @@ QVariant GridContentModel::data(const QModelIndex &index, int role) const
         return sourceIndex.data(ComicModel::ListItemIdRole);
     case ListIdRole:
         return sourceIndex.data(ComicModel::ListIdRole);
+    case LibraryNameRole:
+        return sourceIndex.data(ComicModel::LibraryNameRole);
     default:
         return { };
     }
@@ -177,6 +185,8 @@ QHash<int, QByteArray> GridContentModel::roleNames() const
         { ListIdRole, "list_id" },
         { CardKindRole, "card_kind" },
         { IconPathRole, "icon_path" },
+        { LibraryNameRole, "library_name" },
+        { SubtitleRole, "subtitle" },
     };
 }
 
@@ -207,6 +217,12 @@ void GridContentModel::setFolderModel(FolderModel *model, const QModelIndex &fol
 
 void GridContentModel::setListCards(const QList<GridListCard> &cards)
 {
+    // A page is rebuilt from the same rows every time it is entered again (Home on a page
+    // that is already on screen): rebuilding the delegates for cards that did not change is
+    // the whole cost of the page, so identical cards keep the one the view already has.
+    if (showsListCards && listCards == cards)
+        return;
+
     beginResetModel();
     folderModel = nullptr;
     selectedFolderIndex = QModelIndex();
@@ -234,6 +250,12 @@ GridListCard GridContentModel::listCardAt(int viewRow) const
 
 void GridContentModel::clearFolderModel()
 {
+    // A reset rebuilds every delegate the grid shows, so it is only worth it when folder rows
+    // are listed: a history page or a list never shows them, and the reset the new rows made
+    // already took them off the grid.
+    if (visibleFolderCount() == 0 && !hasListCards())
+        return;
+
     setFolderModel(nullptr, { });
 }
 
@@ -281,6 +303,13 @@ bool GridContentModel::isSpacerRow(int viewRow) const
 
 int GridContentModel::visibleFolderCount() const
 {
+    // The history page is not the folder it was opened from, and a list is not a folder
+    // either: only the folder source lists the folders of the folder it shows. Deciding it
+    // here makes the folder rows leave in the reset the new rows already make, instead of a
+    // second reset of their own.
+    if (comicModel && comicModel->getMode() != ComicModel::Folder)
+        return 0;
+
     const auto folders = sourceFolderCount();
     if (!mixFoldersAndComics && comicModel && comicModel->rowCount() > 0)
         return 0;
@@ -325,6 +354,13 @@ Folder GridContentModel::folderAt(int viewRow) const
 QUrl GridContentModel::comicCoverUrlForHash(const QString &hash) const
 {
     return comicModel ? comicModel->getCoverUrlPathForComicHash(hash) : QUrl();
+}
+
+void GridContentModel::suspendSourceChanges()
+{
+    for (const auto &connection : std::as_const(sourceConnections))
+        disconnect(connection);
+    sourceConnections.clear();
 }
 
 void GridContentModel::reconnectModels()

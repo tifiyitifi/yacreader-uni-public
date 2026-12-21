@@ -33,6 +33,9 @@ QToolButton *makeButton(QAction *action, QWidget *parent)
     auto *button = new QToolButton(parent);
     button->setStyle(headerButtonStyle());
     button->setDefaultAction(action);
+    // The help entry carries a menu: a delayed popup would hide it behind a press-and-hold.
+    if (action->menu() != nullptr)
+        button->setPopupMode(QToolButton::InstantPopup);
     button->setAutoRaise(true);
     button->setFocusPolicy(Qt::TabFocus);
     button->setIconSize(QSize(LibraryHeader::IconSize, LibraryHeader::IconSize));
@@ -217,6 +220,7 @@ ContentHeader::ContentHeader(HeaderModel *model, QWidget *parent)
         folderNameText = name;
         relayout();
     });
+    connect(model, &HeaderModel::folderNameToolTipChanged, folderName, &QWidget::setToolTip);
     connect(search, &YACReaderSearchLineEdit::filterChanged, model, [this, model](const QString &text) {
         if (!settingSearchText)
             model->editSearch(text);

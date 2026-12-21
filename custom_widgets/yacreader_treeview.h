@@ -39,6 +39,7 @@ protected:
     void dropEvent(QDropEvent *event) override;
 
     void currentChanged(const QModelIndex &current, const QModelIndex &previous) override;
+    void focusInEvent(QFocusEvent *event) override;
     void applyTheme(const Theme &theme) override;
 
     // fix for drop auto expand
@@ -46,6 +47,7 @@ protected:
     QTimer t;
     QPoint expandPos;
     bool clicking;
+    bool focusing;
 };
 
 #endif // YACREADER_TREEVIEW_H

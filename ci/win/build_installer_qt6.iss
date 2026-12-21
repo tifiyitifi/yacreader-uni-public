@@ -1,17 +1,17 @@
 [Setup]
-DefaultGroupName=YACReader
+DefaultGroupName=YACReader Uni
 LanguageDetectionMethod=locale
-AppId={{019AC70F-0312-76B8-BD8F-BE9DCBF49E25}
-AppName=YACReader
-AppVerName=YACReader v{#VERSION}.{#BUILD_NUMBER}
+AppId={{9E3C1F62-4B7A-4E58-9D21-6C0F5A8B3D74}
+AppName=YACReader Uni
+AppVerName=YACReader Uni v{#VERSION}-upstream-{#UPSTREAM_VERSION}.{#BUILD_NUMBER}
 AppVersion={#VERSION}.{#BUILD_NUMBER}
 VersionInfoVersion={#VERSION}
-DefaultDirName={pf}\YACReader
-OutputBaseFilename=YACReader-v{#VERSION}.{#BUILD_NUMBER}-win{#PLATFORM}-{#COMPRESSED_ARCHIVE_BACKEND}-qt6
+DefaultDirName={pf}\YACReaderUni
+OutputBaseFilename=YACReaderUni-v{#VERSION}-upstream-{#UPSTREAM_VERSION}.{#BUILD_NUMBER}-win{#PLATFORM}-{#COMPRESSED_ARCHIVE_BACKEND}-qt6
 LicenseFile=COPYING.txt
 AlwaysUsePersonalGroup=true
 OutputDir=..\Output
-ChangesAssociations=true
+ChangesAssociations=false
 SetupIconFile=setup.ico
 UninstallDisplayIcon=uninstall.ico
 ArchitecturesInstallIn64BitMode={#PLATFORM}
@@ -20,21 +20,8 @@ DisableWelcomePage=no
 WizardImageFile=wizard_image_100.bmp,wizard_image_125.bmp,wizard_image_150.bmp,wizard_image_175.bmp,wizard_image_200.bmp,wizard_image_225.bmp,wizard_image_250.bmp
 WizardSmallImageFile=wizard_small_image_100.bmp,wizard_small_image_125.bmp,wizard_small_image_150.bmp,wizard_small_image_175.bmp,wizard_small_image_200.bmp,wizard_small_image_225.bmp,wizard_small_image_250.bmp
 
-[Registry]
-Root: HKCR; SubKey: .cbz; ValueType: string; ValueData: Comic Book (zip); Flags: uninsdeletekey; Tasks: File_association
-Root: HKCR; SubKey: Comic Book (zip); ValueType: string; ValueData: Comic Book file; Flags: uninsdeletekey; Tasks: File_association
-Root: HKCR; SubKey: Comic Book (zip)\Shell\Open\Command; ValueType: string; ValueData: """{app}\YACReader.exe"" ""%1"""; Flags: uninsdeletevalue; Tasks: File_association
-Root: HKCR; Subkey: Comic Book (zip)\DefaultIcon; ValueType: string; ValueData: {app}\YACReader.exe,0; Flags: uninsdeletevalue; Tasks: File_association
-Root: HKCR; SubKey: .cbr; ValueType: string; ValueData: Comic Book (rar); Flags: uninsdeletekey; Tasks: File_association
-Root: HKCR; SubKey: Comic Book (rar); ValueType: string; ValueData: Comic Book file; Flags: uninsdeletekey; Tasks: File_association
-Root: HKCR; SubKey: Comic Book (rar)\Shell\Open\Command; ValueType: string; ValueData: """{app}\YACReader.exe"" ""%1"""; Flags: uninsdeletevalue; Tasks: File_association
-Root: HKCR; Subkey: Comic Book (rar)\DefaultIcon; ValueType: string; ValueData: {app}\YACReader.exe,0; Flags: uninsdeletevalue; Tasks: File_association
-Root: HKCR; Subkey: .clc; ValueType: string; ValueData: Compressed Library Covers (clc); Flags: uninsdeletekey
-Root: HKCR; SubKey: Compressed Library Covers (clc); ValueType: string; ValueData: Compressed Library Covers; Flags: uninsdeletekey
-Root: HKCR; Subkey: Compressed Library Covers (clc)\DefaultIcon; ValueType: string; ValueData: {app}\YACReaderLibrary.exe,1; Flags: uninsdeletevalue
-Root: HKCR; Subkey: .ydb; ValueType: string; ValueData: YACReader Data Base (ydb); Flags: uninsdeletekey
-Root: HKCR; SubKey: YACReader Data Base (ydb); ValueType: string; ValueData: YACReader Library Database; Flags: uninsdeletekey
-Root: HKCR; Subkey: YACReader Data Base (ydb)\DefaultIcon; ValueType: string; ValueData: {app}\YACReaderLibrary.exe,1; Flags: uninsdeletevalue
+; No [Registry] section: YACReader Uni does not register any file association, so .cbz/.cbr,
+; .clc and .ydb keep belonging to the official install.
 
 [Files]
 ;Qt Frameworks
@@ -98,6 +85,13 @@ Source: utils\7z.dll; DestDir: {app}\utils\
 Source: YACReader.exe; DestDir: {app};
 Source: YACReaderLibrary.exe; DestDir: {app}; Tasks:
 Source: YACReaderLibraryServer.exe; DestDir: {app}; Tasks:
+Source: yacreader-ocr.exe; DestDir: {app};
+
+;OCR
+;The worker and everything it loads: RapidOCR.dll, onnxruntime.dll, opencc,
+;the bundled models and their licenses. Without this folder the reader starts
+;but the OCR panel reports that no model is available.
+Source: ocr\*; DestDir: {app}\ocr\; Flags: recursesubdirs
 
 ;License
 Source: README.md; DestDir: {app}; Flags: isreadme
@@ -121,22 +115,18 @@ LaunchYACReader=Start YACreader after finishing installation
 Filename: {tmp}\vc_redist.{#PLATFORM}.exe; \
 Parameters: "/install /quiet /norestart"; \
 StatusMsg: "Installing VC++ Redistributables..."
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""YACReaderLibrary"" dir=in action=allow program=""{app}\YACReaderLibrary.exe"" enable=yes profile=any"; Flags: runhidden waituntilterminated
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""YACReaderLibraryUni"" dir=in action=allow program=""{app}\YACReaderLibrary.exe"" enable=yes profile=any"; Flags: runhidden waituntilterminated
 
 Filename: {app}\{cm:AppLibrary}.exe; Description: {cm:LaunchYACReaderLibrary,{cm:AppLibrary}}; Flags: nowait postinstall skipifsilent
 Filename: {app}\{cm:App}.exe; Description: {cm:LaunchYACReader,{cm:App}}; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""YACReaderLibrary"""; Flags: runhidden waituntilterminated
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""YACReaderLibraryUni"""; Flags: runhidden waituntilterminated
 
 [Icons]
-Name: {group}\YACReader; Filename: {app}\YACReader.exe; WorkingDir: {app}; IconIndex: 0
-Name: {group}\YACReader Library; Filename: {app}\YACReaderLibrary.exe; WorkingDir: {app}; IconIndex: 0
+Name: {group}\YACReader Uni; Filename: {app}\YACReader.exe; WorkingDir: {app}; IconIndex: 0
+Name: {group}\YACReader Uni Library; Filename: {app}\YACReaderLibrary.exe; WorkingDir: {app}; IconIndex: 0
 ;Name: {group}\YACReader Library Package; Filename: {app}\YACReaderLibrary.exe; WorkingDir: {app}; IconIndex: 0
-[Tasks]
-Name: File_association; Description: Associate .cbz and .cbr files with YACReader
-;Name: StartYACReaderAfterInstall; Description: Run YACReader after install
-;Name: StartYACReaderLibraryAfterInstall; Description: Run YACReaderLibrary after install
 
 [ThirdPartySettings]
 CompileLogMethod=append
@@ -201,19 +191,13 @@ var
   sUnInstPath: String;
   sUnInstallString: String;
 begin
-  // First try the new AppId-based key
+  // Only look for this install (YACReader Uni). An official YACReader install uses a different
+  // AppId and must never be uninstalled by this setup.
   sUnInstPath := ExpandConstant('Software\Microsoft\Windows\CurrentVersion\Uninstall\{#emit SetupSetting("AppId")}_is1');
   sUnInstallString := '';
   if not RegQueryStringValue(HKLM, sUnInstPath, 'UninstallString', sUnInstallString) then
     RegQueryStringValue(HKCU, sUnInstPath, 'UninstallString', sUnInstallString);
-  
-  // If not found, try the old AppName-based key (for versions without AppId)
-  if sUnInstallString = '' then begin
-    sUnInstPath := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\YACReader_is1';
-    if not RegQueryStringValue(HKLM, sUnInstPath, 'UninstallString', sUnInstallString) then
-      RegQueryStringValue(HKCU, sUnInstPath, 'UninstallString', sUnInstallString);
-  end;
-  
+
   Result := sUnInstallString;
 end;
 

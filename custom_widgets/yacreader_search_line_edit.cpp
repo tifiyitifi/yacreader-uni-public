@@ -1,7 +1,9 @@
 #include "yacreader_search_line_edit.h"
 
+#include <QFocusEvent>
 #include <QLabel>
 #include <QMenu>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QStyle>
 #include <QToolButton>
@@ -11,7 +13,7 @@ const int menuButtonSpacing = 2;
 }
 
 YACReaderSearchLineEdit::YACReaderSearchLineEdit(QWidget *parent)
-    : QLineEdit(parent), paddingLeft(0), paddingRight(0), basePaddingRight(0)
+    : QLineEdit(parent), dropdown(nullptr), paddingLeft(0), paddingRight(0), basePaddingRight(0)
 {
     clearButton = new QToolButton(this);
     menuButton = new QToolButton(this);
@@ -25,6 +27,9 @@ YACReaderSearchLineEdit::YACReaderSearchLineEdit(QWidget *parent)
     menuButton->setPopupMode(QToolButton::InstantPopup);
     menuButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
     menuButton->setToolTip(tr("Search filters"));
+    // the chevron must not take the keyboard away: a popup that refuses focus only works
+    // while writing keeps going into this line edit
+    menuButton->setFocusPolicy(Qt::NoFocus);
     menuButton->hide();
 
     clearButton->setCursor(Qt::ArrowCursor);
@@ -53,12 +58,61 @@ YACReaderSearchLineEdit::YACReaderSearchLineEdit(QWidget *parent)
 
 void YACReaderSearchLineEdit::setSearchMenu(QMenu *menu)
 {
-    menuButton->setMenu(menu);
-    menuButton->setVisible(menu != nullptr);
+    setDropdown(menu);
+}
 
-    paddingRight = basePaddingRight + (menu != nullptr ? menuButton->width() + menuButtonSpacing : 0);
+void YACReaderSearchLineEdit::setDropdown(QWidget *newDropdown)
+{
+    if (dropdown == newDropdown)
+        return;
+
+    // detach the previous one before switching the click handling of the chevron
+    menuButton->setMenu(nullptr);
+    disconnect(menuButton, &QToolButton::clicked, this, &YACReaderSearchLineEdit::showDropdown);
+    dropdown = newDropdown;
+
+    if (auto *menu = qobject_cast<QMenu *>(newDropdown)) {
+        menuButton->setMenu(menu);
+        menuButton->setPopupMode(QToolButton::InstantPopup);
+    } else {
+        menuButton->setPopupMode(QToolButton::DelayedPopup);
+        connect(menuButton, &QToolButton::clicked, this, &YACReaderSearchLineEdit::showDropdown);
+    }
+
+    menuButton->setVisible(dropdown != nullptr && QLineEdit::text().isEmpty());
+
+    paddingRight = basePaddingRight + (newDropdown != nullptr ? menuButton->width() + menuButtonSpacing : 0);
     applyTheme(theme);
     positionButtons();
+}
+
+void YACReaderSearchLineEdit::showDropdown()
+{
+    if (dropdown == nullptr || !isEnabled() || !QLineEdit::text().isEmpty())
+        return;
+
+    // The plain menu only opens from the chevron, which is the behavior it always had; the
+    // owner of a custom dropdown places it under the field.
+    if (qobject_cast<QMenu *>(dropdown) != nullptr)
+        return;
+
+    emit dropdownRequested();
+}
+
+void YACReaderSearchLineEdit::focusInEvent(QFocusEvent *event)
+{
+    QLineEdit::focusInEvent(event);
+    showDropdown();
+}
+
+void YACReaderSearchLineEdit::mouseReleaseEvent(QMouseEvent *event)
+{
+    QLineEdit::mouseReleaseEvent(event);
+
+    // focusIn alone is not enough: coming back to a field that never lost the focus (cleared
+    // text, for instance) does not trigger it, and the user still expects the list.
+    if (event->button() == Qt::LeftButton)
+        showDropdown();
 }
 
 void YACReaderSearchLineEdit::applyTheme(const Theme &theme)
@@ -133,6 +187,13 @@ void YACReaderSearchLineEdit::positionButtons()
 void YACReaderSearchLineEdit::updateCloseButton(const QString &text)
 {
     clearButton->setVisible(!text.isEmpty());
+    const bool showMenu = dropdown != nullptr && text.isEmpty();
+    if (menuButton->isVisible() != showMenu) {
+        menuButton->setVisible(showMenu);
+        paddingRight = basePaddingRight + (showMenu ? menuButton->width() + menuButtonSpacing : 0);
+        applyTheme(theme);
+    }
+    positionButtons();
 }
 
 void YACReaderSearchLineEdit::processText(const QString &text)

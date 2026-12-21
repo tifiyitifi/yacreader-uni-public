@@ -1,6 +1,8 @@
 #ifndef CONTINUOUS_PAGE_PROVIDER_H
 #define CONTINUOUS_PAGE_PROVIDER_H
 
+#include "spread_join/spread_detector.h"
+
 #include <QByteArray>
 #include <QHash>
 #include <QImage>
@@ -45,7 +47,18 @@ public:
     void requestRange(int firstPage, int lastPage);
 
     // Full-resolution decoded image for the page, or nullptr if not ready.
+    // spread-join: for the first half of a joined pair this is the composed
+    // picture; the second half is hidden and returns nullptr.
     const QImage *image(int pageIndex) const;
+
+    // spread-join: which adjacent pages are one picture. The index is the first
+    // half of the pair. Empty turns joining off. Returns true when the set of
+    // pairs changed, so the caller knows whether the layout has to be rebuilt.
+    bool setJoinedSpreads(const QVector<SpreadJoin::SpreadAnalysis> &analyses);
+    bool pageStartsJoinedSpread(int page) const;
+    bool pageIsHidden(int page) const;
+    // Source page that owns the slot: the first half of a pair, or the page itself.
+    int slotStartFor(int page) const;
 
     // Delivered from a background decode task on the GUI thread (queued).
     void deliverDecodedImage(int pageIndex, quint64 generation, QImage decoded);
@@ -58,6 +71,11 @@ private slots:
 
 private:
     void scheduleDecode(int pageIndex);
+    // Schedules a page if its raw bytes are ready and it is not decoded yet.
+    void requestDecode(int pageIndex);
+    // Composes the pair at `start` if both halves are decoded. Returns true when
+    // the picture was (re)built.
+    bool composeJoinedPair(int start);
     void invalidateAll();
 
     Render *render = nullptr;
@@ -72,6 +90,10 @@ private:
     quint64 generation = 0;
     QHash<int, QImage> cache;
     QSet<int> pending;
+    // spread-join: analyses of the joined pairs, indexed by their first page.
+    QVector<SpreadJoin::SpreadAnalysis> joinedAnalyses;
+    // Composed pictures of the pairs. Cleared whenever the analyses change.
+    QHash<int, QImage> joinedCache;
     // Pages whose raw bytes have finished loading (signalled by imageLoaded).
     // We only read raw bytes (and decode) for pages in this set, so we never
     // race the comic's loader thread writing that slot. Populated from

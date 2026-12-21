@@ -229,6 +229,29 @@ QList<ComicItem> loadRecent(qint64 days, QSqlDatabase &db)
     return fromQuery(query);
 }
 
+// The rows are ordered by the moment the comic was opened last, so a comic that is read
+// again moves to the top instead of appearing twice. A file copied into two folders is the
+// same comic, and only the first of its rows is listed: `MIN(c.id)` is that pick, and it is
+// also what the page offsets count, so a page never shifts under the reader.
+//
+// The index on `comic_info.lastTimeOpened` is what makes this cheap: without it the whole
+// table is scanned and sorted, which is most of a second on a million comics.
+QList<ComicItem> loadHistory(QSqlDatabase &db, int limit, int offset)
+{
+    QSqlQuery query(db);
+    query.setForwardOnly(true);
+    query.prepare("SELECT " + ComicDB::selectList("c", "ci") + " "
+                                                               "FROM comic c INNER JOIN comic_info ci ON (c.comicInfoId = ci.id) "
+                                                               "WHERE ci.lastTimeOpened > 0 "
+                                                               "AND c.id = (SELECT MIN(c2.id) FROM comic c2 WHERE c2.comicInfoId = ci.id) "
+                                                               "ORDER BY ci.lastTimeOpened DESC, ci.id DESC "
+                                                               "LIMIT :limit OFFSET :offset");
+    query.bindValue(":limit", limit);
+    query.bindValue(":offset", offset);
+    query.exec();
+    return fromQuery(query);
+}
+
 QList<ComicItem> loadFavorites(QSqlDatabase &db)
 {
     static const QString sql = "SELECT " + ComicDB::selectList("c", "ci") + " FROM comic c INNER JOIN comic_info ci ON (c.comicInfoId = ci.id) INNER JOIN comic_default_reading_list cdrl ON (c.id == cdrl.comic_id) WHERE cdrl.default_reading_list_id = :parentDefaultListId ORDER BY cdrl.ordering";
@@ -238,6 +261,19 @@ QList<ComicItem> loadFavorites(QSqlDatabase &db)
     query.bindValue(":parentDefaultListId", 1);
     query.exec();
     return fromQuery(query);
+}
+
+int historyCount(QSqlDatabase &db)
+{
+    QSqlQuery query(db);
+    // Only the comics that can still be opened are counted: a comic_info whose last file row
+    // is gone keeps its lastTimeOpened but has no page the list could show.
+    query.prepare("SELECT COUNT(*) FROM comic_info ci WHERE ci.lastTimeOpened > 0 "
+                  "AND EXISTS (SELECT 1 FROM comic c WHERE c.comicInfoId = ci.id)");
+    if (!query.exec() || !query.next())
+        return 0;
+
+    return query.value(0).toInt();
 }
 
 QList<ComicItem> loadReading(QSqlDatabase &db)

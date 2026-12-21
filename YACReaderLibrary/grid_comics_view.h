@@ -56,6 +56,11 @@ class GridComicsView : public ComicsView, protected Themable
     Q_PROPERTY(bool hasComicSelection READ hasComicSelection NOTIFY comicSelectionStateChanged)
     Q_PROPERTY(int selectedComicCount READ selectedComicCount NOTIFY selectedComicsInfoChanged)
     Q_PROPERTY(QVariantMap selectedComicsInfo READ selectedComicsInfo NOTIFY selectedComicsInfoChanged)
+    // locate-in-library: the comic the grid has to scroll to and mark. The row is -1 when
+    // there is no highlight; `locateRevision` bumps on every request so asking twice for
+    // the same comic starts the frame again.
+    Q_PROPERTY(int locateSourceRow READ locateSourceRow NOTIFY locateChanged)
+    Q_PROPERTY(int locateRevision READ locateRevision NOTIFY locateChanged)
 public:
     explicit GridComicsView(QWidget *parent = nullptr);
     ComicModel *rootContinueReadingModel() const;
@@ -68,8 +73,14 @@ public:
     bool hasComicSelection() const;
     int selectedComicCount() const;
     QVariantMap selectedComicsInfo() const;
+    int locateSourceRow() const;
+    int locateRevision() const;
     void setFolderModel(FolderModel *model, const QModelIndex &folderIndex, const QString &rootName = { }, const QVariantMap &libraryInfo = { });
     void clearFolderModel();
+    // A source load reads the rows first and then names the folder they belong to. While the
+    // rows are read the grid must not follow them: the reset that lands with the folder is
+    // the one rebuild of the grid the change gets.
+    void suspendContentResets();
     void setCurrentList(const QModelIndex &listIndex);
     void setModel(ComicModel *model) override;
     void setRootContinueReadingModel(std::unique_ptr<ComicModel> model);
@@ -80,9 +91,14 @@ public:
     Q_INVOKABLE void openFolder(int viewRow);
     Q_INVOKABLE void openListCard(int viewRow);
     void setListCards(const QList<GridListCard> &cards);
+    // The cards the grid is showing, or -1 when it is not showing cards.
+    int cardCount() const;
     Q_INVOKABLE void focusItem(int viewRow);
     Q_INVOKABLE void clearFolderFocus();
     Q_INVOKABLE void selectComicRange(int from, int to);
+    // The row the pointer clicked last is the current comic, apart from the selection: it is
+    // the one the "current comic" actions and the info panel work on.
+    Q_INVOKABLE void setCurrentViewRow(int viewRow);
     Q_INVOKABLE int viewRowForComicRow(int sourceRow) const;
     Q_INVOKABLE void setGridColumnCount(int columns);
     Q_INVOKABLE int nearestSelectableRow(int viewRow, int direction) const;
@@ -99,6 +115,7 @@ protected:
     QModelIndex currentIndex() override;
     QItemSelectionModel *selectionModel() override;
     void scrollTo(const QModelIndex &mi, QAbstractItemView::ScrollHint hint) override;
+    void revealComic(const QModelIndex &index) override;
     void toFullScreen() override;
     void toNormal() override;
     void updateConfig(QSettings *settings) override;
@@ -155,6 +172,8 @@ signals:
     void openFolderContextMenu(const QPoint &point, const Folder &folder);
     // a card of the grid of a folder of lists; `listType` is the ReadingListModel::TypeList of its row
     void listCardOpened(int listType, qulonglong id);
+    // a folder card of a directory page: the library and the folder it opens
+    void directoryCardOpened(const QString &libraryPath, qulonglong folderId);
     void openContinueReadingComicContextMenu(const QPoint &point, const ComicDB &comic);
     void comicSelectionStateChanged(bool hasSelection);
     void selectedComicsInfoChanged();
@@ -164,15 +183,21 @@ signals:
     void currentComicBannerVisibleChanged();
     void focusedFolderChanged();
     void currentLocationInfoChanged();
+    void locateChanged();
     void openLibraryFolderRequested();
 
 private:
+    // Writes the row counts of the model, of the grid content model and of the QML grid, so a
+    // page that stops following one of them says which side is wrong. Debug logging only.
+    void logGridRows(const char *why);
+
     QSettings *settings;
     QToolBar *toolbar;
     QWidget *coverSizeSliderWidget;
     QSlider *coverSizeSlider;
     QAction *coverSizeSliderAction;
-    QAction *showInfoAction;
+    // Created by setToolBar, after the constructor connects to the selection helper.
+    QAction *showInfoAction = nullptr;
     QAction *showInfoSeparatorAction;
     QAction *startSeparatorAction;
 
@@ -190,6 +215,9 @@ private:
     // the focused card of a folder of lists, else -1
     int focusedListCardRow = -1;
     QVariantMap currentLocationInfo;
+    // locate-in-library: the row the frame marks, -1 when none; the revision restarts it
+    int locateRow = -1;
+    int locateCount = 0;
     QTimer *viewStateTimer;
     std::optional<ContentViewState> pendingViewState;
     QMetaObject::Connection modelDataChangedConnection;

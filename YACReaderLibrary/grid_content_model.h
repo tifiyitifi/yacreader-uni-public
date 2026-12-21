@@ -9,12 +9,16 @@ class ComicModel;
 class FolderModel;
 struct Folder;
 
-// a folder or a list in the grid of a folder of lists
+// a folder or a list in the grid of a folder of lists, or a folder of the directory page
 struct GridListCard {
     enum Kind {
         Folder,
         ReadingList,
         SmartList,
+        // a folder of a library, shown by the directory pages: it names the library and the
+        // folder instead of a list row, because the folder panel of another library cannot
+        // open it from a row of the one that is loaded.
+        Directory,
     };
 
     Kind kind = Folder;
@@ -25,6 +29,14 @@ struct GridListCard {
     // empty when the card shows its type
     QUrl cover;
     QUrl icon;
+    // Directory only: the library and the folder it opens, and the library a card that is
+    // not the root of one belongs to
+    QString libraryPath;
+    qulonglong folderId = 0;
+    bool isLibraryRoot = false;
+    QString subtitle;
+
+    bool operator==(const GridListCard &other) const = default;
 };
 
 class GridContentModel : public QAbstractListModel
@@ -66,6 +78,10 @@ public:
         ListIdRole,
         CardKindRole,
         IconPathRole,
+        // unified-library: the library of the comic row
+        LibraryNameRole,
+        // the line under the title of a card that has one (the library of a folder)
+        SubtitleRole,
     };
 
     explicit GridContentModel(QObject *parent = nullptr);
@@ -77,6 +93,10 @@ public:
     void setComicModel(ComicModel *model);
     void setFolderModel(FolderModel *model, const QModelIndex &selectedFolderIndex);
     void clearFolderModel();
+    // Stops the model following its sources until one of the setters above resets it. A source
+    // change reads the rows of the new model and then names its folder: without this the reset
+    // the read makes reaches the view as one rebuild, and the folder change as a second one.
+    void suspendSourceChanges();
     // only these cards, with no folder or comic rows, until a folder model or a comic model is set
     void setListCards(const QList<GridListCard> &cards);
     bool hasListCards() const;

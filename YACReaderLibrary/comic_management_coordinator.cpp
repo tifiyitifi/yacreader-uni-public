@@ -9,47 +9,62 @@
 #include "cover_utils.h"
 #include "data_base_management.h"
 #include "db_helper.h"
+#include "delete_warning.h"
 #include "folder.h"
 #include "folder_model.h"
 #include "initial_comic_info_extractor.h"
 #include "library_comic_match.h"
 #include "library_comic_opener.h"
+#include "missing_comic_dialog.h"
+#include "missing_comic_state.h"
 #include "placeholder_cover.h"
 #include "properties_dialog.h"
 #include "reading_list.h"
 #include "reading_list_model.h"
 #include "staged_cover.h"
 #include "tracked_issues.h"
+#include "unified_comic_model.h"
 #include "yacreader_global_gui.h"
 
+#include <QApplication>
 #include <QCoreApplication>
 #include <QDateTime>
-#include <QDesktopServices>
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
-#include <QFileInfo>
 #include <QInputDialog>
+#include <QLineEdit>
 #include <QMessageBox>
-#include <QProcess>
+#include <QPlainTextEdit>
 #include <QProgressDialog>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QTextEdit>
 #include <QThread>
-#include <QUrl>
 #include <QWidget>
 #include <QsLog.h>
 
 #include <algorithm>
 #include <utility>
 
-#ifdef Q_OS_WIN
-#include <qt_windows.h>
-
-#include <shellapi.h>
-#endif
-
 namespace {
+bool focusIsTextInput()
+{
+    const auto *focus = QApplication::focusWidget();
+    return qobject_cast<const QLineEdit *>(focus) != nullptr || qobject_cast<const QTextEdit *>(focus) != nullptr || qobject_cast<const QPlainTextEdit *>(focus) != nullptr;
+}
+
+// The path the reader or the third-party reader is given. A comic path in the
+// database starts with '/', but a row written by hand or by an import may not.
+QString absoluteComicPath(const QString &libraryPath, const QString &relativePath)
+{
+    const QString path = QDir::fromNativeSeparators(relativePath);
+    if (libraryPath.isEmpty())
+        return QDir::cleanPath(path);
+
+    return QDir::cleanPath(libraryPath + (path.startsWith(QLatin1Char('/')) ? path : QLatin1Char('/') + path));
+}
+
 template<class Remover>
 void moveAndConnectRemoverToThread(Remover *remover, QThread *thread)
 {
@@ -144,28 +159,265 @@ void ComicManagementCoordinator::openComic(const ComicDB &comic, ComicModel::Mod
     startReader(comic, mode, 0);
 }
 
-void ComicManagementCoordinator::startReader(const ComicDB &comic, ComicModel::Mode mode, qulonglong entryId)
+void ComicManagementCoordinator::compareSelectedComics()
 {
-    const auto source = mode == ComicModel::ReadingList
-            ? OpenComicSource::Source::ReadingList
-            : OpenComicSource::Source::Folder;
+    // compare: exactly two comics, opened side by side by the reader. The window only enables
+    // the action with that selection, and the check is repeated here because the selection
+    // can change between the menu being built and the entry being clicked.
+    const auto selection = selectionProvider();
+    if (selection.size() != 2)
+        return;
+
+    const auto left = comicsModel->getComic(selection.at(0));
+    const auto right = comicsModel->getComic(selection.at(1));
+    if (!left || !right)
+        return;
+
+    // The two comics are launched with the library of their own row: a unified page mixes
+    // libraries, and a comic path is relative to the root it came from. Outside that page
+    // both rows belong to the one library the view shows.
+    QString leftRoot = libraryPathProvider();
+    QString rightRoot = leftRoot;
+    qulonglong leftId = libraryIdProvider();
+    qulonglong rightId = leftId;
+
+    if (const auto *unified = qobject_cast<const UnifiedLibrary::UnifiedComicModel *>(comicsModel);
+        unified != nullptr && unified->isUnifiedPage()) {
+        leftRoot = unified->libraryPathForRow(selection.at(0).row());
+        rightRoot = unified->libraryPathForRow(selection.at(1).row());
+        leftId = unified->libraryIdForRow(selection.at(0).row());
+        rightId = unified->libraryIdForRow(selection.at(1).row());
+    }
+
+    if (leftRoot.isEmpty() || rightRoot.isEmpty())
+        return;
+
+    if (!YACReader::openComicPair(*left, leftId, leftRoot, *right, rightId, rightRoot)) {
+#ifdef Q_OS_WIN
+        QMessageBox::critical(window, tr("YACReader not found"), tr("YACReader not found. YACReader should be installed in the same folder as YACReaderLibrary."));
+#else
+        QMessageBox::critical(window, tr("YACReader not found"), tr("YACReader not found. There might be a problem with your YACReader installation."));
+#endif
+    }
+}
+
+void ComicManagementCoordinator::compareSelectedCutCopies()
+{
+    const auto selection = selectionProvider();
+    if (selection.size() != 2)
+        return;
+
+    const auto left = comicsModel->getComic(selection.at(0));
+    const auto right = comicsModel->getComic(selection.at(1));
+    if (!left || !right || left->file.path.isEmpty() || right->file.path.isEmpty())
+        return;
+
+    QString leftRoot = libraryPathProvider();
+    QString rightRoot = leftRoot;
+    qulonglong leftId = libraryIdProvider();
+
+    if (const auto *unified = qobject_cast<const UnifiedLibrary::UnifiedComicModel *>(comicsModel);
+        unified != nullptr && unified->isUnifiedPage()) {
+        leftRoot = unified->libraryPathForRow(selection.at(0).row());
+        rightRoot = unified->libraryPathForRow(selection.at(1).row());
+        leftId = unified->libraryIdForRow(selection.at(0).row());
+    }
+
+    if (leftRoot.isEmpty() || rightRoot.isEmpty())
+        return;
+
+    const auto absolutePath = [](const QString &root, const ComicDB &comic) {
+        const QString path = comic.file.path;
+        return QDir::cleanPath(root + (path.startsWith(QLatin1Char('/')) ? path : QLatin1String("/") + path));
+    };
+
+    if (!YACReader::openCutComparePair(*left, leftId, leftRoot, absolutePath(rightRoot, *right))) {
+#ifdef Q_OS_WIN
+        QMessageBox::critical(window, tr("YACReader not found"), tr("YACReader not found. YACReader should be installed in the same folder as YACReaderLibrary."));
+#else
+        QMessageBox::critical(window, tr("YACReader not found"), tr("YACReader not found. There might be a problem with your YACReader installation."));
+#endif
+    }
+}
+
+void ComicManagementCoordinator::openCurrentComicWithinLibrary()
+{
+    openCurrentComicWithSource(YACReader::OpenComicSource::Folder);
+}
+
+void ComicManagementCoordinator::openCurrentComicWithinSearch()
+{
+    openCurrentComicWithSource(YACReader::OpenComicSource::UnifiedSearch);
+}
+
+void ComicManagementCoordinator::openCurrentComicWithSource(YACReader::OpenComicSource::Source source)
+{
+    if (!comicOpeningAllowedProvider())
+        return;
+
+    const auto currentComic = currentComicProvider();
+    if (!comicsModel->supports(currentComic, ComicAction::Open))
+        return;
+
+    const auto comic = comicsModel->getComic(currentComic);
+    if (!comic)
+        return;
+
+    const auto rowId = comicsModel->rowId(currentComic);
+    const auto entry = std::get_if<ListItemId>(&rowId);
+    startReader(*comic, comicsModel->getMode(), entry != nullptr && entry->listKind == ListKind::ReadingList ? entry->id : 0, source);
+}
+
+void ComicManagementCoordinator::showCurrentComicInLibrary()
+{
+    const auto currentComic = currentComicProvider();
+    if (!comicsModel->supports(currentComic, ComicAction::ShowInLibrary))
+        return;
+
+    qulonglong folderId = 0;
+    if (const auto comic = comicsModel->getComic(currentComic)) {
+        folderId = comic->file.folderId.value();
+    } else if (const auto *unified = qobject_cast<const UnifiedLibrary::UnifiedComicModel *>(comicsModel)) {
+        // A placeholder has no file, but the page still knows the folder it is expected in.
+        folderId = unified->folderIdForRow(currentComic.row());
+    }
+
+    if (folderId == 0)
+        return;
+
+    // The path provider answers with the library of the row while the unified page is on
+    // screen, so this is the library the comic belongs to.
+    emit showInLibraryRequested(libraryPathProvider(), folderId);
+}
+
+bool ComicManagementCoordinator::isUnifiedPage() const
+{
+    const auto *unified = qobject_cast<const UnifiedLibrary::UnifiedComicModel *>(comicsModel);
+    return unified != nullptr && unified->isUnifiedPage();
+}
+
+bool ComicManagementCoordinator::isUnifiedSearch() const
+{
+    return unifiedSearchActiveProvider && unifiedSearchActiveProvider();
+}
+
+bool ComicManagementCoordinator::isTrashPage() const
+{
+    return comicsModel != nullptr && comicsModel->isTrashPage();
+}
+
+QString ComicManagementCoordinator::libraryPathForIndex(const QModelIndex &index) const
+{
+    if (const auto *unified = qobject_cast<const UnifiedLibrary::UnifiedComicModel *>(comicsModel))
+        return unified->libraryPathForRow(index.row());
+
+    return libraryPathProvider();
+}
+
+QStringList ComicManagementCoordinator::trashComicPathsForIndexes(const QModelIndexList &indexes) const
+{
+    QStringList paths;
+    paths.reserve(indexes.size());
+    for (const auto &index : std::as_const(indexes)) {
+        const auto comic = comicsModel->getComic(index);
+        if (!comic || comic->file.path.isEmpty())
+            continue;
+
+        const auto libraryPath = libraryPathForIndex(index);
+        if (libraryPath.isEmpty())
+            continue;
+
+        paths.append(absoluteComicPath(libraryPath, comic->file.path));
+    }
+    return paths;
+}
+
+void ComicManagementCoordinator::setUnifiedSearchActiveProvider(std::function<bool()> provider)
+{
+    unifiedSearchActiveProvider = std::move(provider);
+}
+
+void ComicManagementCoordinator::setHistoryPageProvider(HistoryPageProvider provider)
+{
+    historyPageProvider = std::move(provider);
+}
+
+void ComicManagementCoordinator::startReader(const ComicDB &comic, ComicModel::Mode mode, qulonglong entryId,
+                                             std::optional<YACReader::OpenComicSource::Source> sourceOverride)
+{
+    const auto source = sourceOverride.value_or(comicsModel->comicSource());
+    const auto libraryId = libraryIdProvider();
     const auto libraryPath = libraryPathProvider();
     const auto thirdPartyReaderCommand = settings->value(THIRD_PARTY_READER_COMMAND, "").toString();
+    const auto absolutePath = absoluteComicPath(libraryPath, comic.file.path);
+
+    // The database is a cache of the disk. A row whose file is gone is not opened: the reader
+    // would show an empty window, and marking it opened would move the reading history for a
+    // book nobody read. The check is read-only and repeats on every click, so a file that only
+    // went away for a while opens again when it comes back.
+    if (!libraryPath.isEmpty() && !comic.file.path.isEmpty()) {
+        const auto state = MissingFiles::classifyPath(libraryPath, comic.file.path);
+        if (state != MissingFiles::PathState::Present) {
+            switch (MissingFiles::ask(window, absolutePath, libraryPath, state)) {
+            case MissingFiles::Action::UpdateFolder:
+                emit repairFolderRequested(libraryPath, comic.file.folderId.value());
+                break;
+            case MissingFiles::Action::UpdateLibrary:
+                emit repairLibraryRequested(libraryPath);
+                break;
+            case MissingFiles::Action::None:
+                break;
+            }
+            return;
+        }
+    }
+
+    // Opening a comic is what puts it in the reading history. The reader reports its progress
+    // when it closes or moves on, but that is not enough: it can crash, and a third-party
+    // reader never reports anything, so the history would be missing those comics entirely.
+    // The row on screen is refreshed in place to show the "opened" mark without reloading.
+    const auto databasePath = libraryPath.isEmpty() ? QString() : YACReader::LibraryPaths::libraryDataPath(libraryPath);
+    const auto markAsOpened = [this, &databasePath, &comic, libraryId] {
+        if (databasePath.isEmpty() || comic.info.id.value() == 0)
+            return;
+        DBHelper::markComicAsOpened(databasePath, comic.file.id);
+        if (comicsModel != nullptr)
+            comicsModel->refreshRowFromDatabase(databasePath, comic.info.id);
+        // The page is now older than the file. The write only touched the opened mark, which
+        // is not a sort key, so the window can accept it instead of rebuilding the order.
+        emit comicMarkedAsOpened(libraryId);
+    };
 
     if (thirdPartyReaderCommand.isEmpty()) {
-        const auto yacreaderFound = YACReader::openComic(comic, libraryIdProvider(), libraryPath, OpenComicSource { source, comicsModel->getSourceId(), mode == ComicModel::ReadingList ? entryId : 0 });
+        auto openSource = OpenComicSource { source, comicsModel->getSourceId(), mode == ComicModel::ReadingList ? entryId : 0 };
+        // A comic opened from a page of the history is read with that page, not with the first
+        // one: the reader's previous and next keys move through the rows it was shown.
+        if (openSource.source == OpenComicSource::History && historyPageProvider) {
+            if (const auto scope = historyPageProvider()) {
+                openSource.historyOffset = scope->offset;
+                openSource.historyEveryLibrary = scope->everyLibrary;
+            }
+        }
+        const auto yacreaderFound = YACReader::openComic(comic, libraryId, libraryPath, openSource);
         if (!yacreaderFound) {
 #ifdef Q_OS_WIN
             QMessageBox::critical(window, tr("YACReader not found"), tr("YACReader not found. YACReader should be installed in the same folder as YACReaderLibrary."));
 #else
             QMessageBox::critical(window, tr("YACReader not found"), tr("YACReader not found. There might be a problem with your YACReader installation."));
 #endif
+            return;
         }
+
+        markAsOpened();
         return;
     }
 
-    if (!YACReader::openComicInThirdPartyApp(thirdPartyReaderCommand, QDir::cleanPath(libraryPath + comic.file.path)))
-        QMessageBox::critical(window, tr("Error"), tr("Error opening comic with third party reader."));
+    if (YACReader::openComicInThirdPartyApp(thirdPartyReaderCommand, absolutePath)) {
+        markAsOpened();
+        return;
+    }
+
+    QMessageBox::critical(window, tr("Error"), tr("Error opening comic with third party reader."));
 }
 
 void ComicManagementCoordinator::openContainingFolderOfCurrentComic()
@@ -174,24 +426,11 @@ void ComicManagementCoordinator::openContainingFolderOfCurrentComic()
     if (!comicsModel->supports(currentComic, ComicAction::OpenContainingFolder))
         return;
 
-    const QFileInfo file(QDir::cleanPath(libraryPathProvider() + comicsModel->getComicPath(currentComic)));
-#if defined Q_OS_UNIX && !defined Q_OS_MACOS
-    QDesktopServices::openUrl(QUrl("file:///" + file.absolutePath(), QUrl::TolerantMode));
-#endif
-
-#ifdef Q_OS_MACOS
-    // `open -R` reveals and selects the file in Finder without sending an Apple
-    // Event, so it doesn't trigger the macOS automation permission prompt.
-    QStringList arguments;
-    arguments << "-R";
-    arguments << file.absoluteFilePath();
-    QProcess::startDetached("open", arguments);
-#endif
-
-#ifdef Q_OS_WIN
-    const auto cmdArgs = QString("/select,\"") + QDir::toNativeSeparators(file.absoluteFilePath()) + QStringLiteral("\"");
-    ShellExecuteW(0, L"open", L"explorer.exe", reinterpret_cast<LPCWSTR>(cmdArgs.utf16()), 0, SW_NORMAL);
-#endif
+    const auto paths = trashComicPathsForIndexes({ currentComic });
+    if (!paths.isEmpty())
+        YACReader::revealInFileManager(paths.constFirst());
+    else
+        YACReader::revealInFileManager(QDir::cleanPath(libraryPathProvider() + comicsModel->getComicPath(currentComic)));
 }
 
 void ComicManagementCoordinator::showComicVineScraper()
@@ -439,6 +678,24 @@ void ComicManagementCoordinator::deleteMetadataFromSelectedComics()
 
 void ComicManagementCoordinator::deleteSelectedComics()
 {
+    // `Delete` also erases text. The shortcut belongs to the window, so the focused line edit
+    // has to keep it.
+    if (focusIsTextInput())
+        return;
+
+    // A deleted comic is only waiting: the only deletion left is the permanent one.
+    if (isTrashPage()) {
+        YACReader::showTrashComicWarning(window, trashComicPathsForIndexes(selectionProvider()));
+        return;
+    }
+
+    // unified-library: a row of the page belongs to the library it came from, and the page
+    // mixes them, so the files and the missing entries are not the ones of a single folder
+    if (isUnifiedPage()) {
+        deleteSelectedComicsOnUnifiedPage();
+        return;
+    }
+
     // a smart list has no entries, so its comics are deleted from the disk like the comics of a folder
     const auto listIndex = currentListProvider();
     const auto listType = listIndex.data(ReadingListModel::TypeListsRole).toInt();
@@ -461,6 +718,167 @@ void ComicManagementCoordinator::deleteSelectedComics()
     const auto missingRowIds = selectedRowIds(ComicAction::RemoveFromFolder);
     if (!fileRowIds.isEmpty() || !missingRowIds.isEmpty())
         deleteComicsFromDisk(fileRowIds, missingRowIds, source);
+}
+
+// unified-library: the page lists the comics of every library, so a row is deleted in the
+// library of its own row: its file goes to the trash of that library (or to the recycle bin)
+// and its missing entries are removed from the folder they belong to.
+void ComicManagementCoordinator::deleteSelectedComicsOnUnifiedPage()
+{
+    const auto selection = selectionProvider();
+    const auto fileIndexes = comicsModel->supportedIndexes(selection, ComicAction::ChangeFile);
+    const auto missingIndexes = comicsModel->supportedIndexes(selection, ComicAction::RemoveFromFolder);
+    if (fileIndexes.isEmpty() && missingIndexes.isEmpty())
+        return;
+
+    auto preferences = YACReader::deletePreferences();
+
+    // Only missing comics: the same question a folder asks, and nothing is moved.
+    if (fileIndexes.isEmpty()) {
+        if (!confirmMissingComicsRemoval())
+            return;
+
+        comicsModel->removeMissingComicsFromFolder(missingIndexes);
+        emit comicDeletionFinished();
+        return;
+    }
+
+    if (!YACReader::confirmComicDeletion(window, preferences))
+        return;
+
+    // The rows of the files are remembered before the placeholders go: removing those rows
+    // moves the ones below them, and a row id only means something inside its own library.
+    // A comic can also be listed in more than one folder, so each id is used once.
+    QHash<QString, QList<ComicRowId>> wantedFiles;
+    for (const auto &index : std::as_const(fileIndexes))
+        wantedFiles[libraryPathForIndex(index)].append(comicsModel->rowId(index));
+
+    if (!missingIndexes.isEmpty())
+        comicsModel->removeMissingComicsFromFolder(missingIndexes);
+
+    QModelIndexList rows;
+    QList<qulonglong> comicIds;
+    QList<QString> libraryPaths;
+    rows.reserve(fileIndexes.size());
+    for (int row = 0; row < comicsModel->rowCount(); ++row) {
+        const auto index = comicsModel->index(row, 0);
+        const auto libraryPath = libraryPathForIndex(index);
+        const auto wanted = wantedFiles.find(libraryPath);
+        if (libraryPath.isEmpty() || wanted == wantedFiles.end() || !wanted->removeOne(comicsModel->rowId(index)))
+            continue;
+
+        const auto comic = comicsModel->getComic(index);
+        if (!comic)
+            continue;
+
+        rows.append(index);
+        comicIds.append(comic->file.id.value());
+        libraryPaths.append(libraryPath);
+    }
+
+    if (rows.isEmpty()) {
+        emit comicDeletionFinished();
+        return;
+    }
+
+    auto remover = new ComicsRemover(rows, comicIds, libraryPaths, 0, preferences.policy);
+    auto thread = new QThread(this);
+    moveAndConnectRemoverToThread(remover, thread);
+
+    comicDeletionFailed = false;
+
+    connect(remover, &ComicsRemover::remove, comicsModel, &ComicModel::removeRowFromModel);
+    connect(remover, &ComicsRemover::removeError, this, [this] { comicDeletionFailed = true; });
+    connect(remover, &ComicsRemover::finished, this, &ComicManagementCoordinator::finishComicDeletion);
+
+    thread->start();
+}
+
+bool ComicManagementCoordinator::confirmMissingComicsRemoval() const
+{
+    const auto question = QCoreApplication::translate("LibraryWindow", "The selected missing comics will be removed from this folder. Are you sure?");
+    const auto answer = QMessageBox::question(window,
+                                              QCoreApplication::translate("LibraryWindow", "Delete comics"),
+                                              question,
+                                              QMessageBox::Yes,
+                                              QMessageBox::No);
+    return answer == QMessageBox::Yes;
+}
+
+void ComicManagementCoordinator::restoreSelectedComics()
+{
+    if (!isTrashPage())
+        return;
+
+    const auto selection = comicsModel->supportedIndexes(selectionProvider(), ComicAction::Restore);
+    if (selection.isEmpty())
+        return;
+
+    QStringList errors;
+    bool changed = false;
+    for (const auto &index : selection) {
+        const auto comic = comicsModel->getComic(index);
+        if (!comic)
+            continue;
+
+        QString error;
+        if (YACReader::restoreTrashComic(libraryPathForIndex(index), comic->file.id.value(), &error))
+            changed = true;
+        else
+            errors.append(error);
+    }
+
+    if (changed)
+        emit trashChanged();
+
+    if (!errors.isEmpty())
+        QMessageBox::critical(window,
+                              QCoreApplication::translate("LibraryWindow", "Unable to restore"),
+                              errors.join('\n'));
+}
+
+void ComicManagementCoordinator::permanentlyDeleteSelectedComics()
+{
+    if (focusIsTextInput())
+        return;
+
+    // A permanent deletion only exists inside the Trash: a comic of the library
+    // cannot be erased straight away.
+    if (!isTrashPage())
+        return;
+
+    const auto selection = comicsModel->supportedIndexes(selectionProvider(), ComicAction::DeletePermanently);
+    if (selection.isEmpty())
+        return;
+
+    if (!YACReader::confirmPermanentComicDeletion(window, trashComicPathsForIndexes(selection)))
+        return;
+
+    QStringList errors;
+    bool changed = false;
+    for (const auto &index : selection) {
+        const auto comic = comicsModel->getComic(index);
+        if (!comic)
+            continue;
+
+        QString error;
+        const auto deleted = YACReader::deleteTrashComicFromLibrary(libraryPathForIndex(index), comic->file.id.value(), YACReader::DeleteMode::Permanent, &error);
+
+        if (deleted)
+            changed = true;
+        else
+            errors.append(error);
+    }
+
+    if (changed) {
+        emit trashChanged();
+        emit comicDeletionFinished();
+    }
+
+    if (!errors.isEmpty())
+        QMessageBox::critical(window,
+                              QCoreApplication::translate("LibraryWindow", "Unable to delete"),
+                              errors.join('\n'));
 }
 
 void ComicManagementCoordinator::saveSelectedCoversTo()
@@ -848,19 +1266,18 @@ bool ComicManagementCoordinator::isCurrentSource(const SourceContext &source) co
 
 void ComicManagementCoordinator::deleteComicsFromDisk(const QList<ComicRowId> &rowIds, const QList<ComicRowId> &missingRowIds, const SourceContext &source)
 {
-    QString question;
-    if (missingRowIds.isEmpty())
-        question = QCoreApplication::translate("LibraryWindow", "All the selected comics will be deleted from your disk. Are you sure?");
-    else if (rowIds.isEmpty())
-        question = QCoreApplication::translate("LibraryWindow", "The selected missing comics will be removed from this folder. Are you sure?");
-    else
-        question = QCoreApplication::translate("LibraryWindow", "The selected comics will be deleted from your disk, and the selected missing comics will be removed from this folder. Are you sure?");
-    const auto answer = QMessageBox::question(window,
-                                              QCoreApplication::translate("LibraryWindow", "Delete comics"),
-                                              question,
-                                              QMessageBox::Yes,
-                                              QMessageBox::No);
-    if (answer != QMessageBox::Yes)
+    if (rowIds.isEmpty()) {
+        if (!confirmMissingComicsRemoval())
+            return;
+
+        const auto missingIndexes = indexesForRows(missingRowIds, source);
+        if (!missingIndexes.isEmpty())
+            comicsModel->removeMissingComicsFromFolder(missingIndexes);
+        return;
+    }
+
+    auto preferences = YACReader::deletePreferences();
+    if (!YACReader::confirmComicDeletion(window, preferences))
         return;
 
     if (!missingRowIds.isEmpty()) {
@@ -868,33 +1285,25 @@ void ComicManagementCoordinator::deleteComicsFromDisk(const QList<ComicRowId> &r
         if (!missingIndexes.isEmpty())
             comicsModel->removeMissingComicsFromFolder(missingIndexes);
     }
-    if (rowIds.isEmpty())
-        return;
 
     auto indexList = indexesForRows(rowIds, source);
     auto comics = comicsModel->getComics(indexList);
     if (comics.isEmpty())
         return;
 
-    QList<QString> paths;
-    paths.reserve(comics.size());
-    for (const auto &comic : std::as_const(comics)) {
-        paths.append(source.libraryPath + comic.file.path);
-        QLOG_TRACE() << comic.file.path;
-        QLOG_TRACE() << comic.file.id.value();
-        QLOG_TRACE() << comic.file.folderId.value();
-    }
+    QList<qulonglong> comicIds;
+    comicIds.reserve(comics.size());
+    for (const auto &comic : std::as_const(comics))
+        comicIds.append(comic.file.id.value());
 
-    auto remover = new ComicsRemover(indexList, paths, comics.constFirst().file.folderId.value());
+    auto remover = new ComicsRemover(indexList, comicIds, QList<QString>(comicIds.size(), source.libraryPath), comics.constFirst().file.folderId.value(), preferences.policy);
     auto thread = new QThread(this);
     moveAndConnectRemoverToThread(remover, thread);
 
     comicDeletionFailed = false;
-    comicsModel->startTransaction();
 
-    connect(remover, &ComicsRemover::remove, comicsModel, &ComicModel::remove);
+    connect(remover, &ComicsRemover::remove, comicsModel, &ComicModel::removeRowFromModel);
     connect(remover, &ComicsRemover::removeError, this, [this] { comicDeletionFailed = true; });
-    connect(remover, &ComicsRemover::finished, comicsModel, &ComicModel::finishTransaction);
     connect(remover, &ComicsRemover::removedItemsFromFolder, foldersModel, &FolderModel::updateFolderChildrenInfo);
     connect(remover, &ComicsRemover::finished, this, &ComicManagementCoordinator::finishComicDeletion);
 

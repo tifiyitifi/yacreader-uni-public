@@ -29,6 +29,10 @@ class GoToFlowWidget : public QWidget, protected Themable
 public:
     GoToFlowWidget(QWidget *parent = nullptr, FlowType flowType = CoverFlowLike);
     ~GoToFlowWidget() override;
+
+    // The flow is one slide per file page. `currentSlide` is 0-based.
+    int slideCount() const;
+    int currentSlide() const;
     bool usesNativeRhiWindow() const { return rhiFlow != nullptr; }
     QString renderingSystemInfo() const;
 
@@ -42,6 +46,21 @@ public slots:
     void updateSize();
     void updateConfig(QSettings *settings);
     void setFlowRightToLeft(bool b);
+    // A sliced comic: the flow keeps one slide per file page, and the bar adds
+    // the sliced page the file page belongs to. `visible` false is the normal
+    // reader, where the bar names a plain page.
+    void setVirtualPage(int current, int total, bool visible);
+    // page-edit: pages a filter keeps. The flow still shows the file pages, but
+    // its selection and its arrow/wheel steps skip the dropped ones. An empty
+    // vector turns the filter off.
+    //
+    // The cut preview does not use it: its page flow stays whole and only the
+    // reader's previous/next skip the hidden pages. The API is kept because the
+    // flow owns a filtered walk and it may come back for another filter.
+    void setPageFilter(const QVector<bool> &visible);
+    // True while a filter is set. The cut preview leaves it clear, so the page
+    // flow shows every page of the book.
+    bool hasPageFilter() const { return !pageFilter.isEmpty(); }
 
 signals:
     void goToPage(unsigned int);
@@ -62,6 +81,9 @@ private:
     void enqueueSoftwareThumbnail(int index);
     void processNextSoftwareThumbnail();
     void clearSoftwareThumbnailQueue();
+    // page-edit: the nearest kept page at or after `page` (direction >= 0) or at
+    // or before it, -1 when none is kept.
+    int snapPage(int page, int direction) const;
 
     QVBoxLayout *mainLayout;
     GoToFlowToolBar *toolBar;
@@ -80,6 +102,7 @@ private:
     QQueue<int> softwareThumbnailQueue;
     QSet<int> softwareQueuedThumbnails;
     QSet<int> softwareDecodedThumbnails;
+    QVector<bool> pageFilter;
 };
 
 #endif

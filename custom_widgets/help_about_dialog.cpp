@@ -1,5 +1,6 @@
 #include "help_about_dialog.h"
 
+#include "app_language_utils.h"
 #include "global_info_provider.h"
 #include "whats_new_controller.h"
 #include "yacreader_global.h"
@@ -27,6 +28,13 @@ HelpAboutDialog::HelpAboutDialog(QWidget *parent)
     // aboutText->setFont(QFont("Comic Sans MS", 10)); //purisa
     tabWidget->addTab(helpText = new QTextBrowser(), tr("Help"));
     helpText->setOpenExternalLinks(true);
+
+#ifdef YACREADER
+    // spread-join: the reader keeps a numbered list of limitations that were
+    // looked at and left alone on purpose. The library manager has no use for it.
+    knownIssuesText = new QTextBrowser();
+    tabWidget->addTab(knownIssuesText, tr("Known issues"));
+#endif
 
     tabWidget->addTab(systemInfoText = new QTextBrowser(), tr("System info"));
     connect(tabWidget, &QTabWidget::currentChanged, this, [this](int index) {
@@ -60,6 +68,10 @@ HelpAboutDialog::HelpAboutDialog(QWidget *parent)
     resize(500, heightDesktopResolution * 0.83);
 
     initTheme(this);
+#ifdef YACREADER
+    // The tab content is themed, so it is built once the theme is in place.
+    loadKnownIssues();
+#endif
 }
 
 HelpAboutDialog::HelpAboutDialog(const QString &pathAbout, const QString &pathHelp, QWidget *parent)
@@ -77,13 +89,53 @@ void HelpAboutDialog::loadAboutInformation(const QString &path)
     buildNumber = BUILD_NUMBER;
 #endif
 
-    aboutHtmlContent = fileToString(path).arg(VERSION, buildNumber);
+    aboutHtmlContent = fileToString(YACReader::UiLanguage::localizedHelpFile(path)).arg(YACREADER_DISPLAY_VERSION, buildNumber);
     applyHtmlTheme();
 }
 
 void HelpAboutDialog::loadHelp(const QString &path)
 {
-    helpHtmlContent = fileToString(path);
+    helpHtmlContent = fileToString(YACReader::UiLanguage::localizedHelpFile(path));
+    applyHtmlTheme();
+}
+
+void HelpAboutDialog::loadKnownIssues()
+{
+    // Each item is a number and one line of text. Numbers are fixed: append new
+    // issues and never renumber, so a number keeps meaning the same limitation.
+    // No. 1 (right-to-left spreads not joined) was fixed once a real sample
+    // showed the seam; the number stays spent. The tab is hidden while this
+    // list is empty.
+    struct Issue {
+        int number;
+        QString text;
+    };
+    const QVector<Issue> issues {
+        { 2, tr("A hung OCR worker can freeze the reader for up to three seconds when it is stopped (timeout, model switch or exit). The recognition request has already failed before the wait, so this is a responsiveness limit, not a wrong result or data loss.") },
+    };
+
+    // An empty list is not worth a tab of its own: hide it instead of showing a
+    // page that only repeats its heading.
+    if (issues.isEmpty()) {
+        if (knownIssuesText != nullptr) {
+            const int index = tabWidget->indexOf(knownIssuesText);
+            if (index >= 0) {
+                tabWidget->removeTab(index);
+            }
+            knownIssuesText->deleteLater();
+            knownIssuesText = nullptr;
+        }
+        knownIssuesHtmlContent.clear();
+        return;
+    }
+
+    QString html = QStringLiteral("<h2 style=\"color:#302f2d\">%1</h2>").arg(tr("Known issues"));
+    for (const Issue &issue : issues) {
+        html += QStringLiteral("<p style=\"margin:3px 0\">%1. %2</p>")
+                        .arg(issue.number)
+                        .arg(issue.text);
+    }
+    knownIssuesHtmlContent = html;
     applyHtmlTheme();
 }
 
@@ -92,10 +144,33 @@ void HelpAboutDialog::setAdditionalSystemInfoProvider(std::function<QString()> p
     additionalSystemInfoProvider = std::move(provider);
 }
 
+void HelpAboutDialog::setFeatureGuideProvider(std::function<QString()> provider)
+{
+    featureGuideProvider = std::move(provider);
+    if (!featureGuideProvider || featuresText != nullptr)
+        return;
+
+    featuresText = new QTextBrowser();
+    featuresText->setOpenExternalLinks(true);
+    // Next to the help page: both explain the reader, the guide goes into more detail.
+    tabWidget->insertTab(tabWidget->indexOf(helpText) + 1, featuresText, tr("Features"));
+    loadFeatureGuide();
+}
+
+void HelpAboutDialog::loadFeatureGuide()
+{
+    if (featureGuideProvider == nullptr || featuresText == nullptr)
+        return;
+
+    // Built every time the dialog opens, so a shortcut that was just changed is the one shown.
+    featuresHtmlContent = featureGuideProvider();
+    applyHtmlTheme();
+}
+
 QString HelpAboutDialog::fileToString(const QString &path)
 {
     QFile f(path);
-    f.open(QIODevice::ReadOnly);
+    (void)f.open(QIODevice::ReadOnly);
     QTextStream txtS(&f);
 
     txtS.setEncoding(QStringConverter::Utf8);
@@ -123,6 +198,8 @@ void HelpAboutDialog::showEvent(QShowEvent *event)
 {
     QDialog::showEvent(event);
     loadSystemInfo();
+    // The keys may have been edited since the last time this dialog was opened.
+    loadFeatureGuide();
 }
 
 void HelpAboutDialog::applyTheme(const Theme &theme)
@@ -159,5 +236,21 @@ void HelpAboutDialog::applyHtmlTheme()
         themedHelp.replace(originalLinkColor, helpTheme.linkColor.name(), Qt::CaseInsensitive);
         helpText->setHtml(themedHelp);
         helpText->moveCursor(QTextCursor::Start);
+    }
+
+    if (featuresText != nullptr && !featuresHtmlContent.isEmpty()) {
+        QString themedFeatures = featuresHtmlContent;
+        themedFeatures.replace(originalHeadingColor, helpTheme.headingColor.name(), Qt::CaseInsensitive);
+        themedFeatures.replace(originalLinkColor, helpTheme.linkColor.name(), Qt::CaseInsensitive);
+        featuresText->setHtml(themedFeatures);
+        featuresText->moveCursor(QTextCursor::Start);
+    }
+
+    if (knownIssuesText != nullptr && !knownIssuesHtmlContent.isEmpty()) {
+        QString themedKnownIssues = knownIssuesHtmlContent;
+        themedKnownIssues.replace(originalHeadingColor, helpTheme.headingColor.name(), Qt::CaseInsensitive);
+        themedKnownIssues.replace(originalLinkColor, helpTheme.linkColor.name(), Qt::CaseInsensitive);
+        knownIssuesText->setHtml(themedKnownIssues);
+        knownIssuesText->moveCursor(QTextCursor::Start);
     }
 }

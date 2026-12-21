@@ -1,5 +1,6 @@
 #ifndef __COMIC_H
 #define __COMIC_H
+#include "archive_solid.h"
 #include "bookmarks.h"
 #include "extract_delegate.h"
 
@@ -27,6 +28,10 @@ class Comic : public QObject
 protected:
     // Comic pages, one QPixmap for each file.
     QVector<QByteArray> _pages;
+    // The name each page has inside its source: the archive entry, or the image
+    // file of a folder. Empty for a format whose pages have no name of their own
+    // (a PDF renders one document). Filled by the loader that builds _pages.
+    QStringList _pageFileNames;
     QVector<bool> _loadedPages;
     // QVector<uint> _sizes;
     int _index;
@@ -74,7 +79,23 @@ public:
     // QPixmap * operator[](unsigned int index);
     QVector<QByteArray> *getRawData() { return &_pages; }
     QByteArray getRawPage(int page) const;
+    // The name of `page` inside its source (archive entry or image file), as the
+    // loader saw it in reading order. Empty when the source names no page or the
+    // index is out of range.
+    QString pageFileName(int page) const;
     bool pageIsLoaded(int page);
+
+    // Whether this kind of comic can read one page on its own, and that page as
+    // the bytes the sequential loader would have produced. Called from the
+    // reader's scan worker, not from the loader's thread: it must only read the
+    // path and the page table the header pass built. False by default: a PDF
+    // renders through one document, so the sequential loader stays in charge.
+    virtual bool canLoadPageOnDemand() const { return false; }
+    virtual QByteArray loadPageOnDemand(int page)
+    {
+        Q_UNUSED(page)
+        return QByteArray();
+    }
 
     // check if the comic has failed loading
     bool hasBeenAnErrorOpening();
@@ -89,7 +110,9 @@ public:
 
 public slots:
     void loadFinished();
-    void setBookmark(int index);
+    // webtoon: the thumbnail is the band the reader was looking at, not the
+    // whole strip; -1 means the whole page.
+    void setBookmark(int index, int top = -1, int bottom = -1);
     void removeBookmark(int index);
     void saveBookmarks();
     void checkIsBookmark(int index);
@@ -107,6 +130,9 @@ signals:
     void pageChanged(int index);
     void openAt(int index);
     void numPages(unsigned int numPages);
+    // The archive backend could tell whether the file is a solid archive. An
+    // unknown backend emits nothing; the reader must not guess in that case.
+    void archiveSolidKnown(bool solid);
     void errorOpening();
     void errorOpening(QString);
     void crcErrorFound(QString);
@@ -134,9 +160,18 @@ public:
     bool load(const QString &path, int atPage = -1);
     bool load(const QString &path, const ComicDB &comic);
     static QList<QString> filter(const QList<QString> &src);
+    // The pages the reader shows, in reading order, as indexes into
+    // CompressedArchive::getFileNames() / getRawDataAtIndex(). load() uses the
+    // same mapping, so page N here is page N on screen.
+    static QVector<quint32> pageArchiveIndexes(const QList<QString> &archiveFileNames);
     static bool isSupportedImage(const QString &fileName, const QStringList &supportedExtensions);
     static YACReaderEpub::PageIndex epubPageIndex(const QStringList &fileNames, CompressedArchive &archive);
     static YACReaderEpub::ScanInfo epubScanInfo(const QStringList &fileNames, CompressedArchive &archive, int coverPage);
+
+    // One page, read through an archive of its own so a jump does not wait for
+    // the sequential loader to reach it. See `Comic::loadPageOnDemand`.
+    bool canLoadPageOnDemand() const override;
+    QByteArray loadPageOnDemand(int page) override;
 
     // ExtractDelegate
     void fileExtracted(int index, const QByteArray &rawData);
@@ -154,14 +189,18 @@ class FolderComic : public Comic
     Q_OBJECT
 
 private:
-    // void run();
+    // The files that make the book, in reading order (the natural sort the loader
+    // uses). Kept so a jump can read one of them without waiting for the loader.
+    QStringList _pagePaths;
 
 public:
     FolderComic();
     FolderComic(const QString &path, int atPage = -1);
     ~FolderComic();
 
-    bool load(const QString &path, int atPage = -1);
+    bool load(const QString &path, int atPage = -1) override;
+    bool canLoadPageOnDemand() const override;
+    QByteArray loadPageOnDemand(int page) override;
 
 public slots:
 

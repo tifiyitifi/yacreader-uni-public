@@ -1,18 +1,18 @@
 #include "page_label_widget.h"
 
 #include <QApplication>
-#include <QHBoxLayout>
+#include <QFontMetrics>
 #include <QLabel>
 #include <QPainter>
 #include <QPropertyAnimation>
 #include <QScreen>
+#include <QVBoxLayout>
 
 PageLabelWidget::PageLabelWidget(QWidget *parent)
     : QWidget(parent)
 {
     animation = new QPropertyAnimation(this, "pos");
     animation->setDuration(150);
-    animation->setEndValue(QPoint((parent->geometry().size().width() - this->width()), -this->height()));
 
     QScreen *screen = parent != nullptr ? parent->window()->screen() : nullptr;
     if (screen == nullptr) {
@@ -21,12 +21,22 @@ PageLabelWidget::PageLabelWidget(QWidget *parent)
 
     int verticalRes = screen != nullptr ? screen->size().height() : 600;
 
-    auto layout = new QHBoxLayout;
+    auto layout = new QVBoxLayout;
     layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
 
     textLabel = new QLabel(this);
+    textLabel->setObjectName(QStringLiteral("pageInfoText"));
     textLabel->setAlignment(Qt::AlignVCenter | Qt::AlignHCenter);
     textLabel->setWordWrap(false); // Wrapping needs to be disabled, we need to show all the text in one line
+
+    // The page's file name, under the page number. Hidden until a source that
+    // names its pages sets one.
+    fileLabel = new QLabel(this);
+    fileLabel->setObjectName(QStringLiteral("pageInfoFile"));
+    fileLabel->setAlignment(Qt::AlignVCenter | Qt::AlignHCenter);
+    fileLabel->setWordWrap(false);
+    fileLabel->hide();
 
     int contentMargin = 0;
     if (verticalRes <= 1024) {
@@ -44,16 +54,48 @@ PageLabelWidget::PageLabelWidget(QWidget *parent)
 
     // Instead of fixed size, allow dynamic sizing
     textLabel->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+    fileLabel->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
     layout->addWidget(textLabel, 0, Qt::AlignCenter);
+    layout->addWidget(fileLabel, 0, Qt::AlignCenter);
     setLayout(layout);
 
     adjustSize(); // Resize to fit content
 
-    if (parent != nullptr)
-        move(QPoint((parent->geometry().size().width() - this->width()), -this->height()));
+    if (parent != nullptr) {
+        animation->setEndValue(QPoint(anchorX(parent), -this->height()));
+        move(QPoint(anchorX(parent), -this->height()));
+    } else {
+        animation->setEndValue(QPoint(0, -this->height()));
+    }
 
     initTheme(this);
+}
+
+void PageLabelWidget::setAnchor(Anchor newAnchor)
+{
+    if (labelAnchor == newAnchor) {
+        return;
+    }
+
+    labelAnchor = newAnchor;
+    updatePosition();
+}
+
+PageLabelWidget::Anchor PageLabelWidget::anchor() const
+{
+    return labelAnchor;
+}
+
+int PageLabelWidget::anchorX(const QWidget *parent) const
+{
+    if (parent == nullptr) {
+        return 0;
+    }
+
+    // The left anchor wants the label against the left edge; the right one keeps it against
+    // the right edge as the reader has always shown it.
+    return labelAnchor == Anchor::Left ? 0 : parent->width() - width();
 }
 
 void PageLabelWidget::show()
@@ -68,8 +110,9 @@ void PageLabelWidget::show()
         // connect(animation,SIGNAL(finished()),this,SLOT(QWidget::hide()));
         animation->disconnect();
 
-        animation->setStartValue(QPoint((parent->geometry().size().width() - this->width()), -this->height()));
-        animation->setEndValue(QPoint((parent->geometry().size().width() - this->width()), 0));
+        const int x = anchorX(parent);
+        animation->setStartValue(QPoint(x, -this->height()));
+        animation->setEndValue(QPoint(x, 0));
         animation->start();
     }
 }
@@ -82,8 +125,9 @@ void PageLabelWidget::hide()
             return;
         }
         // connect(animation,SIGNAL(finished()),this,SLOT(setHidden()));
-        animation->setStartValue(QPoint((parent->geometry().size().width() - this->width()), 0));
-        animation->setEndValue(QPoint((parent->geometry().size().width() - this->width()), -this->height()));
+        const int x = anchorX(parent);
+        animation->setStartValue(QPoint(x, 0));
+        animation->setEndValue(QPoint(x, -this->height()));
         animation->start();
     }
 }
@@ -91,6 +135,27 @@ void PageLabelWidget::hide()
 void PageLabelWidget::setText(const QString &text)
 {
     textLabel->setText(text);
+}
+
+void PageLabelWidget::setFileText(const QString &text)
+{
+    fileText = text;
+    updateFileText();
+}
+
+void PageLabelWidget::updateFileText()
+{
+    // The label is one unwrapped line: a long archive entry would grow over the
+    // page. Elide the middle instead, at a share of the window that leaves the
+    // artwork readable.
+    const QWidget *p = parentWidget();
+    const int maxWidth = p != nullptr && p->width() > 0 ? qMax(160, int(p->width() * 0.55)) : 600;
+    const QString shown = fileText.isEmpty()
+            ? QString()
+            : QFontMetrics(fileLabel->font()).elidedText(fileText, Qt::ElideMiddle, maxWidth);
+    fileLabel->setText(shown);
+    fileLabel->setVisible(!shown.isEmpty());
+    adjustSize();
 }
 
 void PageLabelWidget::paintEvent(QPaintEvent *)
@@ -108,10 +173,11 @@ void PageLabelWidget::updatePosition()
     }
 
     animation->stop();
+    const int x = anchorX(parent);
     if (animation->endValue().toPoint().y() == 0)
-        move(QPoint((parent->geometry().size().width() - this->width()), 0));
+        move(QPoint(x, 0));
     else
-        move(QPoint((parent->geometry().size().width() - this->width()), -this->height()));
+        move(QPoint(x, -this->height()));
 }
 
 void PageLabelWidget::applyTheme(const Theme &theme)
@@ -120,7 +186,9 @@ void PageLabelWidget::applyTheme(const Theme &theme)
 
     infoBackgroundColor = viewerTheme.infoBackgroundColor;
 
-    textLabel->setStyleSheet(viewerTheme.infoLabelQSS.arg(fontSizePx));
+    // One style for both lines: the second line is the same label, not a
+    // smaller caption of its own.
+    setStyleSheet(viewerTheme.infoLabelQSS.arg(fontSizePx));
 
     update();
 }

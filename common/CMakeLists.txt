@@ -52,6 +52,15 @@ target_include_directories(concurrent_queue PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 yacreader_apply_build_options(concurrent_queue)
 target_link_libraries(concurrent_queue PUBLIC Qt6::Core)
 
+# --- filename_template (file naming rules shared by the reader features) ---
+add_library(filename_template STATIC
+    filename_template.h
+    filename_template.cpp
+)
+target_include_directories(filename_template PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+yacreader_apply_build_options(filename_template)
+target_link_libraries(filename_template PUBLIC Qt6::Core)
+
 # --- worker (header-only thread helpers) ---
 add_library(worker INTERFACE)
 target_include_directories(worker INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
@@ -62,6 +71,7 @@ target_sources(worker INTERFACE
 
 # --- common_all (shared non-GUI code used by all 3 apps) ---
 add_library(common_all STATIC
+    archive_solid.h
     comic_db.h
     comic_db.cpp
     library_item_types.h
@@ -81,8 +91,14 @@ add_library(common_all STATIC
     http_worker.cpp
     cover_utils.h
     cover_utils.cpp
+    random_comic.h
+    random_comic.cpp
+    random_comic_history.h
+    random_comic_history.cpp
     global_info_provider.h
     global_info_provider.cpp
+    zip_writer.h
+    zip_writer.cpp
 )
 target_include_directories(common_all PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 yacreader_apply_build_options(common_all)
@@ -137,6 +153,8 @@ add_library(common_gui STATIC
     custom_widgets.cpp
     check_new_version.h
     check_new_version.cpp
+    delete_warning.h
+    delete_warning.cpp
     yacreader_global_gui.h
     yacreader_global_gui.cpp
     exit_check.h
@@ -162,6 +180,8 @@ add_library(common_gui STATIC
     themes/theme_repository.cpp
     themes/appearance_tab_widget.h
     themes/appearance_tab_widget.cpp
+    themes/cut_colors_widget.h
+    themes/cut_colors_widget.cpp
 )
 target_include_directories(common_gui PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}

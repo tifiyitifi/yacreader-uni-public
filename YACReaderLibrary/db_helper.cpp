@@ -2,6 +2,7 @@
 
 #include "QsLog.h"
 #include "comic_db.h"
+#include "comic_item.h"
 #include "data_base_management.h"
 #include "descriptive_comic_metadata.h"
 #include "folder.h"
@@ -587,6 +588,155 @@ QList<ComicDB> DBHelper::getReading(qulonglong libraryId)
     return list;
 }
 
+// The history of every library merged by the moment each comic was opened. A page is the
+// range [offset, offset+limit) of that merge, and no library can contribute more than
+// `offset+limit` rows to it, so only that prefix is read from each one, as ids and moments:
+// narrow rows straight from the index. The comics of the page on screen are loaded after the
+// merge, so ten pages of ten libraries still cost ten thousand ids and one page of rows.
+QList<HistoryEntry> DBHelper::history(const QList<qulonglong> &libraryIds, int limit, int offset)
+{
+    QList<HistorySource> sources;
+    const auto libraries = getLibraries().getLibraries();
+    for (const auto &library : libraries) {
+        if (!libraryIds.isEmpty() && !libraryIds.contains(static_cast<qulonglong>(library.getLegacyId())))
+            continue;
+        if (library.getPath().isEmpty())
+            continue;
+
+        sources.append(HistorySource { static_cast<qulonglong>(library.getLegacyId()),
+                                       library.getPath(),
+                                       LibraryPaths::libraryDataPath(library.getPath()) });
+    }
+
+    return history(sources, limit, offset);
+}
+
+QList<HistoryEntry> DBHelper::history(const QList<HistorySource> &sources, int limit, int offset)
+{
+    QList<HistoryEntry> entries;
+    if (limit <= 0 || offset < 0)
+        return entries;
+
+    struct Row {
+        qint64 moment = 0;
+        int source = 0;
+        qulonglong comicInfoId = 0;
+        qulonglong comicId = 0;
+    };
+
+    QList<Row> rows;
+    const int prefix = offset + limit;
+    for (int index = 0; index < sources.size(); ++index) {
+        QString connectionName;
+        {
+            QSqlDatabase db = DataBaseManagement::loadDatabase(sources.at(index).databasePath);
+            QSqlQuery query(db);
+            query.setForwardOnly(true);
+            // A file copied into two folders is the same comic: only the first of its rows is
+            // part of the history, the same pick the single-library list makes. A comic_info
+            // with no file row left has nothing to open and is left out before LIMIT, so it
+            // cannot consume one of the prefix slots this page needs.
+            query.prepare("SELECT ci.id, ci.lastTimeOpened, (SELECT MIN(c.id) FROM comic c WHERE c.comicInfoId = ci.id) "
+                          "FROM comic_info ci WHERE ci.lastTimeOpened > 0 "
+                          "AND EXISTS (SELECT 1 FROM comic c WHERE c.comicInfoId = ci.id) "
+                          "ORDER BY ci.lastTimeOpened DESC, ci.id DESC LIMIT :prefix");
+            query.bindValue(":prefix", prefix);
+            if (query.exec()) {
+                while (query.next()) {
+                    const auto comicId = query.value(2).toULongLong();
+                    if (comicId == 0) // its file is gone, so there is nothing to open
+                        continue;
+                    rows.append(Row { query.value(1).toLongLong(), index, query.value(0).toULongLong(), comicId });
+                }
+            } else {
+                QLOG_ERROR() << "history:" << query.lastError().text();
+            }
+            connectionName = db.connectionName();
+        }
+        QSqlDatabase::removeDatabase(connectionName);
+    }
+
+    // The same order as the single-library list, with the library as the tie-break so that two
+    // comics opened in the same second keep a stable place across pages.
+    std::sort(rows.begin(), rows.end(), [](const Row &a, const Row &b) {
+        if (a.moment != b.moment)
+            return a.moment > b.moment;
+        if (a.source != b.source)
+            return a.source < b.source;
+        return a.comicInfoId > b.comicInfoId;
+    });
+
+    const int begin = qMin(offset, int(rows.size()));
+    const int end = qMin(begin + limit, int(rows.size()));
+
+    QHash<int, QList<qulonglong>> idsBySource;
+    for (int index = begin; index < end; ++index)
+        idsBySource[rows.at(index).source].append(rows.at(index).comicId);
+
+    QHash<int, QHash<qulonglong, ComicDB>> loaded;
+    for (auto it = idsBySource.constBegin(); it != idsBySource.constEnd(); ++it) {
+        QString connectionName;
+        {
+            QSqlDatabase db = DataBaseManagement::loadDatabase(sources.at(it.key()).databasePath);
+            for (const auto &comic : loadComics(it.value(), db))
+                loaded[it.key()].insert(comic.file.id.value(), comic);
+            connectionName = db.connectionName();
+        }
+        QSqlDatabase::removeDatabase(connectionName);
+    }
+
+    entries.reserve(end - begin);
+    for (int index = begin; index < end; ++index) {
+        const auto &row = rows.at(index);
+        const auto comic = loaded.value(row.source).value(row.comicId);
+        if (comic.file.id.value() == 0) // its file went away between the two queries
+            continue;
+
+        const auto &source = sources.at(row.source);
+        entries.append(HistoryEntry {
+                source.libraryId,
+                source.libraryPath,
+                LibraryPaths::coverPath(source.libraryPath, comic.info.hash),
+                comic });
+    }
+
+    return entries;
+}
+
+int DBHelper::historyCount(const QString &databasePath)
+{
+    int count = 0;
+    QString connectionName;
+    {
+        QSqlDatabase db = DataBaseManagement::loadDatabase(databasePath);
+        count = ComicItems::historyCount(db);
+        connectionName = db.connectionName();
+    }
+    QSqlDatabase::removeDatabase(connectionName);
+    return count;
+}
+
+std::optional<int> DBHelper::comicCount(const QString &databasePath)
+{
+    // A separate connection, so counting a library never closes the one the window holds while
+    // the About dialog is open.
+    std::optional<int> count;
+    const QString connectionName = QStringLiteral("comic-count-%1").arg(QUuid::createUuid().toString(QUuid::WithoutBraces));
+    {
+        QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connectionName);
+        db.setConnectOptions(QStringLiteral("QSQLITE_BUSY_TIMEOUT=2000"));
+        db.setDatabaseName(databasePath);
+        if (db.open()) {
+            QSqlQuery query(db);
+            if (query.exec(QStringLiteral("SELECT COUNT(*) FROM comic_info")) && query.next())
+                count = query.value(0).toInt();
+            db.close();
+        }
+    }
+    QSqlDatabase::removeDatabase(connectionName);
+    return count;
+}
+
 QList<ReadingList> DBHelper::getReadingLists(qulonglong libraryId)
 {
     QString libraryPath = DBHelper::getLibraries().getPath(libraryId);
@@ -1150,6 +1300,68 @@ bool DBHelper::updateComicInfoMetadata(ComicInfoId id, const DescriptiveMetadata
     return true;
 }
 
+bool DBHelper::inheritComicMetadata(ComicInfoId sourceId, ComicInfoId targetId, bool inheritLists, QSqlDatabase &db)
+{
+    if (sourceId == ComicInfoId() || targetId == ComicInfoId() || sourceId == targetId)
+        return false;
+
+    // A missing source would turn every field into NULL through the subquery:
+    // check it before the update, not after.
+    {
+        QSqlQuery source(db);
+        source.prepare("SELECT 1 FROM comic_info WHERE id = :source");
+        source.bindValue(":source", sourceId.value());
+        if (!source.exec() || !source.next()) {
+            QLOG_ERROR() << "Unable to inherit the metadata of a missing comic:" << sourceId.value();
+            return false;
+        }
+    }
+
+    QStringList columns;
+    for (const auto &column : DescriptiveComicMetadata::columns())
+        columns << QString::fromLatin1(column.name);
+    // The type and the rating are not descriptive fields, but they are part of
+    // what a copy of a book is.
+    columns << QStringLiteral("type") << QStringLiteral("rating");
+
+    QStringList assignments;
+    assignments.reserve(columns.size());
+    for (const auto &column : columns)
+        assignments << QStringLiteral("%1 = (SELECT %1 FROM comic_info WHERE id = :source)").arg(column);
+
+    QSqlQuery update(db);
+    update.prepare("UPDATE comic_info SET " + assignments.join(QStringLiteral(", ")) + ", edited = 1 WHERE id = :target");
+    update.bindValue(":source", sourceId.value());
+    update.bindValue(":target", targetId.value());
+    if (!update.exec()) {
+        QLOG_ERROR() << "Unable to inherit the metadata of a comic:" << update.lastError().text();
+        return false;
+    }
+
+    if (!inheritLists)
+        return true;
+
+    // The copy goes to the end of every reading list of its original. The NOT
+    // EXISTS keeps a second call from adding the same comic twice, and the
+    // ordering subquery puts each entry after the ones already there.
+    QSqlQuery entries(db);
+    entries.prepare("INSERT INTO reading_list_entry (reading_list_id, ordering, comic_info_id, last_known_name, last_known_path) "
+                    "SELECT e.reading_list_id, "
+                    "(SELECT COALESCE(MAX(x.ordering), 0) + 1 FROM reading_list_entry x WHERE x.reading_list_id = e.reading_list_id), "
+                    ":target, e.last_known_name, e.last_known_path "
+                    "FROM reading_list_entry e "
+                    "WHERE e.comic_info_id = :source "
+                    "AND NOT EXISTS (SELECT 1 FROM reading_list_entry y WHERE y.reading_list_id = e.reading_list_id "
+                    "AND y.comic_info_id = :target)");
+    entries.bindValue(":source", sourceId.value());
+    entries.bindValue(":target", targetId.value());
+    if (!entries.exec()) {
+        QLOG_ERROR() << "Unable to add a copy to the reading lists of its original:" << entries.lastError().text();
+        return false;
+    }
+    return true;
+}
+
 bool DBHelper::updatePlaceholderMetadata(PlaceholderId id, const DescriptiveMetadataPatch &patch, QSqlDatabase &db)
 {
     if (patch.isEmpty())
@@ -1369,6 +1581,34 @@ void DBHelper::updateImageFilters(qulonglong libraryId, ComicId comicId, const C
     }
 
     QSqlDatabase::removeDatabase(connectionName);
+}
+
+// One statement, no read: opening a comic happens on the window thread and must not wait for
+// the reader, which may never report back (it can crash, and a third-party reader sends
+// nothing at all). The row is (library, file), and the reading state lives in comic_info, so
+// the id is looked up rather than passed in: a file copied into two folders shares one
+// comic_info, and both rows are the same comic.
+bool DBHelper::markComicAsOpened(const QString &databasePath, ComicId comicId)
+{
+    bool updated = false;
+    QString connectionName = "";
+    {
+        QSqlDatabase db = DataBaseManagement::loadDatabase(databasePath);
+
+        QSqlQuery query(db);
+        query.prepare("UPDATE comic_info SET hasBeenOpened = 1, lastTimeOpened = :now "
+                      "WHERE id = (SELECT comicInfoId FROM comic WHERE id = :comicId)");
+        query.bindValue(":now", QDateTime::currentSecsSinceEpoch());
+        query.bindValue(":comicId", comicId.value());
+        if (query.exec())
+            updated = query.numRowsAffected() > 0;
+        else
+            QLOG_ERROR() << "markComicAsOpened:" << query.lastError().text();
+
+        connectionName = db.connectionName();
+    }
+    QSqlDatabase::removeDatabase(connectionName);
+    return updated;
 }
 
 void DBHelper::setComicAsReading(qulonglong libraryId, ComicId comicId)
@@ -1831,7 +2071,20 @@ QStringList DBHelper::removeUnusedComicInfo(QSqlDatabase &db)
 {
     static const QString unused = "NOT EXISTS (SELECT 1 FROM comic WHERE comicInfoId = comic_info.id) "
                                   "AND NOT EXISTS (SELECT 1 FROM reading_list_entry WHERE comic_info_id = comic_info.id) "
-                                  "AND NOT EXISTS (SELECT 1 FROM label_entry WHERE comic_info_id = comic_info.id)";
+                                  "AND NOT EXISTS (SELECT 1 FROM label_entry WHERE comic_info_id = comic_info.id) "
+                                  // a comic waiting in `trash` still owns its metadata and cover
+                                  "AND NOT EXISTS (SELECT 1 FROM trash_comic WHERE comicInfoId = comic_info.id)";
+
+    // page-edit: a cut plan whose file is gone goes with it. A comic that waits in
+    // the trash still has a file, so it keeps its plan; that is why the rule looks
+    // at the comic rows alone and not at the reading lists, which keep the metadata
+    // of a comic whose file has been deleted on purpose.
+    for (const QString &table : { QStringLiteral("cut_plan"), QStringLiteral("cut_copy") }) {
+        QSqlQuery deletePlan(db);
+        if (!deletePlan.exec(QStringLiteral("DELETE FROM ") + table + QStringLiteral(" WHERE NOT EXISTS (SELECT 1 FROM comic WHERE comicInfoId = ") + table + QStringLiteral(".comic_info_id) AND NOT EXISTS (SELECT 1 FROM trash_comic WHERE comicInfoId = ") + table + QStringLiteral(".comic_info_id)"))) {
+            QLOG_ERROR() << "Error purging" << table << ':' << deletePlan.lastError().text();
+        }
+    }
 
     QStringList hashes;
     QSqlQuery selectUnused(db);
@@ -1851,6 +2104,23 @@ QStringList DBHelper::removeUnusedComicInfo(QSqlDatabase &db)
     }
 
     return hashes;
+}
+
+void DBHelper::removeListEntriesOfRemovedComics(QSqlDatabase &db)
+{
+    for (const auto table : { "reading_list_entry", "label_entry" }) {
+        // A comic in `trash` keeps its metadata, so its entries stay as well: a
+        // restore puts it back into its lists.
+        const QString sql = QStringLiteral("DELETE FROM ") + table + QStringLiteral(" WHERE comic_info_id IS NOT NULL "
+                                                                                    "AND NOT EXISTS (SELECT 1 FROM comic WHERE comic.comicInfoId = ") +
+                table + QStringLiteral(".comic_info_id) "
+                                       "AND NOT EXISTS (SELECT 1 FROM trash_comic WHERE trash_comic.comicInfoId = ") +
+                table + QStringLiteral(".comic_info_id)");
+        QSqlQuery remove(db);
+        if (!remove.exec(sql)) {
+            QLOG_ERROR() << "Unable to remove the entries of" << table << ':' << remove.lastError().text();
+        }
+    }
 }
 
 bool DBHelper::renameFolder(qulonglong id, const QString &name, const QString &oldPath, const QString &newPath, QSqlDatabase &db, QString *error)
@@ -1892,7 +2162,23 @@ bool DBHelper::renameFolder(qulonglong id, const QString &name, const QString &o
                          "WHERE substr(path, 1, length(:oldPath) + 1) = :oldPath || '/'");
     updateComics.bindValue(":newPath", newPath);
     updateComics.bindValue(":oldPath", oldPath);
-    return execute(updateComics);
+    if (!execute(updateComics))
+        return false;
+
+    // A comic waiting in `trash` points at the renamed folder through `originalFolderId`,
+    // which did not change: restore already follows the new path. The recorded path is kept
+    // in step as well, because it is the page's display and the fallback when the folder row
+    // is removed later. A library that predates the table has no waiting comics to update.
+    QSqlQuery hasTrash(db);
+    if (!hasTrash.exec(QStringLiteral("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'trash_comic'")) || !hasTrash.next())
+        return true;
+
+    QSqlQuery updateTrash(db);
+    updateTrash.prepare("UPDATE trash_comic SET originalPath = :newPath || substr(originalPath, length(:oldPath) + 1) "
+                        "WHERE substr(originalPath, 1, length(:oldPath) + 1) = :oldPath || '/'");
+    updateTrash.bindValue(":newPath", newPath);
+    updateTrash.bindValue(":oldPath", oldPath);
+    return execute(updateTrash);
 }
 
 bool DBHelper::moveComic(qulonglong comicId, qulonglong newParentId, const QString &newFileName, const QString &newRelativePath, QSqlDatabase &db)
@@ -2484,18 +2770,59 @@ bool DBHelper::setFolderCompleted(qulonglong folderId, bool completed, QSqlDatab
 bool DBHelper::updateDBType(QSqlDatabase &db, YACReader::FileType type)
 {
     QSqlQuery updateFolderQuery(db);
-    updateFolderQuery.prepare("UPDATE folder "
-                              "SET type = :type");
+    if (!updateFolderQuery.prepare("UPDATE folder "
+                                   "SET type = :type")) {
+        QLOG_ERROR() << "updateDBType could not prepare the folder update:" << updateFolderQuery.lastError().text();
+        return false;
+    }
     updateFolderQuery.bindValue(":type", static_cast<int>(type));
     bool success = updateFolderQuery.exec();
+    if (!success)
+        QLOG_ERROR() << "updateDBType failed for folder:" << updateFolderQuery.lastError().text();
 
     QSqlQuery updateComicInfo(db);
-    updateComicInfo.prepare("UPDATE comic_info "
-                            "SET type = :type");
+    if (!updateComicInfo.prepare("UPDATE comic_info "
+                                 "SET type = :type")) {
+        QLOG_ERROR() << "updateDBType could not prepare the comic update:" << updateComicInfo.lastError().text();
+        return false;
+    }
     updateComicInfo.bindValue(":type", static_cast<int>(type));
-    success = updateComicInfo.exec() && success;
+    const bool comicSuccess = updateComicInfo.exec();
+    if (!comicSuccess)
+        QLOG_ERROR() << "updateDBType failed for comic_info:" << updateComicInfo.lastError().text();
+    success = comicSuccess && success;
 
     return success;
+}
+
+bool DBHelper::writeTypeToLibrary(const QString &libraryPath, YACReader::FileType type)
+{
+    if (libraryPath.isEmpty())
+        return false;
+
+    const auto dataPath = LibraryPaths::libraryDataPath(libraryPath);
+    QString connectionName;
+    bool written = false;
+    {
+        QSqlDatabase db = DataBaseManagement::loadDatabase(dataPath);
+        if (db.isValid() && db.isOpen()) {
+            connectionName = db.connectionName();
+            db.transaction();
+            written = updateDBType(db, type);
+            if (written) {
+                written = db.commit();
+            } else {
+                db.rollback();
+            }
+        }
+    }
+    if (!connectionName.isEmpty())
+        QSqlDatabase::removeDatabase(connectionName);
+
+    if (!written)
+        QLOG_WARN() << "the type of library" << libraryPath << "could not be written to" << dataPath;
+
+    return written;
 }
 
 std::optional<Folder> DBHelper::loadFolder(qulonglong id, QSqlDatabase &db)
