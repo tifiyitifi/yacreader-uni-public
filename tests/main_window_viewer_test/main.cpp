@@ -18671,6 +18671,7 @@ void MainWindowViewerTest::cutModeBadgeFloatsInTheReaderWindow()
     QVERIFY(!path.isEmpty());
 
     MainWindowViewer window;
+    window.resize(1200, 900);
     window.show();
     auto *viewer = window.findChild<Viewer *>(QStringLiteral("mainViewer"));
     QVERIFY(viewer != nullptr);
@@ -19313,6 +19314,7 @@ void MainWindowViewerTest::cutSegmentListWidthIsDraggableAndRemembered()
     QVERIFY(!path.isEmpty());
 
     MainWindowViewer window;
+    window.resize(1200, 900);
     window.show();
     auto *viewer = window.findChild<Viewer *>(QStringLiteral("mainViewer"));
     QVERIFY(viewer != nullptr);
