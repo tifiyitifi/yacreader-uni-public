@@ -4269,6 +4269,7 @@ void Render::resetWebtoonData(bool keepMarks)
     webtoonRunDirty.clear();
     webtoonRunRecutFromStart.clear();
     webtoonTableAdopted = false;
+    webtoonTableMeasurementAsked = false;
     webtoonRebuildPending = false;
     webtoonSweepCursor = 0;
     webtoonSweepPair = -1;
@@ -4304,6 +4305,7 @@ void Render::resetWebtoonSlicingData()
     webtoonRunDirty.clear();
     webtoonRunRecutFromStart.clear();
     webtoonTableAdopted = false;
+    webtoonTableMeasurementAsked = false;
     webtoonRebuildPending = false;
     webtoonVirtualPrefix.clear();
     webtoonVirtualTotal = 0;
@@ -6606,6 +6608,9 @@ void Render::sampleWebtoonJoins()
     if (!webtoonDetected || !webtoonSlicingEnabled || webtoonSeams.isEmpty()) {
         return;
     }
+    if (webtoonTableAdopted && !webtoonTableMeasurementAsked) {
+        return;
+    }
     updateWebtoonScanPosition();
 
     const int pageCount = webtoonShapes.size();
@@ -7025,6 +7030,9 @@ void Render::onWebtoonPageMeasured(int page, const Webtoon::PageMeasurement &mea
 void Render::sampleWebtoonContent()
 {
     if (!webtoonDetected || !webtoonSlicingEnabled || webtoonContentMeasured.size() != webtoonShapes.size()) {
+        return;
+    }
+    if (webtoonTableAdopted && !webtoonTableMeasurementAsked) {
         return;
     }
     updateWebtoonScanPosition();
@@ -7600,6 +7608,7 @@ bool Render::adoptWebtoonCutTable(const Webtoon::State &state)
 
     rebuildWebtoonNumbering();
     webtoonTableAdopted = true;
+    webtoonTableMeasurementAsked = false;
     webtoonCutPending = false;
     return true;
 }
@@ -8140,6 +8149,8 @@ void Render::invalidateWebtoonRuns()
     // asked about; the table stays on screen until the measurement knows enough
     // to cut it again.
     if (webtoonTableAdopted && !webtoonContentComplete()) {
+        webtoonTableMeasurementAsked = true;
+        sampleWebtoonJoins();
         sampleWebtoonContent();
         return;
     }

@@ -1127,6 +1127,9 @@ private:
     // (I27) instead of being cut. It is final without the measurement being
     // complete, so the panel and the writer ask `isWebtoonCutTableFinal()`.
     bool webtoonTableAdopted = false;
+    // The reader edited an adopted table, so the measurement is now asked for
+    // explicitly. Automatic sampling stays off until then (I27).
+    bool webtoonTableMeasurementAsked = false;
     static constexpr int kWebtoonCutSliceMs = 8;
     // Whether the cut table this book has is already the one storage holds: a
     // book opened from its file or its record is stored, a book this session cut
