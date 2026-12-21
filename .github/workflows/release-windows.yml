@@ -124,6 +124,13 @@ jobs:
             "https://aka.ms/vs/17/release/vc_redist.x64.exe" `
             -o "$env:GITHUB_WORKSPACE\vc_redist.x64.exe"
 
+      # The ONNX models are not tracked in git. Fetch and verify them before the build so the
+      # OCR tests and the installer both receive the runtime next to the worker.
+      - name: Fetch OCR models
+        shell: pwsh
+        run: |
+          & "$env:GITHUB_WORKSPACE\dependencies\ocr\fetch-models.ps1"
+
       - name: Build
         shell: cmd
         run: |
