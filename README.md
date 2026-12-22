@@ -2,7 +2,7 @@
 
 YACReader Uni 是上游 YACReader 的 Windows x64 非官方分支。它保留上游原有的书库和阅读能力，重点补充漫画整理、阅读辅助和中文界面方面的功能。
 
-**非官方版本。** 只支持 Windows 10/11 x64，只发布预发布版本，二进制没有代码签名；与上游作者无关，上游项目也不提供支持。可以和官方 YACReader 安装在同一台机器上，设置和书库数据各自独立。
+**非官方版本。** 只支持 Windows 10/11 x64，只发布 Windows x64 版本，二进制没有代码签名；与上游作者无关，上游项目也不提供支持。可以和官方 YACReader 安装在同一台机器上，设置和书库数据各自独立。
 
 ## 本分支新增或增强的功能
 
@@ -71,7 +71,7 @@ ctest --test-dir build --output-on-failure
 ## 版本与发布
 
 - 版本号来自根目录的 [VERSION](./VERSION)，当前集成的上游版本号来自 [UPSTREAM_VERSION](./UPSTREAM_VERSION)。软件内显示和发布包名使用 `<version>-upstream-<upstream>`，例如 `10.7.1-upstream-10.6.0`；Git 标签和 `CHANGELOG.md` 章节仍使用纯数字的 `<version>`。
-- 发布的是 Windows x64 预发布版本（安装包和便携包），没有代码签名。Windows SmartScreen 可能提示“Windows 已保护你的电脑”，选择“更多信息 → 仍要运行”。
+- 发布的是 Windows x64 版本（安装包和便携包），没有代码签名。Windows SmartScreen 可能提示“Windows 已保护你的电脑”，选择“更多信息 → 仍要运行”。
 
 ## 许可
 
