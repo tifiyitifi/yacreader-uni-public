@@ -12,9 +12,13 @@
 #include "compare/compare_tools_panel.h"
 #include "compare/dupl/dupl_comparer.h"
 #include "compare/dupl/dupl_difference.h"
+#include "compare/dupl/dupl_export.h"
+#include "compare/dupl/dupl_export_dialog.h"
+#include "compare/dupl/dupl_export_plan.h"
+#include "compare/dupl/dupl_export_settings.h"
 #include "compare/dupl/dupl_feature.h"
 #include "compare/dupl/dupl_merge.h"
-#include "compare/dupl/dupl_merge_dialog.h"
+#include "compare/dupl/dupl_merge_preview.h"
 #include "compare/dupl/dupl_overlay.h"
 #include "compare/dupl/dupl_panel_section.h"
 #include "compare/dupl/dupl_results_model.h"
@@ -29,6 +33,7 @@
 #include "feature_guide.h"
 #include "help_about_dialog.h"
 #include "history_panel.h"
+#include "ocr/ocr_capture_settings.h"
 #include "ocr/ocr_controller.h"
 #include "ocr/ocr_model_manager_dialog.h"
 #include "ocr/ocr_models.h"
@@ -53,6 +58,7 @@
 #include "random_comic_history.h"
 #include "shortcuts_manager.h"
 #include "theme_manager.h"
+#include "update_check_ui.h"
 #include "viewer.h"
 #include "webtoon/webtoon_sidecar.h"
 #include "webtoon/webtoon_source_map.h"
@@ -159,6 +165,38 @@ QByteArray comicInfoXmlOf(const QString &path)
             return archive.getRawDataAtIndex(index);
     }
     return { };
+}
+
+// The archive entry names of a comic's pages, in page order, when the whole archive can be
+// mapped to the pages the reader shows. An empty list means the pages have no usable original
+// names (a PDF, a sliced book, a damaged archive) and a separate export must number them all.
+QStringList archivePageNames(const QString &path, int expectedPages)
+{
+    if (expectedPages <= 0)
+        return { };
+
+    CompressedArchive archive(path);
+    if (!archive.isValid())
+        return { };
+
+    const QList<QString> names = archive.getFileNames();
+    const QVector<quint32> indexes = FileComic::pageArchiveIndexes(names);
+    if (indexes.size() != expectedPages)
+        return { };
+
+    QStringList pageNames;
+    QSet<QString> seen;
+    pageNames.reserve(expectedPages);
+    for (const quint32 index : indexes) {
+        if (index >= quint32(names.size()))
+            return { };
+        const QString name = names.at(int(index));
+        if (name.isEmpty() || seen.contains(name.toLower()))
+            return { };
+        seen.insert(name.toLower());
+        pageNames.append(name);
+    }
+    return pageNames;
 }
 
 // The two panes show the same comic when the paths name the same file, not when the file
@@ -278,6 +316,11 @@ void MainWindowViewer::afterLaunchTasks()
     WhatsNewController whatsNewController;
 
     whatsNewController.showWhatsNewIfNeeded(this);
+
+    // app-update: checks the public fork release feed; outside Qt test mode and
+    // at most once a day in the shared settings.
+    auto *updateCheck = new UpdateCheckController(this);
+    updateCheck->scheduleStartupCheck();
 
     // page-edit: a plan left in the settings folder by a comic that no longer
     // exists has nobody left to apply it to. The rows of the database go with the
@@ -476,6 +519,7 @@ void MainWindowViewer::loadConfiguration()
     // A comparison opened from the library runs the detection by itself unless the reader
     // turned that off in the panel settings. A new install starts with it on.
     duplAutoAnalyseFromLibrary = settings->value(Compare::Dupl::Keys::AutoAnalyseFromLibrary, true).toBool();
+    duplExportPreferences.load(*settings);
     if (schema < Compare::Dupl::kPresetSchema) {
         // A settings file older than the profiles, or one written while the first migration
         // rule ran. The detection alone says what the file is: squared sum 5 is there because
@@ -660,6 +704,49 @@ void MainWindowViewer::setupUI()
     duplResultsView = new Compare::Dupl::ResultsView(this);
     duplResultsView->setFocusPolicy(Qt::NoFocus);
     duplResultsView->hide();
+
+    // The shared export preview: one model owned by the window, shown in the side panel tab
+    // and in the export dialog. Its marks and order are runtime session data.
+    duplMergePreviewModel = new Compare::Dupl::MergePreviewModel(this);
+    duplMergePreviewModel->setObjectName(QStringLiteral("duplMergePreviewModel"));
+    Compare::Dupl::MergePreviewLayout previewLayout = Compare::Dupl::defaultMergePreviewLayout();
+    if (settings != nullptr) {
+        const QString leftText = settings->value(QString::fromLatin1(Compare::Dupl::ExportKeys::PreviewLeftColumns)).toString();
+        const QString rightText = settings->value(QString::fromLatin1(Compare::Dupl::ExportKeys::PreviewRightColumns)).toString();
+        previewLayout.leftColumns = Compare::Dupl::previewColumnsFromStored(leftText, true);
+        previewLayout.rightColumns = Compare::Dupl::previewColumnsFromStored(rightText, false);
+        bool thumbnailOk = false;
+        const int storedThumbnail = settings->value(QString::fromLatin1(Compare::Dupl::ExportKeys::PreviewThumbnailSize), 56).toInt(&thumbnailOk);
+        previewLayout.thumbnailSize = qBound(32, thumbnailOk ? storedThumbnail : 56, 128);
+    }
+    duplMergePreviewModel->setLayout(previewLayout);
+    duplMergePreviewModel->setContext(&duplSession, true, duplExportPreferences.content,
+                                      [this](const Compare::Dupl::PageRef &page) -> QByteArray {
+                                          if (!isComparing() || viewer == nullptr || compareRightViewer == nullptr)
+                                              return { };
+                                          const Compare::Dupl::Book leftBook = duplLeftIsBookA() ? Compare::Dupl::Book::A : Compare::Dupl::Book::B;
+                                          const Compare::Dupl::Book book = page.book;
+                                          Viewer *pane = book == leftBook ? viewer : compareRightViewer;
+                                          if (page.page < 0 || page.page >= pane->numPages())
+                                              return { };
+                                          return pane->rawPage(page.page);
+                                      });
+    connect(duplMergePreviewModel, &Compare::Dupl::MergePreviewModel::exportContentChanged, this,
+            [this](Compare::Dupl::ExportContent content) {
+                duplExportPreferences.content = content;
+                if (settings != nullptr)
+                    settings->setValue(QString::fromLatin1(Compare::Dupl::ExportKeys::Content), int(content));
+            });
+    connect(duplMergePreviewModel, &Compare::Dupl::MergePreviewModel::previewLayoutChanged, this, [this] {
+        if (settings == nullptr || duplMergePreviewModel == nullptr)
+            return;
+        const Compare::Dupl::MergePreviewLayout layout = duplMergePreviewModel->previewLayout();
+        settings->setValue(QString::fromLatin1(Compare::Dupl::ExportKeys::PreviewLeftColumns),
+                           Compare::Dupl::previewColumnsToString(layout.leftColumns));
+        settings->setValue(QString::fromLatin1(Compare::Dupl::ExportKeys::PreviewRightColumns),
+                           Compare::Dupl::previewColumnsToString(layout.rightColumns));
+        settings->setValue(QString::fromLatin1(Compare::Dupl::ExportKeys::PreviewThumbnailSize), layout.thumbnailSize);
+    });
     QScreen *screen = window()->screen();
     if (screen == nullptr) {
         screen = QApplication::screens().constFirst();
@@ -745,6 +832,40 @@ void MainWindowViewer::setupUI()
     duplPanelSection->setSettings(duplSettings);
     duplPanelSection->setAutoAnalyseFromLibrary(duplAutoAnalyseFromLibrary);
     duplPanelSection->setResultsView(duplResultsView);
+    duplMergePreviewView = new Compare::Dupl::MergePreviewView(this);
+    duplMergePreviewView->setModel(duplMergePreviewModel);
+    duplMergePreviewView->setMinimumHeight(260);
+    updateDuplPreviewOrderEditing();
+    duplPanelSection->setMergePreviewView(duplMergePreviewView);
+    connect(duplMergePreviewView, &Compare::Dupl::MergePreviewView::markToggleRequested,
+            this, [this](const Compare::Dupl::PageRef &page, bool keep) { applyDuplPageMark(page, keep); });
+    connect(duplMergePreviewView, &Compare::Dupl::MergePreviewView::moveRequested,
+            this, &MainWindowViewer::moveDuplPreviewRow);
+    connect(duplMergePreviewView, &Compare::Dupl::MergePreviewView::resetOrderRequested,
+            this, &MainWindowViewer::resetDuplPreviewOrder);
+    connect(duplMergePreviewView, &Compare::Dupl::MergePreviewView::exportContentChanged,
+            this, [this](Compare::Dupl::ExportContent content) {
+                duplExportPreferences.content = content;
+                if (settings != nullptr)
+                    settings->setValue(QString::fromLatin1(Compare::Dupl::ExportKeys::Content), int(content));
+            });
+    connect(duplMergePreviewView, &Compare::Dupl::MergePreviewView::pageChosen,
+            this, [this](const Compare::Dupl::PageRef &page) {
+                if (!duplPanelSection->isVisible())
+                    return;
+                // Selecting a row in the preview shows that page in its pane; the reader can
+                // still turn pages normally afterwards.
+                if (duplMergePreviewModel == nullptr || !duplSession.hasBooks())
+                    return;
+                const Compare::Dupl::Book leftBook = duplLeftIsBookA() ? Compare::Dupl::Book::A : Compare::Dupl::Book::B;
+                const bool left = page.book == leftBook;
+                Viewer *pane = left ? viewer : compareRightViewer;
+                if (pane != nullptr && page.page >= 0 && page.page < pane->numPages() && compareController != nullptr) {
+                    const int leftPage = left ? page.page : compareController->page(Compare::Side::Left);
+                    const int rightPage = left ? compareController->page(Compare::Side::Right) : page.page;
+                    compareController->showPair(leftPage, rightPage);
+                }
+            });
     const auto panelOnLeft = [this] {
         return settings != nullptr && settings->value(Compare::Dupl::Keys::PanelSide, 0).toInt() == 1;
     };
@@ -1413,8 +1534,8 @@ void MainWindowViewer::createActions()
         const QSignalBlocker blocker(spreadJoinAction);
         spreadJoinAction->setChecked(Configuration::getConfiguration().getSpreadJoin());
     });
-    // The panel's auto-join switch writes the same setting; a reader who turned
-    // it off there must not find the menu still ticked.
+    // The panel's paged auto-join switch writes the same setting; a reader who
+    // turned it off there must not find the menu still ticked.
     connect(viewer, &Viewer::spreadJoinSettingsChanged, this, [this] {
         if (spreadJoinAction != nullptr) {
             const QSignalBlocker blocker(spreadJoinAction);
@@ -2206,6 +2327,18 @@ void MainWindowViewer::createActions()
                                         Qt::Key_2, Compare::Dupl::MarkAction::DeleteRight);
     duplMarkBothKeyAction = addMarkKey(tr("Mark both pages for deletion"),
                                        Qt::Key_3, Compare::Dupl::MarkAction::DeleteBoth);
+    duplMarkSaveLeftKeyAction = addMarkKey(tr("Mark the left page to keep"),
+                                           Qt::Key_4, Compare::Dupl::MarkAction::SaveLeft);
+    duplMarkSaveRightKeyAction = addMarkKey(tr("Mark the right page to keep"),
+                                            Qt::Key_5, Compare::Dupl::MarkAction::SaveRight);
+    duplMarkSaveBothKeyAction = addMarkKey(tr("Mark both pages to keep"),
+                                           Qt::Key_6, Compare::Dupl::MarkAction::SaveBoth);
+    duplMarkSaveWholeLeftKeyAction = addMarkKey(tr("Mark the whole left comic to keep"),
+                                                Qt::Key_7, Compare::Dupl::MarkAction::SaveWholeLeft);
+    duplMarkSaveWholeRightKeyAction = addMarkKey(tr("Mark the whole right comic to keep"),
+                                                 Qt::Key_8, Compare::Dupl::MarkAction::SaveWholeRight);
+    duplMarkSaveWholeBothKeyAction = addMarkKey(tr("Mark both whole comics to keep"),
+                                                Qt::Key_9, Compare::Dupl::MarkAction::SaveWholeBoth);
 
     // compare-dupl: Up/Down walk the groups when the panel has some to walk. The page keeps
     // them the rest of the time; updateDuplGroupShortcuts() is what decides.
@@ -2790,7 +2923,7 @@ void MainWindowViewer::setupComparePane()
     connect(duplPanelSection, &Compare::Dupl::PanelSection::markRequested, this, &MainWindowViewer::applyDuplMark);
     connect(duplPanelSection, &Compare::Dupl::PanelSection::undoRequested, this, &MainWindowViewer::undoDuplMark);
     connect(duplPanelSection, &Compare::Dupl::PanelSection::redoRequested, this, &MainWindowViewer::redoDuplMark);
-    connect(duplPanelSection, &Compare::Dupl::PanelSection::mergeRequested, this, &MainWindowViewer::showDuplMerge);
+    connect(duplPanelSection, &Compare::Dupl::PanelSection::exportRequested, this, &MainWindowViewer::showDuplExport);
     connect(duplPanelSection, &Compare::Dupl::PanelSection::exportLocationRequested, this,
             &MainWindowViewer::showDuplExportLocation);
 
@@ -3322,6 +3455,40 @@ void MainWindowViewer::addCompareEntries(QMenu *menu, Viewer *pane)
     // The comparison's own verbs, in one block, then the keyboard hand-over that
     // belongs to the pane the menu was opened on.
     addPageMenuAction(menu, showCompareToolsAction);
+
+    // The marks of the page and the book under the pointer. They target the pane the menu was
+    // opened on, not the pane that happens to have the keyboard.
+    Compare::Dupl::Book markedBook = Compare::Dupl::Book::A;
+    int markedPage = -1;
+    if (duplPaneTarget(pane, markedBook, markedPage)) {
+        const Compare::Dupl::PageRef markedRef { markedBook, markedPage };
+        addMenuSeparator(menu);
+
+        QAction *wholeSave = menu->addAction(tr("Mark the whole comic to keep"));
+        wholeSave->setObjectName(QStringLiteral("duplPageMarkWholeSaved"));
+        wholeSave->setCheckable(true);
+        wholeSave->setChecked(duplBookFullySaved(markedBook));
+        connect(wholeSave, &QAction::triggered, this, [this, markedBook] {
+            applyDuplWholeBookMark({ markedBook }, true);
+        });
+
+        QAction *pageSave = menu->addAction(tr("Mark this page to keep"));
+        pageSave->setObjectName(QStringLiteral("duplPageMarkSaved"));
+        pageSave->setCheckable(true);
+        pageSave->setChecked(duplSession.isSaved(markedRef));
+        connect(pageSave, &QAction::triggered, this, [this, markedRef] {
+            applyDuplPageMark(markedRef, true);
+        });
+
+        QAction *pageDelete = menu->addAction(tr("Mark this page for deletion"));
+        pageDelete->setObjectName(QStringLiteral("duplPageMarkDeleted"));
+        pageDelete->setCheckable(true);
+        pageDelete->setChecked(duplSession.isDeleted(markedRef));
+        connect(pageDelete, &QAction::triggered, this, [this, markedRef] {
+            applyDuplPageMark(markedRef, false);
+        });
+    }
+
     addMenuSeparator(menu);
     addPageMenuAction(menu, compareLinkAction);
     addPageMenuAction(menu, compareSwapAction);
@@ -3597,7 +3764,9 @@ void MainWindowViewer::open(QString path, ComicDB &comic, QList<ComicDB> &siblin
     // exact slice it was reading, are stored with the library record or next to
     // the comic.
     viewer->setStoredWebtoonState(storedWebtoonState(currentComicPath, comic.info.id.value()));
-    viewer->setStoredWebtoonPosition(storedWebtoonPosition(currentComicPath, comic.info.id.value()));
+    bool storedPosition = false;
+    viewer->setStoredWebtoonPosition(storedWebtoonPosition(currentComicPath, comic.info.id.value(), &storedPosition));
+    webtoonPositionStored = storedPosition;
     viewer->setStoredPageTransforms(YACReader::PageOps::PageTransformStore::load(
             pageTransformKeyFor(currentComicPath, comic.info.id.value())));
 
@@ -3680,6 +3849,7 @@ void MainWindowViewer::openComic(QString pathFile, int atPage, bool libraryComic
     QFileInfo fi(pathFile);
     currentDirectory = fi.dir().absolutePath();
     currentComicPath = fi.absoluteFilePath();
+    webtoonPositionStored = false;
     getSiblingComics(fi.absolutePath(), fi.fileName());
 
     setWindowTitle("YACReader - " + fi.fileName());
@@ -3893,14 +4063,18 @@ Webtoon::State MainWindowViewer::storedWebtoonState(const QString &path, qint64 
     return Webtoon::State();
 }
 
-Webtoon::ReadingPosition MainWindowViewer::storedWebtoonPosition(const QString &path, qint64 comicInfoId)
+Webtoon::ReadingPosition MainWindowViewer::storedWebtoonPosition(const QString &path, qint64 comicInfoId, bool *stored)
 {
     Webtoon::ReadingPosition position;
+    bool found = false;
     if (comicInfoId > 0) {
         const QString root = libraryRootForFile(path);
         if (!root.isEmpty()) {
-            WebtoonStore::loadPosition(root, comicInfoId, &position);
+            found = WebtoonStore::loadPosition(root, comicInfoId, &position);
         }
+    }
+    if (stored != nullptr) {
+        *stored = found;
     }
     return position;
 }
@@ -3925,9 +4099,15 @@ void MainWindowViewer::storeWebtoonPosition(const QString &path, qint64 comicInf
     }
     Webtoon::ReadingPosition position;
     if (pane->isWebtoonDetected() && pane->webtoonReadingPosition(&position)) {
-        WebtoonStore::savePosition(root, comicInfoId, position);
-    } else {
+        if (WebtoonStore::savePosition(root, comicInfoId, position)) {
+            webtoonPositionStored = true;
+        }
+    } else if (webtoonPositionStored) {
+        // A page manga opened with no stored slice has nothing to clear: its
+        // turn must not open the library database for a delete that matches no
+        // row. Only a book that had one clears it, once.
         WebtoonStore::clearPosition(root, comicInfoId);
+        webtoonPositionStored = false;
     }
 }
 
@@ -4318,6 +4498,7 @@ void MainWindowViewer::openFolderFromPath(QString pathDir, int atPage)
     currentDirectory = pathDir; // TODO ??
     QFileInfo fi(pathDir);
     currentComicPath = fi.absoluteFilePath();
+    webtoonPositionStored = false;
     getSiblingComics(fi.absolutePath(), fi.fileName());
 
     setWindowTitle("YACReader - " + fi.fileName());
@@ -4353,6 +4534,7 @@ void MainWindowViewer::openFolderFromPath(QString pathDir, QString atFileName)
     currentDirectory = pathDir; // TODO ??
     QFileInfo fi(pathDir);
     currentComicPath = fi.absoluteFilePath();
+    webtoonPositionStored = false;
     getSiblingComics(fi.absolutePath(), fi.fileName());
 
     setWindowTitle("YACReader - " + fi.fileName());
@@ -5168,18 +5350,10 @@ void MainWindowViewer::refreshOcrSaveContext()
     }
 
     const QString libraryRoot = libraryRootForFile(currentComicPath);
-    if (libraryRoot.isEmpty()) {
-        context.outputDirectory = QDir(QStandardPaths::writableLocation(QStandardPaths::PicturesLocation))
-                                          .filePath(QStringLiteral("YACReader OCR"));
-    } else {
-        // An official-library folder must not be upgraded or touched. Give it
-        // a hidden capture folder of its own instead of creating
-        // .yacreaderunilibrary next to its database.
-        const bool officialOnly = QDir(libraryRoot).exists(QStringLiteral(".yacreaderlibrary")) && !QDir(libraryRoot).exists(QStringLiteral(".yacreaderunilibrary"));
-        context.outputDirectory = officialOnly
-                ? QDir(libraryRoot).filePath(QStringLiteral(".yacreader-ocr"))
-                : YACReader::LibraryPaths::libraryOcrImagesPath(libraryRoot);
-    }
+    // An official-library folder must not be upgraded or touched. Give it
+    // a hidden capture folder of its own instead of creating
+    // .yacreaderunilibrary next to its database.
+    context.outputDirectory = YACReader::OcrCapture::defaultOutputDirectory(libraryRoot);
 
     const auto &info = currentComicDB.info;
     context.metadata.insert(QStringLiteral("series"), info.series.toString());
@@ -5958,10 +6132,10 @@ void MainWindowViewer::updateSaveActionState()
             toolTip = enabled ? tr("Save the cuts of this webtoon") : tr("The cuts are already saved");
         }
     } else if (isComparing()) {
-        // The merge dialog can delete the originals, so the key only reaches it
-        // when the comparison has a result to merge.
-        enabled = duplSession.hasBooks() && duplSession.isAnalysed() && !duplSession.isStale();
-        toolTip = tr("Merge the two comics into a new file");
+        // The export dialog writes from the marks alone, so the key follows the same rule as
+        // the export tile: two books and at least one page not marked for deletion.
+        enabled = !duplSameBook && duplSession.hasBooks() && duplKeptPageCount() > 0;
+        toolTip = tr("Export the marked pages");
     } else {
         enabled = saveImageAction->isEnabled();
         toolTip = tr("Save the current page as an image");
@@ -6013,7 +6187,7 @@ void MainWindowViewer::saveCurrentContext()
         return;
     }
     if (isComparing()) {
-        showDuplMerge();
+        showDuplExport();
         return;
     }
     saveImageAction->trigger();
@@ -9173,8 +9347,8 @@ void MainWindowViewer::startDuplAnalysis(bool force)
     if (duplAnalyzer->isRunning())
         duplAnalyzer->cancel();
 
-    // Another pair of books: the marks of the pair that is leaving are written to its file and
-    // the session starts over. The same pair keeps them, because a mark is about a page.
+    // Another pair of books: the analysis session and the runtime export plan of the pair
+    // leaving are saved, then the session starts over. The same pair keeps them.
     if (!samePair) {
         saveDuplSession();
         duplSession.clearBooks();
@@ -9280,7 +9454,9 @@ void MainWindowViewer::jumpToFirstDuplPair()
     const int ownRight = leftIsA ? ownB : ownA;
     duplResultsView->setOwnPage(ownLeft, ownRight,
                                 duplSession.isDeleted({ leftBook, ownLeft }),
-                                duplSession.isDeleted({ rightBook, ownRight }));
+                                duplSession.isDeleted({ rightBook, ownRight }),
+                                duplSession.isSaved({ leftBook, ownLeft }),
+                                duplSession.isSaved({ rightBook, ownRight }));
 
     duplResultsView->chooseRow(0);
 }
@@ -9299,8 +9475,9 @@ void MainWindowViewer::cancelDuplAnalysis()
     // A run that is stopped on purpose never moves the panes, even when it was the library's.
     duplLibraryAutoJump = false;
 
-    // What was found belongs to the pair of books on screen: it is written to its file before
-    // the window forgets it, so coming back to the pair finds the marks again.
+    // What the run found belongs to the pair of books on screen: it is written to its file
+    // before the window forgets it, and the runtime export plan keeps the marks and order for
+    // the rest of this application run.
     saveDuplSession();
 
     if (duplAnalyzer != nullptr)
@@ -9317,6 +9494,7 @@ void MainWindowViewer::cancelDuplAnalysis()
         duplPanelSection->setRunning(false);
         duplPanelSection->clearResult();
     }
+    refreshDuplMergePreview();
     if (duplLeftOverlay != nullptr)
         duplLeftOverlay->clear();
     if (duplRightOverlay != nullptr)
@@ -9341,23 +9519,28 @@ void MainWindowViewer::refreshDuplPanel()
         duplLibraryAutoPending = false;
         duplPanelSection->clearResult();
         duplPanelSection->setNotice(tr("The same comic in both panes is not compared"));
-        duplPanelSection->setMergedFile(QString());
+        duplPanelSection->setExportedFiles(QStringList());
         duplPanelSection->setExportFolderAvailable(false);
+        refreshDuplMergePreview();
+        updateSaveActionState();
         return;
     }
     if (!loaded) {
         duplPanelSection->clearResult();
         duplPanelSection->setNotice(tr("Both panes need a comic"));
-        duplPanelSection->setMergedFile(QString());
+        duplPanelSection->setExportedFiles(QStringList());
         duplPanelSection->setExportFolderAvailable(false);
+        refreshDuplMergePreview();
+        updateSaveActionState();
         return;
     }
 
     refreshDuplBooks();
-    duplPanelSection->setMergedFile(duplSession.mergedFile());
+    duplPanelSection->setExportedFiles(duplSession.exportedFiles());
     duplPanelSection->setExportFolderAvailable(true);
     duplPanelSection->setNotice(QString());
     updateDuplPanelRows();
+    updateSaveActionState();
 
     // compare-dupl: the library's own comparison starts its detection here, once both panes
     // really have a comic and the window has had a turn to draw them. Nothing waits for it:
@@ -9458,7 +9641,9 @@ void MainWindowViewer::refreshDuplOwnPages()
         const Compare::Dupl::Book rightBook = leftIsA ? Compare::Dupl::Book::B : Compare::Dupl::Book::A;
         duplResultsView->setOwnPage(leftPage, rightPage,
                                     duplSession.isDeleted({ leftBook, leftPage }),
-                                    duplSession.isDeleted({ rightBook, rightPage }));
+                                    duplSession.isDeleted({ rightBook, rightPage }),
+                                    duplSession.isSaved({ leftBook, leftPage }),
+                                    duplSession.isSaved({ rightBook, rightPage }));
     }
     // The own pages are the target now that no row is chosen: the tiles follow them.
     updateDuplMarkStates();
@@ -9490,7 +9675,8 @@ void MainWindowViewer::updateDuplPanelRows(bool force)
     if (duplPanelSection != nullptr) {
         if (duplSession.isAnalysed() || duplAnalyzer->isRunning()) {
             duplPanelSection->setRows(rows, duplSettings.viewMode, duplSession.skippedPages(),
-                                      duplSession.isStale(), duplSession.deletedCount());
+                                      duplSession.isStale(), duplSession.deletedCount(),
+                                      duplSession.savedCount());
         } else {
             // No run for this pair yet: the panel says so instead of counting zero pairs.
             duplPanelSection->clearResult();
@@ -9511,6 +9697,7 @@ void MainWindowViewer::updateDuplPanelRows(bool force)
     // have changed with them.
     updateDuplMarkStates();
     updateDuplGroupShortcuts();
+    refreshDuplMergePreview();
 }
 
 void MainWindowViewer::showDuplResults(bool show)
@@ -9595,57 +9782,64 @@ void MainWindowViewer::selectDuplResultRow(int row)
 // row is the only place where a page of each book is named together. Each action is a toggle:
 // the same button marks a page and takes the mark back, like AntiDupl's keys. The verdicts
 // themselves are recorded in book pages, so they follow the page through a swap and a new run.
-void MainWindowViewer::applyDuplMark(Compare::Dupl::MarkAction action)
+bool MainWindowViewer::duplPaneTarget(Viewer *pane, Compare::Dupl::Book &book, int &page) const
 {
+    using Compare::Side;
     using Compare::Dupl::Book;
-    using Compare::Dupl::MarkAction;
-    using Compare::Dupl::PageRef;
 
-    if (!isComparing() || duplResultsView == nullptr || !duplSession.hasBooks())
-        return;
-
-    // A chosen row names a page of each book together. With no row chosen, the pages on screen
-    // are the pair: opening the comparison is enough to mark, without a run.
-    int leftPage = -1;
-    int rightPage = -1;
-    if (!duplMarkTarget(leftPage, rightPage))
-        return;
-
-    const bool leftIsA = duplLeftIsBookA();
-    const Book leftBook = leftIsA ? Book::A : Book::B;
-    const Book rightBook = leftIsA ? Book::B : Book::A;
-    const PageRef leftRef { leftBook, leftPage };
-    const PageRef rightRef { rightBook, rightPage };
-    const bool leftDeleted = duplSession.isDeleted(leftRef);
-    const bool rightDeleted = duplSession.isDeleted(rightRef);
-
-    // The state this click asks for. A single page flips; the pair marks what is still
-    // missing, and takes both marks away when both are already there.
-    MarkCommand command;
-    switch (action) {
-    case MarkAction::DeleteLeft:
-        command.marked = !leftDeleted;
-        command.pages.append(leftRef);
-        break;
-    case MarkAction::DeleteRight:
-        command.marked = !rightDeleted;
-        command.pages.append(rightRef);
-        break;
-    case MarkAction::DeleteBoth:
-        command.marked = !(leftDeleted && rightDeleted);
-        if (command.marked) {
-            if (!leftDeleted)
-                command.pages.append(leftRef);
-            if (!rightDeleted)
-                command.pages.append(rightRef);
-        } else {
-            command.pages.append(leftRef);
-            command.pages.append(rightRef);
-        }
-        break;
+    page = -1;
+    if (!isComparing() || duplSameBook || !duplSession.hasBooks() || compareController == nullptr || viewer == nullptr || compareRightViewer == nullptr) {
+        return false;
     }
 
-    if (command.pages.isEmpty())
+    Side side = Side::Left;
+    QString path;
+    if (pane == viewer) {
+        side = Side::Left;
+        path = currentComicPath;
+    } else if (pane == compareRightViewer) {
+        side = Side::Right;
+        path = compareRight.path;
+    } else {
+        return false;
+    }
+
+    const QString absolute = QFileInfo(path).absoluteFilePath();
+    if (absolute.isEmpty() || !duplSession.namesBook(absolute))
+        return false;
+    book = duplSession.bookOfPath(absolute);
+    page = compareController->page(side);
+    return page >= 0 && page < duplSession.pageCount(book);
+}
+
+bool MainWindowViewer::duplBookFullySaved(Compare::Dupl::Book book) const
+{
+    const int pages = duplSession.pageCount(book);
+    if (pages <= 0)
+        return false;
+    for (int page = 0; page < pages; ++page) {
+        if (!duplSession.isSaved({ book, page }))
+            return false;
+    }
+    return true;
+}
+
+int MainWindowViewer::duplKeptPageCount() const
+{
+    int kept = 0;
+    for (Compare::Dupl::Book book : { Compare::Dupl::Book::A, Compare::Dupl::Book::B }) {
+        const int pages = duplSession.pageCount(book);
+        for (int page = 0; page < pages; ++page) {
+            if (!duplSession.isDeleted({ book, page }))
+                ++kept;
+        }
+    }
+    return kept;
+}
+
+void MainWindowViewer::commitDuplMarkCommand(const MarkCommand &command)
+{
+    if (command.changes.isEmpty() && !command.orderChanged)
         return;
 
     applyDuplMarkCommand(command);
@@ -9659,6 +9853,162 @@ void MainWindowViewer::applyDuplMark(Compare::Dupl::MarkAction action)
         duplUndo.removeFirst();
 
     refreshDuplAfterMarks();
+}
+
+void MainWindowViewer::applyDuplPageMark(const Compare::Dupl::PageRef &page, bool keep)
+{
+    if (!duplSession.hasBooks())
+        return;
+
+    const bool wasDeleted = duplSession.isDeleted(page);
+    const bool wasSaved = duplSession.isSaved(page);
+    bool deleted = false;
+    bool saved = false;
+    if (keep) {
+        // Saving a marked page clears that mark; a deleted page turns into a saved page.
+        if (wasSaved && !wasDeleted) {
+            deleted = false;
+            saved = false;
+        } else {
+            deleted = false;
+            saved = true;
+        }
+    } else {
+        if (wasDeleted) {
+            deleted = false;
+            saved = false;
+        } else {
+            deleted = true;
+            saved = false;
+        }
+    }
+
+    if (deleted == wasDeleted && saved == wasSaved)
+        return;
+
+    MarkCommand command;
+    command.changes.append({ page, wasDeleted, wasSaved, deleted, saved });
+    commitDuplMarkCommand(command);
+}
+
+void MainWindowViewer::applyDuplWholeBookMark(const QVector<Compare::Dupl::Book> &books, bool keep)
+{
+    if (!duplSession.hasBooks())
+        return;
+
+    QSet<int> seen;
+    QVector<Compare::Dupl::Book> unique;
+    for (Compare::Dupl::Book book : books) {
+        if (!seen.contains(int(book))) {
+            seen.insert(int(book));
+            unique.append(book);
+        }
+    }
+
+    // Pressing the same whole-book key again clears the save marks when every target book is
+    // already fully saved; otherwise every target book becomes fully saved and its deletion
+    // marks are cleared.
+    bool allSaved = !unique.isEmpty();
+    for (Compare::Dupl::Book book : unique)
+        allSaved = allSaved && duplBookFullySaved(book);
+
+    MarkCommand command;
+    for (Compare::Dupl::Book book : unique) {
+        const int pages = duplSession.pageCount(book);
+        for (int page = 0; page < pages; ++page) {
+            const Compare::Dupl::PageRef ref { book, page };
+            const bool wasDeleted = duplSession.isDeleted(ref);
+            const bool wasSaved = duplSession.isSaved(ref);
+            const bool deleted = keep && !allSaved ? false : (keep ? false : wasDeleted);
+            const bool saved = keep && !allSaved;
+            if (deleted != wasDeleted || saved != wasSaved)
+                command.changes.append({ ref, wasDeleted, wasSaved, deleted, saved });
+        }
+    }
+    commitDuplMarkCommand(command);
+}
+
+void MainWindowViewer::applyDuplMark(Compare::Dupl::MarkAction action)
+{
+    using Compare::Dupl::Book;
+    using Compare::Dupl::MarkAction;
+    using Compare::Dupl::PageRef;
+
+    if (!isComparing() || duplResultsView == nullptr || !duplSession.hasBooks())
+        return;
+
+    const bool leftIsA = duplLeftIsBookA();
+    const Book leftBook = leftIsA ? Book::A : Book::B;
+    const Book rightBook = leftIsA ? Book::B : Book::A;
+
+    // The whole-book keys do not depend on a selected row.
+    switch (action) {
+    case MarkAction::SaveWholeLeft:
+        applyDuplWholeBookMark({ leftBook }, true);
+        return;
+    case MarkAction::SaveWholeRight:
+        applyDuplWholeBookMark({ rightBook }, true);
+        return;
+    case MarkAction::SaveWholeBoth:
+        applyDuplWholeBookMark({ leftBook, rightBook }, true);
+        return;
+    default:
+        break;
+    }
+
+    // A chosen row names a page of each book together. With no row chosen, the pages on screen
+    // are the pair: opening the comparison is enough to mark, without a run.
+    int leftPage = -1;
+    int rightPage = -1;
+    if (!duplMarkTarget(leftPage, rightPage))
+        return;
+
+    const PageRef leftRef { leftBook, leftPage };
+    const PageRef rightRef { rightBook, rightPage };
+    const bool leftDeleted = duplSession.isDeleted(leftRef);
+    const bool rightDeleted = duplSession.isDeleted(rightRef);
+    const bool leftSaved = duplSession.isSaved(leftRef);
+    const bool rightSaved = duplSession.isSaved(rightRef);
+
+    MarkCommand command;
+    const auto appendDesired = [this, &command](const PageRef &page, bool deleted, bool saved) {
+        const bool wasDeleted = duplSession.isDeleted(page);
+        const bool wasSaved = duplSession.isSaved(page);
+        if (wasDeleted == deleted && wasSaved == saved)
+            return;
+        command.changes.append({ page, wasDeleted, wasSaved, deleted, saved });
+    };
+
+    switch (action) {
+    case MarkAction::DeleteLeft:
+        appendDesired(leftRef, !leftDeleted, false);
+        break;
+    case MarkAction::DeleteRight:
+        appendDesired(rightRef, !rightDeleted, false);
+        break;
+    case MarkAction::DeleteBoth: {
+        const bool both = leftDeleted && rightDeleted;
+        appendDesired(leftRef, !both, false);
+        appendDesired(rightRef, !both, false);
+        break;
+    }
+    case MarkAction::SaveLeft:
+        appendDesired(leftRef, false, !leftSaved);
+        break;
+    case MarkAction::SaveRight:
+        appendDesired(rightRef, false, !rightSaved);
+        break;
+    case MarkAction::SaveBoth: {
+        const bool both = leftSaved && rightSaved;
+        appendDesired(leftRef, false, !both);
+        appendDesired(rightRef, false, !both);
+        break;
+    }
+    default:
+        return;
+    }
+
+    commitDuplMarkCommand(command);
 }
 
 bool MainWindowViewer::duplMarkTarget(int &leftPage, int &rightPage) const
@@ -9693,45 +10043,62 @@ void MainWindowViewer::updateDuplMarkStates()
 
     int leftPage = -1;
     int rightPage = -1;
-    const bool hasTarget = isComparing() && duplMarkTarget(leftPage, rightPage);
+    const bool hasTarget = isComparing() && !duplSameBook && duplMarkTarget(leftPage, rightPage);
 
-    bool leftMarked = false;
-    bool rightMarked = false;
-    bool bothMarked = false;
+    const bool leftIsA = duplLeftIsBookA();
+    const Book leftBook = leftIsA ? Book::A : Book::B;
+    const Book rightBook = leftIsA ? Book::B : Book::A;
+
+    bool leftDeleted = false;
+    bool rightDeleted = false;
+    bool leftSaved = false;
+    bool rightSaved = false;
     if (hasTarget) {
-        const bool leftIsA = duplLeftIsBookA();
-        const Book leftBook = leftIsA ? Book::A : Book::B;
-        const Book rightBook = leftIsA ? Book::B : Book::A;
-        leftMarked = duplSession.isDeleted({ leftBook, leftPage });
-        rightMarked = duplSession.isDeleted({ rightBook, rightPage });
-        bothMarked = leftMarked && rightMarked;
+        leftDeleted = duplSession.isDeleted({ leftBook, leftPage });
+        rightDeleted = duplSession.isDeleted({ rightBook, rightPage });
+        leftSaved = duplSession.isSaved({ leftBook, leftPage });
+        rightSaved = duplSession.isSaved({ rightBook, rightPage });
     }
+    const bool leftWholeSaved = duplSession.hasBooks() && duplBookFullySaved(leftBook);
+    const bool rightWholeSaved = duplSession.hasBooks() && duplBookFullySaved(rightBook);
 
-    duplPanelSection->setMarkStates(hasTarget, leftMarked, rightMarked, bothMarked,
+    duplPanelSection->setMarkStates(hasTarget,
+                                    leftDeleted, rightDeleted, leftDeleted && rightDeleted,
+                                    leftSaved, rightSaved, leftSaved && rightSaved,
+                                    leftWholeSaved, rightWholeSaved, leftWholeSaved && rightWholeSaved,
                                     !duplUndo.isEmpty(), !duplRedo.isEmpty());
 
-    // The merge writes from the pairs of the run and can delete the originals: like the Save
-    // key, it is offered only while a run describes the settings on screen. A pair of books
-    // that was never analysed, or whose last run is out of date, has nothing safe to merge.
-    duplPanelSection->setMergeEnabled(isComparing() && duplSession.hasBooks() && duplSession.isAnalysed() && !duplSession.isStale());
+    // The export depends on the marks, not on an analysed run: two books and at least one page
+    // that is not marked for deletion are enough to open its dialog.
+    duplPanelSection->setExportEnabled(isComparing() && !duplSameBook && duplSession.hasBooks() && duplKeptPageCount() > 0);
 
     // The keys go with the buttons: without a pair there is nothing for them to mark, and a
-    // disabled action leaves the digits to whatever has the focus.
-    for (QAction *action : { duplMarkLeftKeyAction, duplMarkRightKeyAction, duplMarkBothKeyAction }) {
+    // disabled action leaves the digits to whatever has the focus. The whole-book keys only
+    // need the two books and their page counts.
+    for (QAction *action : { duplMarkLeftKeyAction, duplMarkRightKeyAction, duplMarkBothKeyAction,
+                             duplMarkSaveLeftKeyAction, duplMarkSaveRightKeyAction, duplMarkSaveBothKeyAction }) {
         if (action != nullptr)
             action->setEnabled(hasTarget);
     }
+    const bool canWholeBook = isComparing() && !duplSameBook && duplSession.hasBooks() && (duplSession.pageCount(Book::A) > 0 || duplSession.pageCount(Book::B) > 0);
+    for (QAction *action : { duplMarkSaveWholeLeftKeyAction, duplMarkSaveWholeRightKeyAction,
+                             duplMarkSaveWholeBothKeyAction }) {
+        if (action != nullptr)
+            action->setEnabled(canWholeBook);
+    }
 
-    // The picture on each page is the mark of the page under it. It is shown while the side
-    // panel is open and both books are known, which is exactly when a page can be marked.
+    // The picture on each page is the mark of the page under it. It follows the page each pane
+    // really shows, not the results row that happens to be selected for the panel keys.
     const bool canMark = isComparing() && duplDock != nullptr && duplDock->isVisible() && duplSession.hasBooks();
     if (compareLeftOverlay != nullptr) {
         compareLeftOverlay->setDeleteVisible(canMark);
-        compareLeftOverlay->setDeleteMarked(hasTarget && leftMarked);
+        compareLeftOverlay->setDeleteMarked(canMark && compareController != nullptr && duplSession.isDeleted({ leftBook, compareController->page(Compare::Side::Left) }));
+        compareLeftOverlay->setSavedMarked(canMark && compareController != nullptr && duplSession.isSaved({ leftBook, compareController->page(Compare::Side::Left) }));
     }
     if (compareRightOverlay != nullptr) {
         compareRightOverlay->setDeleteVisible(canMark);
-        compareRightOverlay->setDeleteMarked(hasTarget && rightMarked);
+        compareRightOverlay->setDeleteMarked(canMark && compareController != nullptr && duplSession.isDeleted({ rightBook, compareController->page(Compare::Side::Right) }));
+        compareRightOverlay->setSavedMarked(canMark && compareController != nullptr && duplSession.isSaved({ rightBook, compareController->page(Compare::Side::Right) }));
     }
 }
 
@@ -9773,10 +10140,10 @@ void MainWindowViewer::undoDuplMark()
         return;
 
     const MarkCommand command = duplUndo.takeLast();
-    MarkCommand inverse = command;
-    // A click that took a mark back is undone by putting it there again.
-    inverse.marked = !command.marked;
-    applyDuplMarkCommand(inverse);
+    for (const MarkChange &change : command.changes)
+        duplSession.setMark(change.page, change.wasDeleted, change.wasSaved);
+    if (command.orderChanged)
+        duplSession.setExportOrder(command.orderBefore);
     duplRedo.append(command);
     refreshDuplAfterMarks();
 }
@@ -9794,8 +10161,10 @@ void MainWindowViewer::redoDuplMark()
 
 void MainWindowViewer::applyDuplMarkCommand(const MarkCommand &command)
 {
-    for (const Compare::Dupl::PageRef &page : command.pages)
-        duplSession.setDeleted(page, command.marked);
+    for (const MarkChange &change : command.changes)
+        duplSession.setMark(change.page, change.deleted, change.saved);
+    if (command.orderChanged)
+        duplSession.setExportOrder(command.orderAfter);
 }
 
 void MainWindowViewer::clearDuplMarkHistory()
@@ -9834,6 +10203,77 @@ void MainWindowViewer::refreshDuplAfterMarks()
         }
     }
     updateDuplDifferences();
+    updateDuplMarkStates();
+    updateSaveActionState();
+}
+
+void MainWindowViewer::refreshDuplMergePreview()
+{
+    if (duplMergePreviewModel == nullptr)
+        return;
+    duplMergePreviewModel->setContext(&duplSession, duplLeftIsBookA(), duplMergePreviewModel->exportContent(),
+                                      [this](const Compare::Dupl::PageRef &page) -> QByteArray {
+                                          if (!isComparing() || viewer == nullptr || compareRightViewer == nullptr)
+                                              return { };
+                                          const Compare::Dupl::Book leftBook = duplLeftIsBookA() ? Compare::Dupl::Book::A : Compare::Dupl::Book::B;
+                                          Viewer *pane = page.book == leftBook ? viewer : compareRightViewer;
+                                          if (pane == nullptr || page.page < 0 || page.page >= pane->numPages())
+                                              return { };
+                                          return pane->rawPage(page.page);
+                                      });
+}
+
+void MainWindowViewer::moveDuplPreviewRow(int fromRow, int targetRow)
+{
+    if (!duplSession.hasBooks())
+        return;
+    const QVector<Compare::Dupl::PageRef> before = duplSession.exportOrder();
+    const int count = before.size();
+    if (fromRow < 0 || fromRow >= count)
+        return;
+    targetRow = qBound(0, targetRow, count - 1);
+    if (fromRow == targetRow)
+        return;
+
+    QVector<Compare::Dupl::PageRef> after = before;
+    const Compare::Dupl::PageRef page = after.takeAt(fromRow);
+    after.insert(targetRow, page);
+    if (after == before)
+        return;
+
+    MarkCommand command;
+    command.orderChanged = true;
+    command.orderBefore = before;
+    command.orderAfter = after;
+    commitDuplMarkCommand(command);
+}
+
+void MainWindowViewer::updateDuplPreviewOrderEditing()
+{
+    // The side panel's merge preview and the export dialog share the model, but
+    // only the dialog used to hear about the separate layout. Keep the panel's
+    // order controls locked too while separate archives fix each book's order.
+    if (duplMergePreviewView != nullptr) {
+        duplMergePreviewView->setOrderEditingEnabled(
+                duplExportPreferences.layout == Compare::Dupl::ExportLayout::Merged);
+    }
+}
+
+void MainWindowViewer::resetDuplPreviewOrder()
+{
+    if (!duplSession.hasBooks())
+        return;
+    const Compare::Dupl::Book leftBook = duplLeftIsBookA() ? Compare::Dupl::Book::A : Compare::Dupl::Book::B;
+    const QVector<Compare::Dupl::PageRef> before = duplSession.exportOrder();
+    const QVector<Compare::Dupl::PageRef> after = Compare::Dupl::defaultMergedPageOrder(duplSession, leftBook);
+    if (before == after)
+        return;
+
+    MarkCommand command;
+    command.orderChanged = true;
+    command.orderBefore = before;
+    command.orderAfter = after;
+    commitDuplMarkCommand(command);
 }
 
 // compare-dupl: one new comic out of the two books, without the pages the user marked. The
@@ -9841,216 +10281,344 @@ void MainWindowViewer::refreshDuplAfterMarks()
 // metadata is the ComicInfo.xml of the first book, when it has one. The file is written next
 // to A unless the user chose the other comic's folder, never over an existing one, and only a
 // file that can be opened again is renamed into place.
-bool MainWindowViewer::mergeDuplComparison(QString *error, QString *mergedFile,
-                                           const QString &targetDirectory)
+bool MainWindowViewer::exportDuplComparison(const Compare::Dupl::ExportPreferences &preferences,
+                                            QStringList *files, QString *error)
 {
     using Compare::Dupl::Book;
+    using Compare::Dupl::ExportContent;
+    using Compare::Dupl::ExportLayout;
+    using Compare::Dupl::ExportSlot;
     using Compare::Dupl::PageRef;
 
     if (error != nullptr)
         error->clear();
-    if (mergedFile != nullptr)
-        mergedFile->clear();
+    if (files != nullptr)
+        files->clear();
 
     if (!isComparing() || viewer == nullptr || compareRightViewer == nullptr || !duplSession.hasBooks()) {
         if (error != nullptr)
-            *error = tr("There is nothing to merge: both panes need a comic.");
+            *error = tr("There is nothing to export: both panes need a comic.");
         return false;
     }
 
     const QString pathA = duplSession.bookPath(Book::A);
     const QString pathB = duplSession.bookPath(Book::B);
     const bool leftIsA = duplLeftIsBookA();
+    const Book leftBook = leftIsA ? Book::A : Book::B;
+    const Book rightBook = leftIsA ? Book::B : Book::A;
+    const QString leftPath = leftIsA ? pathA : pathB;
+    const QString rightPath = leftIsA ? pathB : pathA;
     Viewer *paneA = leftIsA ? viewer : compareRightViewer;
     Viewer *paneB = leftIsA ? compareRightViewer : viewer;
     if (paneA->numPages() != duplSession.pageCount(Book::A) || paneB->numPages() != duplSession.pageCount(Book::B)) {
         if (error != nullptr)
-            *error = tr("The pages changed after the analysis: run it again before merging.");
+            *error = tr("The pages changed after a scan: open the comparison again before exporting.");
         return false;
     }
 
-    const QVector<PageRef> order = Compare::Dupl::mergedPageOrder(duplSession, duplLeftIsBookA() ? Compare::Dupl::Book::A : Compare::Dupl::Book::B);
-    const QString target = targetDirectory.isEmpty()
-            ? Compare::Dupl::mergedFilePath(pathA, pathB)
-            : Compare::Dupl::mergedFilePathIn(targetDirectory, pathA, pathB);
-    const QString temporary = target + QStringLiteral(".part");
-    QFile::remove(temporary);
+    struct ExportJob {
+        ExportSlot slot = ExportSlot::Merged;
+        QVector<PageRef> pages;
+        QString metadataPath;
+        // Separate exports keep the source archive entry names when every page of the book has
+        // a unique original name; an empty list means the archive must number all its pages.
+        QStringList sourceNames;
+        QString target;
+        QString temporary;
+    };
 
-    const QByteArray comicInfo = comicInfoXmlOf(pathA);
-    const QString writeError = tr("The merged comic could not be written to %1.")
-                                       .arg(QDir::toNativeSeparators(QFileInfo(target).absolutePath()));
-
+    QVector<ExportJob> jobs;
+    QSet<QString> reserved;
     QString failure;
-    {
-        YACReader::ZipWriter writer;
-        if (!writer.open(temporary)) {
-            failure = writeError;
-        } else {
-            if (!comicInfo.isEmpty() && !writer.addFile(QStringLiteral("ComicInfo.xml"), comicInfo))
-                failure = writeError;
+    const auto addJob = [&](ExportSlot slot, const QVector<PageRef> &pages, const QString &metadataPath,
+                            const QStringList &sourceNames = QStringList()) {
+        if (!failure.isEmpty() || pages.isEmpty())
+            return;
 
-            int number = 1;
-            for (const PageRef &page : order) {
-                if (!failure.isEmpty())
-                    break;
-
-                Viewer *pane = page.book == Book::A ? paneA : paneB;
-                const QByteArray bytes = pane->rawPage(page.page);
-                if (bytes.isEmpty()) {
-                    // An empty entry would be a page no reader can show: stop instead of
-                    // writing a file that is only half a comic.
-                    failure = tr("Page %1 of %2 could not be read: nothing was written.")
-                                      .arg(page.page + 1)
-                                      .arg(QFileInfo(page.book == Book::A ? pathA : pathB).fileName());
-                    break;
-                }
-
-                const QString name = QStringLiteral("%1%2")
-                                             .arg(number, 4, 10, QChar('0'))
-                                             .arg(Compare::Dupl::suffixOf(bytes));
-                if (!writer.addFile(name, bytes)) {
-                    failure = writeError;
-                    break;
-                }
-                ++number;
-            }
-
-            if (failure.isEmpty() && !writer.close())
-                failure = writeError;
+        const QString directory = Compare::Dupl::resolvedExportDirectory(
+                preferences.destination(slot), slot, leftPath, rightPath);
+        if (directory.isEmpty() || !QFileInfo(directory).isDir()) {
+            failure = tr("The export folder does not exist: %1").arg(QDir::toNativeSeparators(directory));
+            return;
         }
+        const QString fileName = Compare::Dupl::resolvedExportFileName(
+                preferences.destination(slot), slot, leftPath, rightPath);
+        if (!Compare::Dupl::exportFileNameIsValid(preferences.destination(slot).fileName)) {
+            failure = Compare::Dupl::exportFileNameProblem(preferences.destination(slot).fileName);
+            return;
+        }
+
+        ExportJob job;
+        job.slot = slot;
+        job.pages = pages;
+        job.metadataPath = metadataPath;
+        job.sourceNames = sourceNames;
+        job.target = Compare::Dupl::freeExportFilePath(directory, fileName, reserved);
+        reserved.insert(job.target.toLower());
+        jobs.append(job);
+    };
+
+    if (preferences.layout == ExportLayout::Separate) {
+        const QString leftPathBook = leftBook == Book::A ? pathA : pathB;
+        const QString rightPathBook = rightBook == Book::A ? pathA : pathB;
+        addJob(ExportSlot::Left,
+               Compare::Dupl::selectedBookPages(duplSession, leftBook, preferences.content),
+               leftPathBook,
+               archivePageNames(leftPathBook, duplSession.pageCount(leftBook)));
+        addJob(ExportSlot::Right,
+               Compare::Dupl::selectedBookPages(duplSession, rightBook, preferences.content),
+               rightPathBook,
+               archivePageNames(rightPathBook, duplSession.pageCount(rightBook)));
+    } else {
+        // The merged archive keeps the old metadata rule: the ComicInfo.xml of book A.
+        addJob(ExportSlot::Merged,
+               Compare::Dupl::exportedMergedPageOrder(duplSession, leftBook, preferences.content),
+               pathA);
     }
 
-    const auto discard = [&failure, &temporary, error] {
-        QFile::remove(temporary);
+    if (failure.isEmpty() && jobs.isEmpty()) {
+        failure = preferences.content == ExportContent::SavedOnly
+                ? tr("There are no pages marked to keep to export.")
+                : tr("There are no pages left to export: every page is marked for deletion.");
+    }
+    if (!failure.isEmpty()) {
         if (error != nullptr)
             *error = failure;
         return false;
-    };
+    }
 
-    if (!failure.isEmpty())
-        return discard();
+    // Stage every archive as a temporary file first. Nothing gets its final name and no
+    // original is touched until every archive has been written and read back.
+    for (ExportJob &job : jobs) {
+        job.temporary = job.target + QStringLiteral(".part");
+        QFile::remove(job.temporary);
 
-    // Reopen the file with the same archive reader the application uses and count its entries:
-    // a merge that produced a file nobody can open is not a success.
-    const int expectedEntries = int(order.size()) + (comicInfo.isEmpty() ? 0 : 1);
-    {
-        CompressedArchive check(temporary);
+        const QByteArray comicInfo = comicInfoXmlOf(job.metadataPath);
+        const QString writeError = tr("The exported comic could not be written to %1.")
+                                           .arg(QDir::toNativeSeparators(QFileInfo(job.target).absolutePath()));
+
+        YACReader::ZipWriter writer;
+        if (!writer.open(job.temporary)) {
+            failure = writeError;
+            break;
+        }
+        if (!comicInfo.isEmpty() && !writer.addFile(QStringLiteral("ComicInfo.xml"), comicInfo)) {
+            failure = writeError;
+            break;
+        }
+
+        const bool preserveNames = !job.sourceNames.isEmpty() && job.slot != ExportSlot::Merged;
+        for (int index = 0; index < job.pages.size(); ++index) {
+            if (!failure.isEmpty())
+                break;
+
+            const PageRef &page = job.pages.at(index);
+            Viewer *pane = page.book == Book::A ? paneA : paneB;
+            const QByteArray bytes = pane->rawPage(page.page);
+            if (bytes.isEmpty()) {
+                failure = tr("Page %1 of %2 could not be read: nothing was written.")
+                                  .arg(page.page + 1)
+                                  .arg(QFileInfo(page.book == Book::A ? pathA : pathB).fileName());
+                break;
+            }
+
+            // A separate archive copies the source entry name exactly when the whole book has
+            // unique original names. A merged archive always numbers its pages; the width
+            // follows the number of pages this archive actually contains.
+            const QString name = preserveNames && page.page < job.sourceNames.size()
+                    ? job.sourceNames.at(page.page)
+                    : Compare::Dupl::exportedPageName(index + 1, job.pages.size(), Compare::Dupl::suffixOf(bytes));
+            if (!writer.addFile(name, bytes)) {
+                failure = writeError;
+                break;
+            }
+        }
+        if (failure.isEmpty() && !writer.close())
+            failure = writeError;
+        if (!failure.isEmpty())
+            break;
+
+        const int expectedEntries = int(job.pages.size()) + (comicInfo.isEmpty() ? 0 : 1);
+        CompressedArchive check(job.temporary);
         if (!check.isValid() || check.getNumFiles() != expectedEntries) {
-            failure = tr("The merged comic could not be read back after writing: nothing was kept.");
-            return discard();
+            failure = tr("The exported comic could not be read back after writing: nothing was kept.");
+            break;
         }
     }
 
-    // mergedFilePath() found this name free; rename still refuses to replace a file that
-    // appeared in the meantime, and nothing is lost when it does.
-    if (!QFile::rename(temporary, target)) {
-        failure = tr("The merged comic could not be saved as %1.").arg(target);
-        return discard();
+    const auto removeTemps = [&jobs] {
+        for (const ExportJob &job : jobs) {
+            if (!job.temporary.isEmpty())
+                QFile::remove(job.temporary);
+        }
+    };
+    if (!failure.isEmpty()) {
+        removeTemps();
+        if (error != nullptr)
+            *error = failure;
+        return false;
     }
 
-    if (mergedFile != nullptr)
-        *mergedFile = target;
+    QStringList movedTargets;
+    for (const ExportJob &job : jobs) {
+        // The target was free when the dialog opened; rename still refuses to replace a file
+        // that appeared in the meantime, and nothing is lost when it does.
+        if (!QFile::rename(job.temporary, job.target)) {
+            for (const QString &moved : movedTargets)
+                QFile::remove(moved);
+            removeTemps();
+            if (error != nullptr)
+                *error = tr("The exported comic could not be saved as %1.").arg(job.target);
+            return false;
+        }
+        movedTargets.append(job.target);
+    }
+
+    if (files != nullptr) {
+        for (const ExportJob &job : jobs)
+            files->append(job.target);
+    }
     return true;
 }
 
-// The dialog of the merge: what it will keep and what it will drop, and what happens to each
-// original. The writing itself is mergeDuplComparison(), so the dialog is the only part a test
-// cannot reach; the dialog owns the per-side choice and starts it unchecked every time.
-void MainWindowViewer::showDuplMerge()
+bool MainWindowViewer::mergeDuplComparison(QString *error, QString *mergedFile,
+                                           const QString &targetDirectory)
 {
     using Compare::Dupl::Book;
-    using Compare::Dupl::PageRef;
+
+    if (mergedFile != nullptr)
+        mergedFile->clear();
+    if (!duplSession.hasBooks()) {
+        Compare::Dupl::ExportPreferences preferences;
+        return exportDuplComparison(preferences, nullptr, error);
+    }
+
+    Compare::Dupl::ExportPreferences preferences;
+    preferences.layout = Compare::Dupl::ExportLayout::Merged;
+    preferences.content = Compare::Dupl::ExportContent::NotDeleted;
+    const QString pathA = duplSession.bookPath(Book::A);
+    const QString pathB = duplSession.bookPath(Book::B);
+    preferences.destination(Compare::Dupl::ExportSlot::Merged).directory =
+            targetDirectory.isEmpty() ? QFileInfo(pathA).absolutePath() : targetDirectory;
+    preferences.destination(Compare::Dupl::ExportSlot::Merged).fileName =
+            QFileInfo(pathA).completeBaseName() + QStringLiteral(" + ") + QFileInfo(pathB).completeBaseName() + QStringLiteral(".cbz");
+
+    QStringList files;
+    const bool ok = exportDuplComparison(preferences, &files, error);
+    if (ok && mergedFile != nullptr && !files.isEmpty())
+        *mergedFile = files.first();
+    return ok;
+}
+
+// The dialog of the export: what will be written, one archive or two, and what happens to each
+// original. The writing itself is exportDuplComparison(), so the dialog is the only part a
+// test cannot reach; the two delete checkboxes start unchecked for this export only.
+void MainWindowViewer::showDuplExport()
+{
+    using Compare::Dupl::Book;
 
     if (!isComparing() || !duplSession.hasBooks())
         return;
 
-    // The pairs decide which pages the new comic keeps, and the dialog can delete the
-    // originals: like the Save key, this is only offered for a run that describes the settings
-    // on screen. A direct call (the dialog of an old build, a key that slipped through) cannot
-    // merge a pair that was never analysed or whose last run is out of date.
-    if (!duplSession.isAnalysed() || duplSession.isStale()) {
-        if (duplPanelSection != nullptr)
-            duplPanelSection->setNotice(tr("Run the analysis before merging: its pairs decide which pages are kept"));
-        return;
-    }
-
-    const QVector<PageRef> order = Compare::Dupl::mergedPageOrder(duplSession, duplLeftIsBookA() ? Compare::Dupl::Book::A : Compare::Dupl::Book::B);
     const bool leftIsA = duplLeftIsBookA();
-    int keptLeft = 0;
-    int keptRight = 0;
-    for (const PageRef &page : order) {
-        const bool onLeft = (page.book == Book::A) == leftIsA;
-        if (onLeft)
-            ++keptLeft;
-        else
-            ++keptRight;
-    }
-
+    const Book leftBook = leftIsA ? Book::A : Book::B;
+    const Book rightBook = leftIsA ? Book::B : Book::A;
     const QString pathA = duplSession.bookPath(Book::A);
     const QString pathB = duplSession.bookPath(Book::B);
+    const auto countSaved = [this](Book book) {
+        int count = 0;
+        const int pages = duplSession.pageCount(book);
+        for (int page = 0; page < pages; ++page)
+            count += duplSession.isSaved({ book, page }) ? 1 : 0;
+        return count;
+    };
+    const auto countKept = [this](Book book) {
+        int count = 0;
+        const int pages = duplSession.pageCount(book);
+        for (int page = 0; page < pages; ++page)
+            count += duplSession.isDeleted({ book, page }) ? 0 : 1;
+        return count;
+    };
     const auto isPdf = [](const QString &path) {
         return QFileInfo(path).suffix().compare(QStringLiteral("pdf"), Qt::CaseInsensitive) == 0;
     };
 
-    Compare::Dupl::MergePlan plan;
+    Compare::Dupl::ExportDialogPlan plan;
     plan.leftPath = leftIsA ? pathA : pathB;
-    plan.leftKept = keptLeft;
-    plan.leftPages = duplSession.pageCount(leftIsA ? Book::A : Book::B);
+    plan.leftPages = duplSession.pageCount(leftBook);
+    plan.leftSaved = countSaved(leftBook);
+    plan.leftKept = countKept(leftBook);
     plan.rightPath = leftIsA ? pathB : pathA;
-    plan.rightKept = keptRight;
-    plan.rightPages = duplSession.pageCount(leftIsA ? Book::B : Book::A);
-    plan.leftIsBookA = leftIsA;
+    plan.rightPages = duplSession.pageCount(rightBook);
+    plan.rightSaved = countSaved(rightBook);
+    plan.rightKept = countKept(rightBook);
     plan.anyPdf = isPdf(pathA) || isPdf(pathB);
 
-    Compare::Dupl::MergeDialog dialog(plan, this);
+    Compare::Dupl::ExportDialog dialog(plan, duplExportPreferences, this, duplMergePreviewModel);
+    if (dialog.previewView() != nullptr) {
+        connect(dialog.previewView(), &Compare::Dupl::MergePreviewView::markToggleRequested, this, [this](const Compare::Dupl::PageRef &page, bool keep) { applyDuplPageMark(page, keep); }, Qt::DirectConnection);
+        connect(dialog.previewView(), &Compare::Dupl::MergePreviewView::moveRequested,
+                this, &MainWindowViewer::moveDuplPreviewRow, Qt::DirectConnection);
+        connect(dialog.previewView(), &Compare::Dupl::MergePreviewView::resetOrderRequested,
+                this, &MainWindowViewer::resetDuplPreviewOrder, Qt::DirectConnection);
+    }
     if (dialog.exec() != QDialog::Accepted)
         return;
 
-    // The two answers are read before the merge: a deletion moves the panes on, and the dialog
-    // is the one that said which side may go. The folder is read here too, because the two
-    // comics need not live together and the new file goes where the reader chose.
-    const bool deleteLeft = dialog.deleteLeft();
-    const bool deleteRight = dialog.deleteRight();
-    const QString targetDirectory = dialog.targetDirectory();
+    duplExportPreferences = dialog.preferences();
+    updateDuplPreviewOrderEditing();
+    if (settings != nullptr) {
+        duplExportPreferences.save(*settings);
+        settings->sync();
+    }
+
+    // Only a side with pages in the export may be deleted afterwards: an archive that was
+    // skipped (no page of its side selected) never exported that original.
+    const bool leftExported = !Compare::Dupl::selectedBookPages(duplSession, leftBook, duplExportPreferences.content).isEmpty();
+    const bool rightExported = !Compare::Dupl::selectedBookPages(duplSession, rightBook, duplExportPreferences.content).isEmpty();
+    const bool deleteLeft = leftExported && dialog.deleteLeft();
+    const bool deleteRight = rightExported && dialog.deleteRight();
 
     QString error;
-    QString file;
-    if (!mergeDuplComparison(&error, &file, targetDirectory)) {
-        QMessageBox::critical(this, tr("Merge failed"), error);
+    QStringList files;
+    if (!exportDuplComparison(duplExportPreferences, &files, &error)) {
+        QMessageBox::critical(this, tr("Export failed"), error);
         return;
     }
 
     // The export is remembered before the originals can move the panes on: the panel names it
-    // under the merge tile, and the success box offers its folder without a trip to the panel.
-    duplSession.setMergedFile(file);
+    // under the export tile, and the success box offers its location without a trip to the panel.
+    duplSession.setExportedFiles(files);
     saveDuplSession(true);
     refreshDuplPanel();
 
     if (deleteLeft || deleteRight)
         deleteMergedOriginals(deleteLeft, deleteRight);
 
-    // The success box names the file and, in the same place, says it is exported and opens its
-    // folder: the panel keeps the same two things for when this box is gone.
-    const QString filePath = file;
-    const QString fileName = QFileInfo(filePath).fileName();
+    QStringList nativeFiles;
+    QStringList names;
+    for (const QString &file : files) {
+        nativeFiles.append(QDir::toNativeSeparators(file));
+        names.append(QFileInfo(file).fileName());
+    }
     QMessageBox box(this);
-    box.setObjectName(QStringLiteral("duplMergeDone"));
-    box.setWindowTitle(tr("Comics merged"));
+    box.setObjectName(QStringLiteral("duplExportDone"));
+    box.setWindowTitle(files.size() == 1 ? tr("Comic exported") : tr("Comics exported"));
     box.setIcon(QMessageBox::Information);
-    box.setText(tr("The new comic is %1.").arg(filePath));
-    box.setInformativeText(tr("Exported: %1").arg(fileName));
+    box.setText(files.size() == 1 ? tr("The new comic is %1.").arg(nativeFiles.first())
+                                  : tr("The new comics are:\n%1").arg(nativeFiles.join(QLatin1Char('\n'))));
+    box.setInformativeText(tr("Exported: %1").arg(names.join(QStringLiteral(", "))));
     QPushButton *reveal = box.addButton(tr("Open export location"), QMessageBox::ActionRole);
     box.addButton(QMessageBox::Ok);
     box.setDefaultButton(QMessageBox::Ok);
     box.exec();
     if (box.clickedButton() == reveal)
-        YACReader::revealInFileManager(filePath);
+        showDuplExportLocation();
 }
 
-// compare-dupl: the folder of the export. A merged file names its own folder, so there is
-// nothing to ask; before a merge there is no file yet, and the two comics do not have to live
-// together. When they do, that one folder is the answer. When they do not, both folders are
-// honest answers and the reader asks which one to open instead of guessing.
+// compare-dupl: the folder of the export. One exported file reveals the file; several open
+// their folder, asking which one when the two archives were written to different folders.
+// Before an export there is no file yet, and the default folder follows each comic's pane.
 void MainWindowViewer::showDuplExportLocation()
 {
     using Compare::Dupl::Book;
@@ -10058,39 +10626,52 @@ void MainWindowViewer::showDuplExportLocation()
     if (!duplSession.hasBooks())
         return;
 
-    const QString merged = duplSession.mergedFile();
-    if (!merged.isEmpty()) {
-        YACReader::revealInFileManager(merged);
+    const QStringList exported = duplSession.exportedFiles();
+    if (exported.size() == 1) {
+        YACReader::revealInFileManager(exported.first());
         return;
     }
 
-    const QString leftDirectory = QFileInfo(duplSession.bookPath(Book::A)).absolutePath();
-    const QString rightDirectory = QFileInfo(duplSession.bookPath(Book::B)).absolutePath();
+    QStringList directories;
+    if (!exported.isEmpty()) {
+        for (const QString &file : exported) {
+            const QString directory = QFileInfo(file).absolutePath();
+            if (!directories.contains(directory))
+                directories.append(directory);
+        }
+    } else {
+        const bool leftIsA = duplLeftIsBookA();
+        const QString leftDirectory = QFileInfo(leftIsA ? duplSession.bookPath(Book::A) : duplSession.bookPath(Book::B)).absolutePath();
+        const QString rightDirectory = QFileInfo(leftIsA ? duplSession.bookPath(Book::B) : duplSession.bookPath(Book::A)).absolutePath();
+        directories.append(leftDirectory);
+        if (!directories.contains(rightDirectory))
+            directories.append(rightDirectory);
+    }
 
     QString directory;
-    if (QFileInfo(leftDirectory) == QFileInfo(rightDirectory)) {
-        directory = leftDirectory;
+    if (directories.size() == 1) {
+        directory = directories.first();
+        if (!exported.isEmpty())
+            QDesktopServices::openUrl(QUrl::fromLocalFile(directory));
     } else {
         QMessageBox box(this);
         box.setObjectName(QStringLiteral("duplExportFolderChoice"));
         box.setWindowTitle(tr("Open export folder"));
         box.setIcon(QMessageBox::Question);
-        box.setText(tr("The two comics are in different folders. Which folder should open?"));
+        box.setText(tr("The files are in different folders. Which folder should open?"));
         box.setInformativeText(tr("Left: %1\nRight: %2")
-                                       .arg(QDir::toNativeSeparators(leftDirectory),
-                                            QDir::toNativeSeparators(rightDirectory)));
+                                       .arg(QDir::toNativeSeparators(directories.value(0)),
+                                            QDir::toNativeSeparators(directories.value(1))));
         QPushButton *left = box.addButton(tr("Left folder"), QMessageBox::ActionRole);
         QPushButton *right = box.addButton(tr("Right folder"), QMessageBox::ActionRole);
         box.addButton(QMessageBox::Cancel);
         box.exec();
         if (box.clickedButton() == left)
-            directory = leftDirectory;
+            directory = directories.value(0);
         else if (box.clickedButton() == right)
-            directory = rightDirectory;
+            directory = directories.value(1);
     }
 
-    // Opening the folder itself, not revealing a file: there is no file yet, and the point is
-    // to show where the merge will put it.
     if (!directory.isEmpty() && QFileInfo(directory).isDir())
         QDesktopServices::openUrl(QUrl::fromLocalFile(directory));
 }
@@ -10125,16 +10706,19 @@ void MainWindowViewer::deleteMergedOriginals(bool deleteLeft, bool deleteRight)
 
 void MainWindowViewer::saveDuplSession(bool evenWithoutResult) const
 {
-    // A run is what there is to remember most of the time; a merge is not a run, and the export
-    // it wrote is worth remembering on its own, so the merge asks for the file to be written
-    // even when the pair was never analysed.
-    if (!duplSession.hasBooks() || (!duplSession.isAnalysed() && !evenWithoutResult))
+    // The analysis session keeps its pairs and settings. The export marks, explicit
+    // order and exported files are runtime data of this application run and are kept beside
+    // it in the process-wide export plan, so they work even before a run. The parameter stays
+    // for the old callers; every book pair has both records to write.
+    Q_UNUSED(evenWithoutResult);
+    if (!duplSession.hasBooks())
         return;
 
     const QString directory = YACReader::getSettingsPath() + QStringLiteral("/dupl");
     const QString file = Compare::Dupl::sessionFilePath(directory, duplSession.bookPath(Compare::Dupl::Book::A),
                                                         duplSession.bookPath(Compare::Dupl::Book::B));
     Compare::Dupl::saveSession(duplSession, file);
+    Compare::Dupl::saveRuntimeExportPlan(duplSession);
 }
 
 void MainWindowViewer::loadDuplSession()
@@ -10142,7 +10726,15 @@ void MainWindowViewer::loadDuplSession()
     const QString directory = YACReader::getSettingsPath() + QStringLiteral("/dupl");
     const QString file = Compare::Dupl::sessionFilePath(directory, duplSession.bookPath(Compare::Dupl::Book::A),
                                                         duplSession.bookPath(Compare::Dupl::Book::B));
-    if (!Compare::Dupl::loadSession(duplSession, file))
+    const bool loaded = Compare::Dupl::loadSession(duplSession, file);
+
+    // The marks, the export order and the exported-file list are runtime data: the session
+    // file never restores them after a full restart. The in-process store keeps them for the
+    // same pair until the application exits.
+    Compare::Dupl::applyRuntimeExportPlan(duplSession);
+    const Compare::Dupl::Book leftBook = duplLeftIsBookA() ? Compare::Dupl::Book::A : Compare::Dupl::Book::B;
+    duplSession.ensureExportOrder(leftBook);
+    if (!loaded)
         return;
 
     // The pairs were found with the settings of that day: if the detection has moved since,
@@ -10165,8 +10757,8 @@ void MainWindowViewer::applyDuplSettings(const Compare::Dupl::Settings &values, 
         duplSession.setStale(duplSession.isAnalysed());
         if (duplPanelSection != nullptr)
             duplPanelSection->setStale(duplSession.isAnalysed());
-        // The merge tile is tied to the same condition as the Save key: a pair that is out of
-        // date cannot write a new comic until it is run again.
+        // The export does not depend on the pairs, so it stays available; the preview order is
+        // unaffected by the detection becoming out of date.
         updateDuplMarkStates();
         updateDuplDifferences();
         updateSaveActionState();

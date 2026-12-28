@@ -78,6 +78,42 @@ The note needs one displayed unit and the pointer for itself:
 Otherwise the panel is cleared and the request cancelled. A late answer is
 dropped by the token.
 
+## Where the settings live
+
+The capture settings remain under their existing keys in the reader's
+`YACReader.ini`: `ocr/outputDirectory`, `ocr/fileNameTemplate`,
+`ocr/conflictPolicy`, `ocr/autoConversion`, `ocr/textFontSize`,
+`ocr/exitAfterSave`, `ocr/balanceFileName`, `ocr/pathLengthLimit`, and the
+note's `OCR_NOTE_ON_ROTATE`. `YACReader::OcrCapture` in `common/ocr/` owns their
+defaults, normalization and reading/writing. The reader's Shift+S panel has
+every control it had; the library Options OCR page edits the same values without
+taking the panel away or moving the keys.
+
+The library is a separate process, so it resolves the reader's settings file
+from its own application data location instead of using its own
+`YACReaderLibrary.ini`. Its Save writes only fields that differ from what it
+loaded, so another process's edit is not overwritten. The Shift+S panel reloads
+the capture settings when it is shown again and keeps that loaded copy as its
+own baseline, so it writes only the fields the reader changed in the panel; an
+edit made in the library reaches the next capture in an already running reader,
+and one made while the panel stayed visible is not overwritten by a later panel
+edit to another field.
+
+The capture folder is one global override: non-empty applies to every capture,
+empty follows the comic's library through `defaultOutputDirectory()` —
+`.yacreaderunilibrary/img` for a library Uni owns, `.yacreader-ocr` for an
+official-only library, `Pictures/YACReader OCR` for a file outside a library.
+The library page names the current library's default, resolves the chosen or
+default folder for *Open folder*, creates it when absent, and clears the
+override to return to the default. The empty folder field's placeholder in
+both the library page and the reader panel names those defaults instead of one
+fixed folder.
+
+The OCR model catalog and manager (`Ocr::ModelStore`, `Ocr::ModelManagerDialog`)
+live in shared common code. Both applications open the same manager; its user
+models and active-model keys are resolved from the reader's settings location
+so the library and reader see the same catalog.
+
 ## Capture over the page
 
 The capture is a workspace over the page, not a reading mode: entering it does
@@ -125,6 +161,42 @@ was kept, without a request. An answer read from a crop whose long side passed
 `maxSide` is never kept: the engine had shrunk it, and a smaller selection could
 read text the larger one lost. A page turn, a new rectangle, a different turn or
 *Recognize again* drops the kept answer.
+
+### Fitting a long name
+
+The workspace offers *Fit long file names automatically* (`N36`), on for a
+fresh profile, with a path limit beside it (240 characters; 120–1000, remembered
+as `ocr/balanceFileName` and `ocr/pathLengthLimit`). The template still decides
+the layout: a flat `{comic}_p{page}_{text}.png` or a directory such as
+`{comic}/p{page}_{text}.png` are both just patterns.
+
+With the switch on, `YACReader::FileNameTemplate::Options::balanceLength` fits a
+path over the limit by shortening tag values rather than refusing the save. The
+values in `balanceTags` (`comic`, `title` and the metadata the controller fills)
+are shortened together to the largest uniform length that fits, so the longest
+values give way first and a value in the middle is kept from both ends
+(`shortenMiddle`). `{text}` is in `balanceFallbackTags`: it keeps its whole 50
+code points while the comic and metadata can still give, and is shortened only
+when nothing else is left. Short tags, page numbers, dates, separators and the
+extension are never touched. A name that already fits is returned unchanged, and
+a path that cannot fit even after shortening (the output folder alone is over
+the limit, or a literal in the template is) falls back to the old refusal with
+`overPathLimit` set; `shortened` tells the controller to show the warning under
+the preview while still offering the save.
+
+A directory component is fitted first, against its own values and a fixed leaf
+reserve of 100 characters, so the directory length does not depend on the
+current text or page (`N37`): every capture of one comic lands in one folder, and
+only an extreme leaf that outgrows the reserve shortens the file name. Every
+component is also kept at or below 255 UTF-16 units, the NTFS component ceiling,
+even when the limit is raised.
+
+With the switch off (`N38`) the old path runs unchanged: a component is cut from
+its left at `maxComponentLength` (120), a path over the limit is refused, and
+the limit field is the threshold for both that refusal and a hand-typed name.
+The preview shows the same warning line the template errors use, and the manual
+override is still refused over the limit instead of shortened because the reader
+typed that exact name.
 
 ### The save card
 

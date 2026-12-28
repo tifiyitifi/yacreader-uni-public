@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QEvent>
 #include <QFileInfo>
+#include <QHash>
 #include <QKeyEvent>
 #include <QMessageBox>
 #include <QProcess>
@@ -138,10 +139,11 @@ bool revealInFileManager(const QString &filePath)
 #endif
 }
 
-bool revealInFileManagerList(const QStringList &filePaths)
+QStringList fileManagerRevealTargets(const QStringList &filePaths)
 {
     QSet<QString> seen;
-    bool opened = false;
+    QStringList folders;
+    QHash<QString, QString> chosen;
     for (const auto &path : std::as_const(filePaths)) {
         if (path.isEmpty())
             continue;
@@ -149,11 +151,79 @@ bool revealInFileManagerList(const QStringList &filePaths)
         const QString cleaned = QDir::cleanPath(path);
         if (seen.contains(cleaned))
             continue;
-
         seen.insert(cleaned);
-        opened = revealInFileManager(cleaned) || opened;
+
+        const QString folder = QFileInfo(cleaned).absolutePath();
+        const auto existing = chosen.constFind(folder);
+        if (existing == chosen.cend()) {
+            folders.append(folder);
+            chosen.insert(folder, cleaned);
+        } else if (!QFileInfo::exists(existing.value()) && QFileInfo::exists(cleaned)) {
+            chosen.insert(folder, cleaned);
+        }
     }
+
+    QStringList targets;
+    targets.reserve(folders.size());
+    for (const QString &folder : std::as_const(folders))
+        targets.append(chosen.value(folder));
+    return targets;
+}
+
+bool revealInFileManagerList(const QStringList &filePaths)
+{
+    bool opened = false;
+    for (const auto &path : fileManagerRevealTargets(filePaths))
+        opened = revealInFileManager(path) || opened;
     return opened;
+}
+
+namespace {
+
+bool confirmTrashPageAction(QWidget *parent, QMessageBox::Icon icon, const QString &title, const QString &text, const QStringList &comicPaths)
+{
+    QMessageBox box(parent);
+    box.setIcon(icon);
+    box.setWindowTitle(title);
+    box.setText(text);
+    if (const QString locations = formatLocations(comicPaths); !locations.isEmpty())
+        box.setInformativeText(locations);
+    box.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
+    box.setDefaultButton(QMessageBox::No);
+
+    auto *openButton = box.addButton(tr("Open containing folder"), QMessageBox::ActionRole);
+    ConfirmOnDelete confirmOnDelete(box);
+    box.installEventFilter(&confirmOnDelete);
+
+    while (true) {
+        const int result = box.exec();
+        if (box.clickedButton() == openButton) {
+            revealInFileManagerList(comicPaths);
+            continue;
+        }
+
+        return result == QMessageBox::Yes;
+    }
+}
+
+} // namespace
+
+bool confirmRecycleTrashComic(QWidget *parent, const QStringList &comicPaths)
+{
+    return confirmTrashPageAction(parent,
+                                  QMessageBox::Question,
+                                  tr("Delete to the computer recycle bin"),
+                                  tr("The selected comics will be moved to the computer recycle bin and removed from the Trash."),
+                                  comicPaths);
+}
+
+bool confirmPermanentTrashComic(QWidget *parent, const QStringList &comicPaths)
+{
+    return confirmTrashPageAction(parent,
+                                  QMessageBox::Warning,
+                                  tr("Delete permanently (cannot be recovered)"),
+                                  tr("The selected comics will be permanently deleted from your disk. This cannot be recovered."),
+                                  comicPaths);
 }
 
 bool confirmComicDeletion(QWidget *parent, const DeletePreferences &preferences)

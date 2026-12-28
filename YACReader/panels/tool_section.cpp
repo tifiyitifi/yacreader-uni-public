@@ -2,6 +2,7 @@
 
 #include "floating_panel.h"
 #include "panel_layout_store.h"
+#include "wheel_guard.h"
 
 #include <QHBoxLayout>
 #include <QLabel>
@@ -116,6 +117,8 @@ void ToolSection::setContent(QWidget *content)
     if (content != nullptr) {
         content->setParent(body);
         bodyLayout->addWidget(content);
+        auto *wheelGuard = new WheelGuard(content);
+        wheelGuard->watch(content);
     }
     body->setVisible(!collapsed);
 }

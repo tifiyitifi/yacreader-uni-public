@@ -16,10 +16,14 @@ namespace {
 // Pages are shown the way the reader numbers them, from 1. A page the user marked for deletion
 // carries a cross in front of its number: the mark is a property of the page, so it is shown
 // wherever that page appears.
-QString pageText(int page, bool deleted)
+QString pageText(int page, bool deleted, bool saved)
 {
     const QString number = QString::number(page + 1);
-    return deleted ? QStringLiteral("\u2715 ") + number : number;
+    if (deleted)
+        return QStringLiteral("\u2715 ") + number;
+    if (saved)
+        return QStringLiteral("\u2713 ") + number;
+    return number;
 }
 
 }
@@ -52,8 +56,8 @@ void ResultsModel::setSession(const Session &session, bool leftIsA, ViewMode vie
         const PageRef rightPage { rightBook, leftIsA ? row.pageB : row.pageA };
 
         Row line;
-        line.leftPages = pageText(leftPage.page, session.isDeleted(leftPage));
-        line.rightPages = pageText(rightPage.page, session.isDeleted(rightPage));
+        line.leftPages = pageText(leftPage.page, session.isDeleted(leftPage), session.isSaved(leftPage));
+        line.rightPages = pageText(rightPage.page, session.isDeleted(rightPage), session.isSaved(rightPage));
         line.difference = row.difference;
         line.mistake = session.isMistake(row.pageA, row.pageB);
         line.leftPage = leftPage.page;

@@ -4,6 +4,7 @@
 #include "dupl_settings.h"
 #include "shortcuts_manager.h"
 
+#include <QStringList>
 #include <QVector>
 #include <QWidget>
 
@@ -15,6 +16,7 @@ class QLabel;
 class QScrollArea;
 class QSettings;
 class QSpinBox;
+class QTabWidget;
 class QToolButton;
 class QVBoxLayout;
 
@@ -27,7 +29,13 @@ namespace Dupl {
 enum class MarkAction {
     DeleteLeft = 0,
     DeleteRight,
-    DeleteBoth
+    DeleteBoth,
+    SaveLeft,
+    SaveRight,
+    SaveBoth,
+    SaveWholeLeft,
+    SaveWholeRight,
+    SaveWholeBoth
 };
 
 // One line of the results: a pair as the two panes show it, so the section does not need to
@@ -81,10 +89,13 @@ public:
     // listed; `skippedPages` is added to the count when it is not 0. `deletedPages` is how many
     // pages the user marked so far, for the same line.
     void setRows(const QVector<PanelRow> &rows, ViewMode viewMode, int skippedPages,
-                 bool stale, int deletedPages);
+                 bool stale, int deletedPages, int savedPages = 0);
     // The table of the pairs, put under the list options. The section only lays it out: the
     // window owns it and fills it.
     void setResultsView(QWidget *view);
+    // The shared merge preview of the export. It shares the groups frame with the results as
+    // a second tab; the window owns the view and its model.
+    void setMergePreviewView(QWidget *view);
     // Where the panel sits: the button then points to the other side.
     void setPanelOnLeft(bool onLeft);
     // No pair, no count: a new run, a replaced comic, the end of the comparison.
@@ -92,10 +103,10 @@ public:
     // A message instead of the counts, for the states where there is nothing to pair (the
     // same comic in both panes, a pane that is still loading). An empty string clears it.
     void setNotice(const QString &notice);
-    // The file the two books were last merged into, if they were: the panel names it under the
-    // merge tile and offers to open its folder with the file selected. An empty string hides
-    // the line; a file that has been moved away is still named, so the folder can be opened.
-    void setMergedFile(const QString &path);
+    // The files the two books were last exported to: the panel names them under the export tile
+    // and offers to open their folder. An empty list hides the line; a file that has been moved
+    // away is still named, so the folder can still be opened.
+    void setExportedFiles(const QStringList &paths);
     // Whether the folder of the next export is worth opening. It is true as soon as both panes
     // have a comic: the button then opens the folder the merge would write to, even before
     // there is a file, and the window asks which folder to use when the two comics live apart.
@@ -113,12 +124,14 @@ public:
     // exists these stay disabled. The three tiles are pressed while their page or pair carries
     // the mark, so the same button takes it back. The two arrows follow the window's own
     // history, which may be empty even while there is a pair to mark.
-    void setMarkStates(bool canMark, bool leftMarked, bool rightMarked, bool bothMarked,
+    void setMarkStates(bool canMark,
+                       bool leftDeleted, bool rightDeleted, bool bothDeleted,
+                       bool leftSaved, bool rightSaved, bool bothSaved,
+                       bool leftWholeSaved, bool rightWholeSaved, bool bothWholeSaved,
                        bool canUndo, bool canRedo);
-    // The merge tile is not a mark: it writes from the pairs of a run and can delete the
-    // originals, so the window enables it only for a run that describes the settings on
-    // screen, the same rule the Save key follows.
-    void setMergeEnabled(bool enabled);
+    // The export tile does not depend on an analysed run: marks alone decide what it writes.
+    // The window enables it while both books are present and at least one page is not deleted.
+    void setExportEnabled(bool enabled);
 
 signals:
     void cancelRequested();
@@ -135,8 +148,8 @@ signals:
     void markRequested(YACReader::Compare::Dupl::MarkAction action);
     void undoRequested();
     void redoRequested();
-    // The user asked for the two books to be written as one new comic.
-    void mergeRequested();
+    // The user asked to export the marked pages (one merged archive or two separate ones).
+    void exportRequested();
     // The user asked to open the export location: the merged file's folder when there is a
     // file, the folder the next merge would write to otherwise.
     void exportLocationRequested();
@@ -180,6 +193,8 @@ private:
     QGroupBox *groupsGroup = nullptr;
     QVBoxLayout *groupsLayout = nullptr;
     QWidget *resultsView = nullptr;
+    QWidget *mergePreviewView = nullptr;
+    QTabWidget *groupsTabs = nullptr;
 
     QToolButton *sideButton = nullptr;
     QToolButton *settingsButton = nullptr;
@@ -194,14 +209,21 @@ private:
     QToolButton *deleteLeftButton = nullptr;
     QToolButton *deleteRightButton = nullptr;
     QToolButton *deleteBothButton = nullptr;
+    QToolButton *saveLeftButton = nullptr;
+    QToolButton *saveRightButton = nullptr;
+    QToolButton *saveBothButton = nullptr;
+    QToolButton *saveWholeLeftButton = nullptr;
+    QToolButton *saveWholeRightButton = nullptr;
+    QToolButton *saveWholeBothButton = nullptr;
     QToolButton *undoButton = nullptr;
     QToolButton *redoButton = nullptr;
-    QToolButton *mergeButton = nullptr;
-    // Under the merge tile: the export of the last merge, if there is one, and the way to its
-    // folder. Both are usable before a merge too: there is a folder the new file would go to.
+    QToolButton *exportButton = nullptr;
+    // Under the export tile: the files of the last export, if there are any, and the way to
+    // their folder. Both are usable before an export too: there is a folder the new file would
+    // go to.
     QLabel *mergedHint = nullptr;
     QToolButton *openMergedButton = nullptr;
-    QString mergedPath;
+    QStringList exportedPaths;
     bool exportFolderAvailable = false;
 
     QCheckBox *highlightEnabled = nullptr;
@@ -217,16 +239,23 @@ private:
     int totalPages = 0;
     int skipped = 0;
     int deletedPages = 0;
+    int savedPages = 0;
     bool running = false;
     bool hasResult = false;
     bool stale = false;
     bool markEnabled = false;
-    bool mergeEnabled = false;
+    bool exportEnabled = false;
     bool undoEnabled = false;
     bool redoEnabled = false;
     bool leftMarked = false;
     bool rightMarked = false;
     bool bothMarked = false;
+    bool leftSaved = false;
+    bool rightSaved = false;
+    bool bothSaved = false;
+    bool leftWholeSaved = false;
+    bool rightWholeSaved = false;
+    bool bothWholeSaved = false;
 };
 
 }

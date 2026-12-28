@@ -78,6 +78,7 @@ private slots:
     void aZeroHistoryLimitTurnsTheHistoryOff();
     void combinedWeightsMultiplyReadingUpdateAndHistory();
     void preferencesRoundTripThroughTheCommonSettings();
+    void savingOnlyTheChangedRandomPreferenceLeavesAnExternalWriteAlone();
     void unusableStoredWeightsFallBackToTheDefaults();
 };
 
@@ -376,6 +377,37 @@ void RandomComicTest::preferencesRoundTripThroughTheCommonSettings()
     QCOMPARE(loaded.recentUpdateMultiplier, 2.25);
     QCOMPARE(loaded.historyLimit, 2500);
     QCOMPARE(loaded.historyMinMultiplier, 0.33);
+}
+
+void RandomComicTest::savingOnlyTheChangedRandomPreferenceLeavesAnExternalWriteAlone()
+{
+    QFile::remove(YACReader::getCommonSettingsFilePath());
+    RandomComicPreferences initial;
+    initial.unreadWeight = 1.0;
+    initial.startedWeight = 0.25;
+    initial.readWeight = 0.02;
+    initial.historyLimit = 1000;
+    saveRandomComicPreferences(initial);
+
+    const auto baseline = randomComicPreferences();
+
+    // Another process (the reader's Options) writes while the library's Options
+    // dialog is open. Its changes must not be rewritten by the library Save when
+    // the library did not edit those fields.
+    QSettings external(YACReader::getCommonSettingsFilePath(), QSettings::IniFormat);
+    external.setValue(RANDOM_COMIC_RECENT_DAYS, 12);
+    external.setValue(RANDOM_COMIC_UNREAD_WEIGHT, 2.0);
+    external.sync();
+
+    RandomComicPreferences changed = baseline;
+    changed.mode = RandomComicMode::Uniform;
+    saveRandomComicPreferences(changed, baseline);
+
+    QSettings stored(YACReader::getCommonSettingsFilePath(), QSettings::IniFormat);
+    QCOMPARE(stored.value(RANDOM_COMIC_MODE).toInt(), static_cast<int>(RandomComicMode::Uniform));
+    QCOMPARE(stored.value(RANDOM_COMIC_RECENT_DAYS).toInt(), 12);
+    QCOMPARE(stored.value(RANDOM_COMIC_UNREAD_WEIGHT).toDouble(), 2.0);
+    QFile::remove(YACReader::getCommonSettingsFilePath());
 }
 
 void RandomComicTest::unusableStoredWeightsFallBackToTheDefaults()

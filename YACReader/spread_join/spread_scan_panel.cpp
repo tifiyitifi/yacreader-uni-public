@@ -41,15 +41,24 @@ SpreadScanPanel::SpreadScanPanel(QWidget *parent)
     pairLabel->setWordWrap(true);
     layout->addWidget(pairLabel);
 
-    // The automatic join is a setting, not a one-off correction: it belongs to
-    // the reading mode on screen and the panel is the shortest way to it. It
-    // stays usable when the join is off, so it is also the way back on.
-    autoJoinCheckBox = new QCheckBox(tr("Auto join spreads"), this);
+    // Both automatic joins are settings, not one-off corrections, and the panel
+    // shows both whatever reading mode is on screen: the scan belongs to the
+    // switch of the mode in use, so the other mode's switch must stay visible.
+    // They stay usable when their join is off, so they are also the way back on.
+    autoJoinCheckBox = new QCheckBox(tr("Join page manga spreads"), this);
     autoJoinCheckBox->setObjectName(QStringLiteral("spreadAutoJoinCheckBox"));
     autoJoinCheckBox->setChecked(true);
-    autoJoinCheckBox->setToolTip(tr("Join the two halves of a spread automatically while reading"));
-    connect(autoJoinCheckBox, &QCheckBox::toggled, this, [this](bool checked) { emit autoJoinChanged(checked); });
+    autoJoinCheckBox->setToolTip(tr("Show the two halves of a spread as one picture, in single and double page mode"));
+    connect(autoJoinCheckBox, &QCheckBox::toggled, this, [this](bool checked) { emit autoJoinPagedChanged(checked); });
     layout->addWidget(autoJoinCheckBox);
+
+    autoJoinContinuousCheckBox = new QCheckBox(tr("Join spreads in continuous scroll"), this);
+    autoJoinContinuousCheckBox->setObjectName(QStringLiteral("spreadAutoJoinContinuousCheckBox"));
+    autoJoinContinuousCheckBox->setChecked(true);
+    autoJoinContinuousCheckBox->setToolTip(tr("Show the two halves of a spread as one picture while scrolling"));
+    connect(autoJoinContinuousCheckBox, &QCheckBox::toggled, this,
+            [this](bool checked) { emit autoJoinContinuousChanged(checked); });
+    layout->addWidget(autoJoinContinuousCheckBox);
 
     auto *sensitivityRow = new QHBoxLayout();
     auto *sensitivityLabel = new QLabel(tr("Sensitivity"), this);
@@ -136,10 +145,23 @@ int SpreadScanPanel::sensitivity() const
     return sensitivityCombo->currentIndex();
 }
 
-void SpreadScanPanel::setAutoJoin(bool enabled)
+void SpreadScanPanel::setAutoJoinPaged(bool enabled)
 {
     const QSignalBlocker blocker(autoJoinCheckBox);
     autoJoinCheckBox->setChecked(enabled);
+}
+
+void SpreadScanPanel::setAutoJoinContinuous(bool enabled)
+{
+    const QSignalBlocker blocker(autoJoinContinuousCheckBox);
+    autoJoinContinuousCheckBox->setChecked(enabled);
+}
+
+void SpreadScanPanel::setAutoJoinSwitchesEnabled(bool enabled)
+{
+    autoJoinSwitchesEnabled = enabled;
+    autoJoinCheckBox->setEnabled(enabled);
+    autoJoinContinuousCheckBox->setEnabled(enabled);
 }
 
 void SpreadScanPanel::setPairStatus(const QString &text)
@@ -152,9 +174,11 @@ void SpreadScanPanel::setActionsEnabled(bool enabled)
     notSpreadButton->setEnabled(enabled);
     leftButton->setEnabled(enabled);
     rightButton->setEnabled(enabled);
-    // The automatic join is a setting, not a correction: turning the feature off
-    // must not lock the switch that turns it back on.
-    autoJoinCheckBox->setEnabled(true);
+    // The automatic joins are settings, not corrections: turning a feature off
+    // must not lock the switches that turn them back on. The cut mode does lock
+    // them (setAutoJoinSwitchesEnabled), since joining is not available there.
+    autoJoinCheckBox->setEnabled(autoJoinSwitchesEnabled);
+    autoJoinContinuousCheckBox->setEnabled(autoJoinSwitchesEnabled);
     // Clear stays available when the corrections are not: it drops stale
     // verdicts after the option was turned off.
     clearButton->setEnabled(true);

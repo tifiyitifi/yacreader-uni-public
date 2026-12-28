@@ -62,6 +62,10 @@ Build, packaging and release notes live in `INSTALL.md`, `AGENTS.md` and
   or smaller window keeps the same relative place; a rectangle stored by an older
   build is adopted once. While the reader draws, the workspace dims itself to let
   the page through — that is not the shared fade, and the workspace never fades.
+- **A late answer stays with its page.** If the page or rectangle changes while
+  recognition runs, the answer is dropped, the page on screen still says it has
+  not been recognized yet, and a save that waited for it is cancelled instead of
+  writing the old crop under the new page's name.
 - **A save reports itself where the file is.** The card after a capture names the
   PNG and its folder and offers Open file and Show in folder; after a rename it
   also says which name was taken. Enter runs the focused button, which is Exit
@@ -71,10 +75,33 @@ Build, packaging and release notes live in `INSTALL.md`, `AGENTS.md` and
   focuses Close. A switch under the buttons, *Leave capture mode after saving*,
   ends the capture after every written file instead: the workspace closes and a
   notice names the file, while a failure still shows the card.
+- **A long name keeps the words.** *Fit long file names automatically* is on by
+  default: when the full path would pass the path limit (240 characters), the
+  comic name and metadata give way in the middle, the recognized text stays, and
+  the warning line says the limit was applied; the save goes through instead of
+  being refused. The template decides whether the comic becomes a folder
+  (`{comic}/p{page}_{text}.png`) or stays in the file name, and one comic always
+  lands in one folder. Turn the switch off to get the old naming and refusal
+  back; the limit beside it sets the threshold either way.
+- **OCR setup is also in the library.** The library's Options dialog has an OCR
+  page with the capture folder (including the current library's default,
+  *Choose*, *Open folder* and *Use default*), the file name template, conflict
+  policy, automatic Chinese conversion, recognized text size, *Leave capture
+  mode after saving*, *Fit long file names automatically* with the path limit,
+  *Note on a turned page* and the OCR models manager. It edits the same settings
+  as the Shift+S panel, which keeps all of its controls; both write only the
+  values they changed, so neither overwrites the other's edit. An empty folder uses
+  each library's hidden capture folder (`.yacreaderunilibrary/img`, or
+  `.yacreader-ocr` for an official-only library); a chosen folder is shared by
+  every library and every capture. *Open folder* creates the resolved folder
+  when absent and opens it. The empty folder field in both places says the
+  default follows that hidden capture folder, or `Pictures/YACReader OCR`
+  outside a library.
 
 ## What is not here yet
 
-- The Options dialog has no OCR section for the note switch; the View menu entry
-  is the one control for now.
+- The reader's own Options dialog still offers only the OCR models entry and
+  the View menu carries *Note on a turned page*; the full OCR setup is in the
+  library's Options dialog and the Shift+S panel.
 - A crop that spans both halves of a spread is still one page; the capture keeps
   the single-page rule it has in continuous scroll.

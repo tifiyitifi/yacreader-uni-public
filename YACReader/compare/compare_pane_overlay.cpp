@@ -144,6 +144,7 @@ public:
         setCursor(Qt::PointingHandCursor);
         setAttribute(Qt::WA_Hover, true);
         setProperty("marked", false);
+        setProperty("saved", false);
     }
 
     void setMarked(bool marked)
@@ -157,7 +158,18 @@ public:
         update();
     }
 
+    void setSaved(bool saved)
+    {
+        if (saved == savedFlag)
+            return;
+
+        savedFlag = saved;
+        setProperty("saved", saved);
+        update();
+    }
+
     bool isMarked() const { return markedFlag; }
+    bool isSaved() const { return savedFlag; }
 
 protected:
     void paintEvent(QPaintEvent *) override
@@ -193,11 +205,20 @@ protected:
             painter.setPen(QPen(QColor(0xFF, 0x5A, 0x4A), 2.2, Qt::SolidLine, Qt::RoundCap));
             painter.drawLine(QPointF(9.0, 9.0), QPointF(25.0, 25.0));
             painter.drawLine(QPointF(25.0, 9.0), QPointF(9.0, 25.0));
+        } else if (savedFlag) {
+            // The same picture with a check: this page is kept.
+            painter.setPen(QPen(QColor(0x66, 0xC8, 0x6A), 2.2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            QPainterPath check;
+            check.moveTo(QPointF(9.5, 17.5));
+            check.lineTo(QPointF(13.5, 21.5));
+            check.lineTo(QPointF(22.5, 11.5));
+            painter.drawPath(check);
         }
     }
 
 private:
     bool markedFlag = false;
+    bool savedFlag = false;
 };
 
 }
@@ -402,8 +423,24 @@ void ComparePaneOverlay::setDeleteMarked(bool marked)
         return;
 
     deleteMarked = marked;
-    if (auto *button = static_cast<PaneDeleteButton *>(deleteButton))
-        button->setMarked(marked);
+    updateMark();
+}
+
+void ComparePaneOverlay::setSavedMarked(bool saved)
+{
+    if (savedMarked == saved)
+        return;
+
+    savedMarked = saved;
+    updateMark();
+}
+
+void ComparePaneOverlay::updateMark()
+{
+    if (auto *button = static_cast<PaneDeleteButton *>(deleteButton)) {
+        button->setMarked(deleteMarked && !savedMarked);
+        button->setSaved(savedMarked && !deleteMarked);
+    }
     updateDeleteToolTip();
 }
 
@@ -413,12 +450,16 @@ void ComparePaneOverlay::updateDeleteToolTip()
         return;
 
     if (side == Side::Left) {
-        deleteButton->setToolTip(deleteMarked
+        deleteButton->setToolTip(deleteMarked && !savedMarked
                                          ? tr("The left page is marked for deletion; click again to keep it")
+                                         : savedMarked && !deleteMarked
+                                         ? tr("The left page is marked to keep (4); click to mark it for deletion")
                                          : tr("Mark the left page for deletion (1); click again to keep it"));
     } else {
-        deleteButton->setToolTip(deleteMarked
+        deleteButton->setToolTip(deleteMarked && !savedMarked
                                          ? tr("The right page is marked for deletion; click again to keep it")
+                                         : savedMarked && !deleteMarked
+                                         ? tr("The right page is marked to keep (5); click to mark it for deletion")
                                          : tr("Mark the right page for deletion (2); click again to keep it"));
     }
 }

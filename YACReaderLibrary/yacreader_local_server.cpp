@@ -171,20 +171,8 @@ YACReaderClientConnectionWorker::YACReaderClientConnectionWorker(QLocalSocket *c
 YACReaderClientConnectionWorker::~YACReaderClientConnectionWorker()
 {
 }
-/*#include <QFile>
-#include <QTextStream>
-#include <QDateTime>*/
 void YACReaderClientConnectionWorker::run()
 {
-    /*{
-        QFile f(QString("c:/temp/thread%1.txt").arg(count));
-        f.open(QIODevice::Append);
-        QTextStream out(&f);
-        out << QString("Thread%1 starts").arg(count) << endl;
-        f.close();
-        }
-        uint t1 = QDateTime::currentMSecsSinceEpoch();*/
-
     quint64 libraryId;
     ComicDB comic;
     OpenComicSource source = { OpenComicSource::ReadingList, 0 };
@@ -522,15 +510,6 @@ void YACReaderClientConnectionWorker::run()
 
     clientConnection->waitForDisconnected();
     clientConnection->deleteLater();
-    /*count++;
-        uint t2 = QDateTime::currentMSecsSinceEpoch();
-        {
-        QFile f(QString("c:/temp/thread%1.txt").arg(count));
-        f.open(QIODevice::Append);
-        QTextStream out(&f);
-        out << QString("Thread%1 ends : time - %2").arg(count).arg(t2-t1) << endl;
-        f.close();
-        }*/
 }
 
 static ComicDB loadRequestedComic(quint64 libraryId, qulonglong id)

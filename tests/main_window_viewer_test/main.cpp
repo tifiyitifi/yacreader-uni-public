@@ -11,11 +11,17 @@
 #include "comic_page_label.h"
 #include "compare/compare_controller.h"
 #include "compare/compare_frame_overlay.h"
-#include "compare/dupl/dupl_merge_dialog.h"
+#include "compare/dupl/dupl_export.h"
+#include "compare/dupl/dupl_export_dialog.h"
+#include "compare/dupl/dupl_export_plan.h"
+#include "compare/dupl/dupl_export_settings.h"
+#include "compare/dupl/dupl_merge.h"
+#include "compare/dupl/dupl_merge_preview.h"
 #include "compare/dupl/dupl_overlay.h"
 #include "compare/dupl/dupl_panel_section.h"
 #include "compare/dupl/dupl_results_model.h"
 #include "compare/dupl/dupl_results_view.h"
+#include "compare/dupl/dupl_session.h"
 #include "compare/dupl/dupl_settings.h"
 #include "compressed_archive.h"
 #include "configuration.h"
@@ -51,6 +57,8 @@
 #include "panels/tool_drag_controller.h"
 #include "panels/tool_panel.h"
 #include "panels/tool_section.h"
+#include "reader_settings.h"
+#include "render.h"
 #include "shortcuts_manager.h"
 #include "spread_join/spread_scan_panel.h"
 #include "spread_join/spread_state_store.h"
@@ -63,8 +71,10 @@
 #include "webtoon/webtoon_dialogue_provider.h"
 #include "webtoon/webtoon_goto_dialog.h"
 #include "webtoon/webtoon_measurement_log.h"
+#include "webtoon/webtoon_position.h"
 #include "webtoon/webtoon_sidecar.h"
 #include "webtoon/webtoon_source_map.h"
+#include "webtoon/webtoon_store.h"
 #include "webtoon/webtoon_tools.h"
 #include "yacreader_global.h"
 #include "yacreader_global_gui.h"
@@ -74,15 +84,20 @@
 #include <QApplication>
 #include <QBuffer>
 #include <QCheckBox>
+#include <QClipboard>
 #include <QComboBox>
 #include <QDataStream>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QDoubleSpinBox>
+#include <QDragEnterEvent>
+#include <QDragMoveEvent>
+#include <QDropEvent>
 #include <QFile>
 #include <QFileInfo>
 #include <QFont>
+#include <QFontMetrics>
 #include <QGroupBox>
 #include <QHeaderView>
 #include <QImage>
@@ -91,9 +106,11 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QLineF>
+#include <QListView>
 #include <QListWidget>
 #include <QMenu>
 #include <QMessageBox>
+#include <QMimeData>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPixmap>
@@ -111,11 +128,16 @@
 #include <QSignalSpy>
 #include <QSpinBox>
 #include <QSplitter>
+#include <QSqlDatabase>
+#include <QSqlQuery>
 #include <QStandardPaths>
 #include <QTabWidget>
 #include <QTableView>
 #include <QTemporaryDir>
+#include <QTextBlock>
 #include <QTextBrowser>
+#include <QTextLayout>
+#include <QTextOption>
 #include <QTimer>
 #include <QToolBar>
 #include <QToolButton>
@@ -126,6 +148,18 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
+
+// render.h pulls in the archive headers, which on Windows bring the old
+// `near`/`far` macros from the platform headers.
+#ifdef near
+#undef near
+#endif
+#ifdef far
+#undef far
+#endif
+#ifdef small
+#undef small
+#endif
 
 using namespace YACReader;
 
@@ -572,6 +606,24 @@ QString makeZipComic(const QString &path, int pageWidth, int pageHeight, int pag
     if (!file.open(QIODevice::WriteOnly))
         return QString();
     file.write(storedZip(entries));
+    return path;
+}
+
+// A folder comic whose last page is an uncompressed BMP: reading that last page
+// takes long enough that the first page has been decoded before the classification
+// has all 24 page headers it asks for. The first 23 pages are tiny, so only that
+// last file is expensive.
+QString makeSlowDecisionComic(const QString &path, int pages = 24)
+{
+    QDir().mkpath(path);
+    for (int i = 1; i < pages; ++i) {
+        QImage image(40, 60, QImage::Format_RGB32);
+        image.fill(Qt::white);
+        image.save(QDir(path).filePath(QStringLiteral("page%1.png").arg(i)));
+    }
+    QImage last(2400, 3600, QImage::Format_RGB32);
+    last.fill(Qt::white);
+    last.save(QDir(path).filePath(QStringLiteral("page%1.bmp").arg(pages)));
     return path;
 }
 
@@ -1064,6 +1116,8 @@ private slots:
     void thePageMenuOffersLocateInLibrary();
     void fullscreenToggles();
     void optionsDialogOpensAndCloses();
+    void readerOptionsSaveKeepsSharedPreferencesChangedOutsideIt();
+    void readerOptionsShowAppliesSharedChangesToTheOpenComic();
     void pageEditMarksThePageAndRefusesOtherModes();
     void cutModeLeavesBeforeAnotherComicOpens();
     void cutModeMarksTheSlicedPages();
@@ -1092,6 +1146,8 @@ private slots:
     void cutSaveDialogAppliesTheRule();
     void savedCopyResultOffersTheComparison();
     void cutSaveDialogOffersTheCopiesItSaved();
+    void theDeleteOriginalChoiceNamesTheConfiguredDestination();
+    void theCopyListWheelLeavesTheChoiceAlone();
     void pairCompareWindowWalksBothFilesAsOne();
     void spreadJoinActionFollowsTheOpenComic();
     void aStoredScanIsAdoptedWithoutScanningAgain();
@@ -1263,14 +1319,24 @@ private slots:
     void thePageHeaderNamesThePageFile();
     void aGoToWindowDefaultIsChosenInOptions();
     void pageMangaScansAndReportsProgress();
+    void aPageMangaDecisionKeepsItsDecodedPage();
+    void aPageMangaTurnDoesNotClearAPositionItNeverStored();
     void stripRunAbortsTheSpreadScan();
     void manualJoinDrawsThePairTheScanRejected();
+    void manualJoinWorksWithAutomaticJoiningOff();
+    void aManualJoinSurvivesTheAutoSwitchBeingTurnedOff();
+    void manualJoinWorksInDoublePageWithAutomaticJoiningOff();
+    void manualJoinWorksInContinuousScrollWithAutomaticJoiningOff();
     void manualJoinSurvivesADoublePageOffset();
     void correctingAPairKeepsTheOppositeVerdict();
     void manualJoinFollowsTheChosenSide();
     void manualCorrectionsLiveOnlyInThePanel();
     void spreadPanelHidesAndComesBack();
     void panelAutoJoinSwitchWritesTheSetting();
+    void panelShowsBothAutoJoinSwitchesInEveryReadingMode();
+    void theScanFollowsTheAutoJoinSwitchOfTheReadingMode();
+    void markModeStopsTheSpreadScanInContinuousScroll();
+    void markModeLocksTheAutoJoinSwitches();
     void theCrossPageToolsAreABlockOfTheToolWindow();
     void theCrossPageBlockFollowsTheToolWindow();
     void plainBrowsingHasNoToolWindow();
@@ -1296,7 +1362,13 @@ private slots:
     void comparisonLinkIconTogglesTheLink();
     void comparisonKeyLayoutToggleAndSwitch();
     void comparisonMergeDialogNamesTheOriginals();
+    void comparisonExportDialogShowsOneOrTwoSettingsTabs();
+    void exportPreviewReservesSeparateTargetNames();
+    void exportNeverDeletesASideWithNoExportedPages();
+    void exportDialogTargetSplitsIntoCopiedLinesAndFileNameWraps();
+    void exportDialogShowsOnlyTheActiveSettingsPage();
     void comparisonLinkKeepsThePageDifference();
+    void exportTileHintWrapsInsideItsTile();
     void comparisonMenusOfferTheTools();
     void comparisonFitModeReachesBothPanes();
     void comparisonKeepsTheWebcomicContinuous();
@@ -1313,15 +1385,32 @@ private slots:
     void comparisonDuplicateKeepsResultWhenSwapped();
     void comparisonDuplicateMarks();
     void comparisonDuplicateMarkKeys();
+    void comparisonSaveMarksAndWholeBookKeys();
     void comparisonDuplicateGroupKeys();
     void comparisonResultsSortByColumnTitles();
     void aComparisonWaitsUntilThePageEditIsLeft();
-    void aMergeNeedsAnAnalysedPair();
+    void anExportNeedsOnlyMarksNotARun();
     void comparisonDuplicateMerge();
+    void comparisonExportsSeparateOrMergedByContent();
+    void exportPreviewSharesMarksAndOrderWithTheDialog();
+    void mergePreviewTabSharesMarksOrderAndUndo();
+    void mergePreviewThumbnailsFollowTheComparedBooks();
+    void separateExportLocksTheSideMergePreviewOrder();
+    void mergePreviewMarksUseDistinctLitAndDimIcons();
+    void previewColumnsDefaultAndLegacyMigrationFollowTheDecidedOrder();
+    void previewNumberColumnsGrowWithTheirText();
+    void previewPageNumbersStayReadableWhenRowsAreExcluded();
+    void mergePreviewControlsUseQuietVectorIcons();
+    void mergePreviewDragReorderAcceptsEdgesAndEmptySpace();
+    void mergePreviewRowMenuMovesAndSelectsTheChosenRow();
+    void mergePreviewControlsStayVisibleInANarrowPanel();
+    void mergePreviewOrderChangeKeepsScrollAndSelection();
+    void exportPlanSurvivesReopeningThePairInTheRunOnly();
     void comparisonFromLibraryAnalysesAndLandsOnTheFirstPair();
     void comparisonFromLibraryWithoutTheSettingDoesNotAnalyse();
     void aWidgetChangeLeavesTheOldPageWithoutTheControl();
     void comparisonDockFitsTheReaderArea();
+    void theComparisonSettingsWheelScrollsOverUnfocusedField();
     void comparisonDockChangesSide();
     void comparisonDockHidesOutsideComparison();
     void comparisonOpensBeforeTheWindowIsShown();
@@ -1584,6 +1673,82 @@ void MainWindowViewerTest::optionsDialogOpensAndCloses()
 
     visibleOptionsDialog()->close();
     QTRY_VERIFY_WITH_TIMEOUT(visibleOptionsDialog() == nullptr, 10000);
+}
+
+void MainWindowViewerTest::readerOptionsSaveKeepsSharedPreferencesChangedOutsideIt()
+{
+    using namespace YACReader::ReaderSettings;
+
+    const GeneralReaderSettings generalBefore = loadGeneralReaderSettings();
+    const DisplaySettings displayBefore = loadDisplaySettings();
+    const YACReader::RandomComicPreferences randomBefore = YACReader::randomComicPreferences();
+    QSettings pathStore(YACReader::getSettingsPath() + "/YACReader.ini", QSettings::IniFormat);
+    const QString pathBefore = pathStore.value(QStringLiteral("PATH")).toString();
+    const auto restore = qScopeGuard([&] {
+        saveGeneralReaderSettings(generalBefore, loadGeneralReaderSettings());
+        saveDisplaySettings(displayBefore, loadDisplaySettings());
+        YACReader::saveRandomComicPreferences(randomBefore, YACReader::randomComicPreferences());
+        QSettings store(YACReader::getSettingsPath() + "/YACReader.ini", QSettings::IniFormat);
+        store.setValue(QStringLiteral("PATH"), pathBefore);
+        store.sync();
+    });
+
+    GeneralReaderSettings general = loadGeneralReaderSettings();
+    general.showTimeInInformation = true;
+    general.mouseMode = 0;
+    general.escapeKeyBehavior = 0;
+    saveGeneralReaderSettings(general, loadGeneralReaderSettings());
+    DisplaySettings display = loadDisplaySettings();
+    display.scalingMethod = 2;
+    saveDisplaySettings(display, loadDisplaySettings());
+    YACReader::RandomComicPreferences random = YACReader::randomComicPreferences();
+    random.recentUpdateDays = 3;
+    YACReader::saveRandomComicPreferences(random, YACReader::randomComicPreferences());
+    pathStore.setValue(QStringLiteral("PATH"), QStringLiteral("."));
+    pathStore.sync();
+
+    MainWindowViewer window;
+    window.show();
+    auto *dialog = window.findChild<OptionsDialog *>();
+    QVERIFY(dialog != nullptr);
+    auto *showTime = dialog->findChild<QCheckBox *>(QStringLiteral("readerShowTimeInInformation"));
+    auto *hotAreas = dialog->findChild<QRadioButton *>(QStringLiteral("readerMouseModeHotAreas"));
+    auto *pathEdit = dialog->findChild<QLineEdit *>(QStringLiteral("readerComicsPathEdit"));
+    QVERIFY(showTime != nullptr);
+    QVERIFY(hotAreas != nullptr);
+    QVERIFY(pathEdit != nullptr);
+
+    // The library Options dialog changes two preferences while the reader dialog
+    // is closed; showing the reader dialog must display the new values.
+    general = loadGeneralReaderSettings();
+    general.showTimeInInformation = false;
+    general.mouseMode = 2;
+    saveGeneralReaderSettings(general, loadGeneralReaderSettings());
+    dialog->show();
+    QApplication::processEvents();
+    QVERIFY(!showTime->isChecked());
+    QVERIFY(hotAreas->isChecked());
+
+    // Another process changes three more shared preferences while the reader
+    // dialog is open. Saving an unrelated reader option must leave them alone.
+    general = loadGeneralReaderSettings();
+    general.escapeKeyBehavior = 1;
+    saveGeneralReaderSettings(general, loadGeneralReaderSettings());
+    display = loadDisplaySettings();
+    display.scalingMethod = 0;
+    saveDisplaySettings(display, loadDisplaySettings());
+    random = YACReader::randomComicPreferences();
+    random.recentUpdateDays = 9;
+    YACReader::saveRandomComicPreferences(random, YACReader::randomComicPreferences());
+
+    pathEdit->setText(QStringLiteral("C:/work/library"));
+    dialog->saveOptions();
+
+    QCOMPARE(loadGeneralReaderSettings().showTimeInInformation, false);
+    QCOMPARE(loadGeneralReaderSettings().mouseMode, 2);
+    QCOMPARE(loadGeneralReaderSettings().escapeKeyBehavior, 1);
+    QCOMPARE(loadDisplaySettings().scalingMethod, 0);
+    QCOMPARE(YACReader::randomComicPreferences().recentUpdateDays, 9);
 }
 
 void MainWindowViewerTest::spreadJoinActionFollowsTheOpenComic()
@@ -12677,6 +12842,117 @@ void MainWindowViewerTest::pageMangaScansAndReportsProgress()
     Configuration::getConfiguration().setSpreadPanelVisible(panelVisibleBefore);
 }
 
+// webtoon: deciding that a book is a page manga does not change how the page on
+// screen is drawn. The decoded page and the prefetched pages stay in the buffer,
+// so the first turn after the decision has the next page already ready.
+void MainWindowViewerTest::aPageMangaDecisionKeepsItsDecodedPage()
+{
+    QTemporaryDir dir;
+    const QString path = makeSlowDecisionComic(dir.filePath(QStringLiteral("decision-keeps-buffer")));
+
+    MainWindowViewer window;
+    window.show();
+    auto *viewer = window.findChild<Viewer *>(QStringLiteral("mainViewer"));
+    QVERIFY(viewer != nullptr);
+    auto *render = viewer->render;
+
+    const bool slicingBefore = Configuration::getConfiguration().getWebtoonSlicing();
+    const bool joinBefore = Configuration::getConfiguration().getSpreadJoin();
+    const bool joinContinuousBefore = Configuration::getConfiguration().getSpreadJoinContinuous();
+    const auto restore = qScopeGuard([&] {
+        viewer->setWebtoonSlicing(slicingBefore);
+        viewer->setSpreadJoin(joinBefore);
+        Configuration::getConfiguration().setSpreadJoinContinuous(joinContinuousBefore);
+    });
+    viewer->setWebtoonSlicing(false);
+    viewer->setSpreadJoin(false);
+    Configuration::getConfiguration().setSpreadJoinContinuous(false);
+
+    bool decided = false;
+    bool decodedAtDecision = false;
+    QObject::connect(render, &Render::webtoonSlicingChanged, &window, [&] {
+        if (!decided && viewer->isWebtoonClassificationDecided()) {
+            decided = true;
+            decodedAtDecision = render->bufferedImage(0) != nullptr;
+        }
+    });
+
+    QSignalSpy loaded(viewer, &Viewer::comicLoaded);
+    window.openFolderFromPath(path);
+    QTRY_VERIFY_WITH_TIMEOUT(viewer->numPages() == 24 && !loaded.isEmpty(), 20000);
+    QTRY_VERIFY_WITH_TIMEOUT(render->bufferedImage(0) != nullptr, 10000);
+    QTRY_VERIFY_WITH_TIMEOUT(viewer->isWebtoonClassificationDecided(), 20000);
+    QVERIFY(!viewer->isWebtoonComic());
+    QVERIFY(decided);
+    QVERIFY2(decodedAtDecision, "the page manga decision must keep the decoded page in the buffer");
+    QVERIFY(render->bufferedImage(0) != nullptr);
+}
+
+// webtoon-processing (W135): a page manga has no stored slice. Its turns must not
+// open the library database to clear a row it never had; a book that did load a
+// position still clears it once when it stops being a sliced webtoon.
+void MainWindowViewerTest::aPageMangaTurnDoesNotClearAPositionItNeverStored()
+{
+    QTemporaryDir dir;
+    const QString libraryRoot = dir.filePath(QStringLiteral("library"));
+    QVERIFY(QDir().mkpath(libraryRoot));
+    const QString comicPath = makeZipComic(QDir(libraryRoot).filePath(QStringLiteral("book.cbz")), 300, 400, 4, Qt::white);
+    QVERIFY(!comicPath.isEmpty());
+    QDir().mkpath(YACReader::LibraryPaths::libraryDataPath(libraryRoot));
+    const QString connectionName = QStringLiteral("viewer_test_webtoon_position");
+    {
+        QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connectionName);
+        db.setDatabaseName(YACReader::LibraryPaths::libraryDatabasePath(libraryRoot));
+        QVERIFY(db.open());
+        QSqlQuery query(db);
+        QVERIFY(query.exec(QStringLiteral("CREATE TABLE webtoon_position ("
+                                          "comic_info_id INTEGER PRIMARY KEY, source_page INTEGER, slice_index INTEGER, "
+                                          "virtual_page INTEGER, analysis_version INTEGER, slicing_version INTEGER, "
+                                          "updated INTEGER)")));
+        db.close();
+    }
+    QSqlDatabase::removeDatabase(connectionName);
+
+    MainWindowViewer window;
+    window.show();
+    auto *viewer = window.findChild<Viewer *>(QStringLiteral("mainViewer"));
+    QVERIFY(viewer != nullptr);
+    const bool slicingBefore = Configuration::getConfiguration().getWebtoonSlicing();
+    const auto restore = qScopeGuard([&] { viewer->setWebtoonSlicing(slicingBefore); });
+    viewer->setWebtoonSlicing(false);
+
+    QSignalSpy loaded(viewer, &Viewer::comicLoaded);
+    window.openComicFromPath(comicPath);
+    QTRY_VERIFY_WITH_TIMEOUT(viewer->numPages() == 4 && !loaded.isEmpty(), 20000);
+    QTRY_VERIFY_WITH_TIMEOUT(viewer->isWebtoonClassificationDecided(), 20000);
+    QVERIFY(!viewer->isWebtoonComic());
+    QVERIFY(!window.webtoonPositionStored);
+
+    bool found = true;
+    window.storedWebtoonPosition(comicPath, 7, &found);
+    QVERIFY(!found);
+
+    Webtoon::ReadingPosition saved;
+    saved.sourcePage = 1;
+    saved.sliceIndex = 0;
+    saved.virtualPage = 1;
+    saved.analysisVersion = Webtoon::kAnalysisVersion;
+    saved.slicingVersion = Webtoon::kSlicingVersion;
+    QVERIFY(WebtoonStore::savePosition(libraryRoot, 7, saved));
+
+    // No row was loaded for this book: its turn must leave the store alone.
+    window.storeWebtoonPosition(comicPath, 7, viewer);
+    Webtoon::ReadingPosition loadedPosition;
+    QVERIFY2(WebtoonStore::loadPosition(libraryRoot, 7, &loadedPosition),
+             "a page manga turn must not clear a position it never loaded");
+
+    // A row that was loaded is cleared once, and the next turn has nothing to do.
+    window.webtoonPositionStored = true;
+    window.storeWebtoonPosition(comicPath, 7, viewer);
+    QVERIFY(!WebtoonStore::loadPosition(libraryRoot, 7, &loadedPosition));
+    QVERIFY(!window.webtoonPositionStored);
+}
+
 // spread-join: a book of landscape pages has no spread halves at all, so the
 // scan gives up after a short run and never reports progress.
 void MainWindowViewerTest::stripRunAbortsTheSpreadScan()
@@ -12777,6 +13053,279 @@ void MainWindowViewerTest::manualJoinDrawsThePairTheScanRejected()
     viewer->setWebtoonSlicing(slicingBefore);
     viewer->setSpreadJoin(joinBefore);
     Configuration::getConfiguration().setSpreadPanelVisible(panelBefore);
+}
+
+// spread-join: the auto-join switch only controls the automatic verdicts. With
+// both switches off no scan runs, yet the cross-page block still joins a pair by
+// hand and measures it on demand.
+void MainWindowViewerTest::manualJoinWorksWithAutomaticJoiningOff()
+{
+    QTemporaryDir dir;
+    constexpr int pageWidth = 400;
+    constexpr int pageHeight = 600;
+    const QString path = makeZipComic(dir.filePath(QStringLiteral("off.cbz")), pageWidth, pageHeight, 3, Qt::gray);
+
+    MainWindowViewer window;
+    window.show();
+    auto *viewer = window.findChild<Viewer *>(QStringLiteral("mainViewer"));
+    QVERIFY(viewer != nullptr);
+
+    Configuration &configuration = Configuration::getConfiguration();
+    const bool slicingBefore = configuration.getWebtoonSlicing();
+    const bool joinBefore = configuration.getSpreadJoin();
+    const bool joinContinuousBefore = configuration.getSpreadJoinContinuous();
+    const bool panelBefore = configuration.getSpreadPanelVisible();
+    viewer->setWebtoonSlicing(false);
+    viewer->setContinuousScroll(false);
+    configuration.setSpreadJoin(false);
+    configuration.setSpreadJoinContinuous(false);
+    viewer->onSpreadOptionsChanged();
+
+    window.openComicFromPath(path);
+    QTRY_VERIFY_WITH_TIMEOUT(viewer->numPages() == 3, 15000);
+    QTest::qWait(300);
+    QCOMPARE(viewer->spreadScannedPage(), -1);
+
+    auto *doublePage = findAction(window, QStringLiteral("Double page mode"));
+    QVERIFY(doublePage != nullptr);
+    QTRY_VERIFY(doublePage->isEnabled());
+    if (doublePage->isChecked())
+        doublePage->trigger();
+    QVERIFY(!doublePage->isChecked());
+    viewer->goTo(0);
+    QTRY_VERIFY_WITH_TIMEOUT(viewer->pixmap().height() > 0, 10000);
+    viewer->setSpreadPanelVisible(true);
+
+    auto *joinLeft = panelButton(viewer, QStringLiteral("spreadJoinLeftButton"));
+    auto *notSpread = panelButton(viewer, QStringLiteral("spreadNotSpreadButton"));
+    QVERIFY(joinLeft != nullptr);
+    QVERIFY(notSpread != nullptr);
+    QTRY_VERIFY(joinLeft->isEnabled());
+    QTRY_VERIFY(notSpread->isEnabled());
+
+    const auto aspect = [&viewer] {
+        return viewer->pixmap().height() > 0
+                ? qreal(viewer->pixmap().width()) / viewer->pixmap().height()
+                : 0.0;
+    };
+    const qreal wide = qreal(pageWidth * 2) / pageHeight;
+    const qreal single = qreal(pageWidth) / pageHeight;
+
+    joinLeft->click();
+    QTRY_VERIFY_WITH_TIMEOUT(qAbs(aspect() - wide) < 0.02, 15000);
+    notSpread->click();
+    QTRY_VERIFY_WITH_TIMEOUT(qAbs(aspect() - single) < 0.02, 15000);
+    joinLeft->click();
+    QTRY_VERIFY_WITH_TIMEOUT(qAbs(aspect() - wide) < 0.02, 15000);
+    QVERIFY(!configuration.getSpreadJoin());
+    QVERIFY(!configuration.getSpreadJoinContinuous());
+    QCOMPARE(viewer->spreadScannedPage(), -1);
+
+    viewer->setWebtoonSlicing(slicingBefore);
+    configuration.setSpreadJoin(joinBefore);
+    configuration.setSpreadJoinContinuous(joinContinuousBefore);
+    viewer->onSpreadOptionsChanged();
+    viewer->setSpreadPanelVisible(panelBefore);
+}
+
+// spread-join: turning the automatic join off drops the automatic pairs but not
+// a pair the reader joined by hand, even when the automatic scan had measured it.
+void MainWindowViewerTest::aManualJoinSurvivesTheAutoSwitchBeingTurnedOff()
+{
+    QTemporaryDir dir;
+    constexpr int pageWidth = 400;
+    constexpr int pageHeight = 600;
+    const QString path = makeOverlappingSpreadComic(dir.filePath(QStringLiteral("manual-off")),
+                                                    pageWidth, pageHeight, 24, true);
+
+    MainWindowViewer window;
+    window.show();
+    auto *viewer = window.findChild<Viewer *>(QStringLiteral("mainViewer"));
+    QVERIFY(viewer != nullptr);
+
+    Configuration &configuration = Configuration::getConfiguration();
+    const bool slicingBefore = configuration.getWebtoonSlicing();
+    const bool joinBefore = configuration.getSpreadJoin();
+    const bool joinContinuousBefore = configuration.getSpreadJoinContinuous();
+    const bool panelBefore = configuration.getSpreadPanelVisible();
+    viewer->setWebtoonSlicing(false);
+    viewer->setSpreadJoin(true);
+    configuration.setSpreadJoinContinuous(false);
+    viewer->onSpreadOptionsChanged();
+
+    auto *doublePage = findAction(window, QStringLiteral("Double page mode"));
+    QVERIFY(doublePage != nullptr);
+
+    window.openComicFromPath(path);
+    QTRY_VERIFY_WITH_TIMEOUT(viewer->numPages() == 3, 15000);
+    QTRY_VERIFY_WITH_TIMEOUT(viewer->spreadScannedPage() >= 2, 15000);
+    if (doublePage->isChecked())
+        doublePage->trigger();
+    QVERIFY(!doublePage->isChecked());
+    viewer->goTo(0);
+    QTRY_VERIFY_WITH_TIMEOUT(viewer->pixmap().height() > 0, 10000);
+    viewer->setSpreadPanelVisible(true);
+
+    auto *panel = viewer->findChild<SpreadScanPanel *>();
+    QVERIFY(panel != nullptr);
+    auto *autoJoin = panel->findChild<QCheckBox *>(QStringLiteral("spreadAutoJoinCheckBox"));
+    auto *status = panel->findChild<QLabel *>(QStringLiteral("spreadPairStatus"));
+    auto *joinLeft = panelButton(viewer, QStringLiteral("spreadJoinLeftButton"));
+    QVERIFY(autoJoin != nullptr);
+    QVERIFY(status != nullptr);
+    QVERIFY(joinLeft != nullptr);
+    QTRY_VERIFY(joinLeft->isEnabled());
+
+    const auto aspect = [&viewer] {
+        return viewer->pixmap().height() > 0
+                ? qreal(viewer->pixmap().width()) / viewer->pixmap().height()
+                : 0.0;
+    };
+    const qreal wide = qreal(pageWidth * 2) / pageHeight;
+    const qreal automaticWide = qreal(pageWidth * 2 - 24) / pageHeight;
+    const qreal single = qreal(pageWidth) / pageHeight;
+
+    // Pages 2 and 3 are the scan's spread; turning the auto join off splits them.
+    viewer->goTo(1);
+    QTRY_VERIFY_WITH_TIMEOUT(qAbs(aspect() - automaticWide) < 0.02, 20000);
+    autoJoin->click();
+    QTRY_VERIFY(!configuration.getSpreadJoin());
+    QTRY_VERIFY_WITH_TIMEOUT(qAbs(aspect() - single) < 0.02, 15000);
+
+    // The reader's own verdict on pages 1 and 2 is still made and still drawn.
+    viewer->goTo(0);
+    QTRY_VERIFY_WITH_TIMEOUT(qAbs(aspect() - single) < 0.02, 15000);
+    QTRY_VERIFY(joinLeft->isEnabled());
+    joinLeft->click();
+    QTRY_VERIFY_WITH_TIMEOUT(qAbs(aspect() - wide) < 0.02, 15000);
+    QVERIFY(status->text().contains(QStringLiteral("joined by hand")));
+
+    autoJoin->click();
+    QTRY_VERIFY(configuration.getSpreadJoin());
+    QTRY_VERIFY_WITH_TIMEOUT(qAbs(aspect() - wide) < 0.02, 15000);
+    QVERIFY(status->text().contains(QStringLiteral("joined by hand")));
+
+    viewer->setWebtoonSlicing(slicingBefore);
+    viewer->setSpreadJoin(joinBefore);
+    configuration.setSpreadJoinContinuous(joinContinuousBefore);
+    viewer->onSpreadOptionsChanged();
+    viewer->setSpreadPanelVisible(panelBefore);
+}
+
+// spread-join: a forced pair is grouped and composed in double page mode with the
+// automatic scan switched off, including on landscape pages the scan would skip.
+void MainWindowViewerTest::manualJoinWorksInDoublePageWithAutomaticJoiningOff()
+{
+    QTemporaryDir dir;
+    constexpr int pageWidth = 600;
+    constexpr int pageHeight = 400;
+    const QString path = makeZipComic(dir.filePath(QStringLiteral("wide-off.cbz")), pageWidth, pageHeight, 3, Qt::gray);
+
+    MainWindowViewer window;
+    window.show();
+    auto *viewer = window.findChild<Viewer *>(QStringLiteral("mainViewer"));
+    QVERIFY(viewer != nullptr);
+
+    Configuration &configuration = Configuration::getConfiguration();
+    const bool slicingBefore = configuration.getWebtoonSlicing();
+    const bool joinBefore = configuration.getSpreadJoin();
+    const bool joinContinuousBefore = configuration.getSpreadJoinContinuous();
+    const bool panelBefore = configuration.getSpreadPanelVisible();
+    const bool coverBefore = configuration.getSettings()->value(COVER_IS_SP, true).toBool();
+    configuration.getSettings()->setValue(COVER_IS_SP, true);
+    viewer->setWebtoonSlicing(false);
+    viewer->setContinuousScroll(false);
+    configuration.setSpreadJoin(false);
+    configuration.setSpreadJoinContinuous(false);
+    viewer->onSpreadOptionsChanged();
+
+    window.openComicFromPath(path);
+    QTRY_VERIFY_WITH_TIMEOUT(viewer->numPages() == 3, 15000);
+
+    auto *doublePage = findAction(window, QStringLiteral("Double page mode"));
+    QVERIFY(doublePage != nullptr);
+    QTRY_VERIFY(doublePage->isEnabled());
+    if (!doublePage->isChecked())
+        doublePage->trigger();
+    QTRY_VERIFY(doublePage->isChecked());
+    viewer->goTo(0);
+    QTRY_VERIFY_WITH_TIMEOUT(viewer->pixmap().height() > 0, 10000);
+    viewer->setSpreadPanelVisible(true);
+
+    auto *joinLeft = panelButton(viewer, QStringLiteral("spreadJoinLeftButton"));
+    QVERIFY(joinLeft != nullptr);
+    QTRY_VERIFY(joinLeft->isEnabled());
+    const auto aspect = [&viewer] {
+        return viewer->pixmap().height() > 0
+                ? qreal(viewer->pixmap().width()) / viewer->pixmap().height()
+                : 0.0;
+    };
+    const qreal single = qreal(pageWidth) / pageHeight;
+    const qreal wide = qreal(pageWidth * 2) / pageHeight;
+
+    QTRY_VERIFY_WITH_TIMEOUT(qAbs(aspect() - single) < 0.02, 15000);
+    joinLeft->click();
+    QTRY_VERIFY_WITH_TIMEOUT(qAbs(aspect() - wide) < 0.02, 15000);
+
+    viewer->setWebtoonSlicing(slicingBefore);
+    configuration.setSpreadJoin(joinBefore);
+    configuration.setSpreadJoinContinuous(joinContinuousBefore);
+    viewer->onSpreadOptionsChanged();
+    viewer->setSpreadPanelVisible(panelBefore);
+    configuration.getSettings()->setValue(COVER_IS_SP, coverBefore);
+}
+
+// spread-join: continuous scroll has its own automatic switch, and turning it
+// off still lays out a pair the reader joined by hand as one picture.
+void MainWindowViewerTest::manualJoinWorksInContinuousScrollWithAutomaticJoiningOff()
+{
+    QTemporaryDir dir;
+    constexpr int pageWidth = 400;
+    constexpr int pageHeight = 600;
+    const QString path = makeZipComic(dir.filePath(QStringLiteral("scroll-off.cbz")), pageWidth, pageHeight, 3, Qt::gray);
+
+    MainWindowViewer window;
+    window.show();
+    auto *viewer = window.findChild<Viewer *>(QStringLiteral("mainViewer"));
+    QVERIFY(viewer != nullptr);
+
+    Configuration &configuration = Configuration::getConfiguration();
+    const bool slicingBefore = configuration.getWebtoonSlicing();
+    const bool joinBefore = configuration.getSpreadJoin();
+    const bool joinContinuousBefore = configuration.getSpreadJoinContinuous();
+    const bool panelBefore = configuration.getSpreadPanelVisible();
+    viewer->setWebtoonSlicing(false);
+    viewer->setContinuousScroll(false);
+    configuration.setSpreadJoin(false);
+    configuration.setSpreadJoinContinuous(false);
+    viewer->onSpreadOptionsChanged();
+
+    window.openComicFromPath(path);
+    QTRY_VERIFY_WITH_TIMEOUT(viewer->numPages() == 3, 15000);
+    viewer->goTo(0);
+    QTRY_VERIFY_WITH_TIMEOUT(viewer->pixmap().height() > 0, 10000);
+    viewer->setSpreadPanelVisible(true);
+
+    auto *joinLeft = panelButton(viewer, QStringLiteral("spreadJoinLeftButton"));
+    QVERIFY(joinLeft != nullptr);
+    QTRY_VERIFY(joinLeft->isEnabled());
+    joinLeft->click();
+    QTRY_VERIFY_WITH_TIMEOUT(viewer->pixmap().height() > 0 &&
+                                     qAbs(qreal(viewer->pixmap().width()) / viewer->pixmap().height() - qreal(pageWidth * 2) / pageHeight) < 0.02,
+                             15000);
+
+    auto *model = viewer->findChild<ContinuousViewModel *>();
+    QVERIFY(model != nullptr);
+    viewer->setContinuousScroll(true);
+    QVERIFY(!configuration.getSpreadJoinContinuous());
+    QTRY_VERIFY(model->pageIsHidden(1));
+
+    viewer->setContinuousScroll(false);
+    viewer->setWebtoonSlicing(slicingBefore);
+    configuration.setSpreadJoin(joinBefore);
+    configuration.setSpreadJoinContinuous(joinContinuousBefore);
+    viewer->onSpreadOptionsChanged();
+    viewer->setSpreadPanelVisible(panelBefore);
 }
 
 // spread-join: a manual double page offset used to suspend the grouping for good,
@@ -13186,6 +13735,220 @@ void MainWindowViewerTest::panelAutoJoinSwitchWritesTheSetting()
     viewer->setSpreadJoin(joinBefore);
     Configuration::getConfiguration().setSpreadJoinContinuous(joinContinuousBefore);
     Configuration::getConfiguration().setSpreadPanelVisible(panelBefore);
+}
+
+// spread-join: the cross-page block shows the paged and the continuous automatic
+// join switches in every reading mode, and each one writes its own setting.
+void MainWindowViewerTest::panelShowsBothAutoJoinSwitchesInEveryReadingMode()
+{
+    QTemporaryDir dir;
+    const QString path = makeZipComic(dir.filePath(QStringLiteral("manga.cbz")), 400, 600, 24, Qt::white);
+
+    MainWindowViewer window;
+    window.show();
+    auto *viewer = window.findChild<Viewer *>(QStringLiteral("mainViewer"));
+    QVERIFY(viewer != nullptr);
+    auto *panel = viewer->findChild<SpreadScanPanel *>();
+    QVERIFY(panel != nullptr);
+
+    Configuration &configuration = Configuration::getConfiguration();
+    const bool slicingBefore = configuration.getWebtoonSlicing();
+    const bool joinBefore = configuration.getSpreadJoin();
+    const bool joinContinuousBefore = configuration.getSpreadJoinContinuous();
+    const bool panelBefore = configuration.getSpreadPanelVisible();
+    const bool continuousModeBefore = configuration.getContinuousScroll();
+    const auto restore = qScopeGuard([&] {
+        viewer->setContinuousScrollWithoutStoringSetting(continuousModeBefore);
+        viewer->setWebtoonSlicing(slicingBefore);
+        configuration.setSpreadJoin(joinBefore);
+        configuration.setSpreadJoinContinuous(joinContinuousBefore);
+        viewer->onSpreadOptionsChanged();
+        viewer->setSpreadPanelVisible(panelBefore);
+    });
+    viewer->setContinuousScrollWithoutStoringSetting(false);
+    viewer->setWebtoonSlicing(false);
+    configuration.setSpreadJoin(true);
+    configuration.setSpreadJoinContinuous(false);
+    viewer->onSpreadOptionsChanged();
+
+    window.openComicFromPath(path);
+    QTRY_VERIFY_WITH_TIMEOUT(viewer->numPages() == 24, 20000);
+    viewer->setSpreadPanelVisible(true);
+    QTRY_VERIFY_WITH_TIMEOUT(panel->isVisible(), 20000);
+
+    auto *pagedBox = panel->findChild<QCheckBox *>(QStringLiteral("spreadAutoJoinCheckBox"));
+    auto *continuousBox = panel->findChild<QCheckBox *>(QStringLiteral("spreadAutoJoinContinuousCheckBox"));
+    QVERIFY(pagedBox != nullptr);
+    QVERIFY(continuousBox != nullptr);
+    QVERIFY(pagedBox->isVisible());
+    QVERIFY(continuousBox->isVisible());
+    QVERIFY(pagedBox->isEnabled());
+    QVERIFY(continuousBox->isEnabled());
+    QVERIFY(pagedBox->isChecked());
+    QVERIFY(!continuousBox->isChecked());
+
+    // In paged reading the continuous switch still writes its own setting.
+    continuousBox->click();
+    QTRY_VERIFY(configuration.getSpreadJoinContinuous());
+    QVERIFY(continuousBox->isChecked());
+    QVERIFY(pagedBox->isChecked());
+    QVERIFY(configuration.getSpreadJoin());
+
+    // Both stay on the panel in continuous scroll, and the paged switch still writes
+    // its own setting there.
+    viewer->setContinuousScrollWithoutStoringSetting(true);
+    QTRY_VERIFY(panel->isVisible());
+    QVERIFY(pagedBox->isVisible());
+    QVERIFY(continuousBox->isVisible());
+    QVERIFY(pagedBox->isChecked());
+    QVERIFY(continuousBox->isChecked());
+
+    pagedBox->click();
+    QTRY_VERIFY(!configuration.getSpreadJoin());
+    QVERIFY(!pagedBox->isChecked());
+    QVERIFY(continuousBox->isChecked());
+    QVERIFY(configuration.getSpreadJoinContinuous());
+    auto *joinAction = actionWithId(window, QStringLiteral(SPREAD_JOIN_ACTION_Y));
+    QVERIFY(joinAction != nullptr);
+    QVERIFY(!joinAction->isChecked());
+
+    // Changes written by the options reach both boxes.
+    configuration.setSpreadJoin(true);
+    configuration.setSpreadJoinContinuous(false);
+    viewer->onSpreadOptionsChanged();
+    QTRY_VERIFY(pagedBox->isChecked());
+    QVERIFY(!continuousBox->isChecked());
+    QVERIFY(pagedBox->isEnabled());
+    QVERIFY(continuousBox->isEnabled());
+}
+
+// spread-join: the scan belongs to the reading mode on screen. With paged auto join
+// off it does not scan there even when continuous scroll's switch is on.
+void MainWindowViewerTest::theScanFollowsTheAutoJoinSwitchOfTheReadingMode()
+{
+    QTemporaryDir dir;
+    const QString path = makeZipComic(dir.filePath(QStringLiteral("scan-mode.cbz")), 400, 600, 40, Qt::white);
+
+    MainWindowViewer window;
+    window.show();
+    auto *viewer = window.findChild<Viewer *>(QStringLiteral("mainViewer"));
+    QVERIFY(viewer != nullptr);
+    auto *panel = viewer->findChild<SpreadScanPanel *>();
+    QVERIFY(panel != nullptr);
+    auto *progressBar = panel->findChild<QProgressBar *>();
+    QVERIFY(progressBar != nullptr);
+
+    Configuration &configuration = Configuration::getConfiguration();
+    const bool slicingBefore = configuration.getWebtoonSlicing();
+    const bool joinBefore = configuration.getSpreadJoin();
+    const bool joinContinuousBefore = configuration.getSpreadJoinContinuous();
+    const bool panelBefore = configuration.getSpreadPanelVisible();
+    const bool continuousModeBefore = configuration.getContinuousScroll();
+    const auto restore = qScopeGuard([&] {
+        viewer->setContinuousScrollWithoutStoringSetting(continuousModeBefore);
+        viewer->setWebtoonSlicing(slicingBefore);
+        configuration.setSpreadJoin(joinBefore);
+        configuration.setSpreadJoinContinuous(joinContinuousBefore);
+        viewer->onSpreadOptionsChanged();
+        viewer->setSpreadPanelVisible(panelBefore);
+    });
+    viewer->setContinuousScrollWithoutStoringSetting(false);
+    viewer->setWebtoonSlicing(false);
+    configuration.setSpreadJoin(false);
+    configuration.setSpreadJoinContinuous(true);
+    viewer->onSpreadOptionsChanged();
+
+    QSignalSpy progress(panel, &SpreadScanPanel::progressChanged);
+    QSignalSpy loaded(viewer, &Viewer::comicLoaded);
+    window.openComicFromPath(path);
+    QTRY_VERIFY_WITH_TIMEOUT(viewer->numPages() == 40 && !loaded.isEmpty(), 20000);
+    viewer->setSpreadPanelVisible(true);
+    QTRY_VERIFY_WITH_TIMEOUT(panel->isVisible(), 20000);
+    QTest::qWait(400);
+    QVERIFY(!viewer->isSpreadScanActive());
+    QCOMPARE(viewer->spreadScannedPage(), -1);
+    QCOMPARE(progress.count(), 0);
+    QVERIFY(!progressBar->isVisible());
+    auto *status = panel->findChild<QLabel *>(QStringLiteral("spreadPairStatus"));
+    QVERIFY(status != nullptr);
+    QVERIFY2(status->text().contains(QStringLiteral("automatic joining is off")), qPrintable(status->text()));
+
+    // Switching to continuous scroll starts its own scan.
+    viewer->setContinuousScrollWithoutStoringSetting(true);
+    QTRY_VERIFY(viewer->isSpreadScanActive());
+    QTRY_VERIFY_WITH_TIMEOUT(progress.count() > 0, 20000);
+
+    // Switching back to paged reading where auto join is off stops it and hides progress.
+    viewer->setContinuousScrollWithoutStoringSetting(false);
+    QVERIFY(!viewer->isSpreadScanActive());
+    QCOMPARE(viewer->spreadScannedPage(), -1);
+    QTRY_VERIFY(!progressBar->isVisible());
+    const int reportsAtStop = progress.count();
+    QTest::qWait(300);
+    QCOMPARE(progress.count(), reportsAtStop);
+
+    // The paged switch starts the scan again in paged reading.
+    auto *pagedBox = panel->findChild<QCheckBox *>(QStringLiteral("spreadAutoJoinCheckBox"));
+    QVERIFY(pagedBox != nullptr);
+    pagedBox->click();
+    QTRY_VERIFY(configuration.getSpreadJoin());
+    QTRY_VERIFY(viewer->isSpreadScanActive());
+    QTRY_VERIFY_WITH_TIMEOUT(viewer->spreadScannedPage() >= 39, 20000);
+    QVERIFY(!viewer->isSpreadScanActive());
+}
+
+// spread-join: the page-mark mode suppresses every spread join. In continuous scroll it must
+// also stop the continuous automatic scan instead of letting it run behind the mark rail, and
+// leaving the mode resumes the scan when its switch is still on.
+void MainWindowViewerTest::markModeStopsTheSpreadScanInContinuousScroll()
+{
+    QTemporaryDir dir;
+    const QString path = makeZipComic(dir.filePath(QStringLiteral("mark-no-scan.cbz")), 400, 600, 80, Qt::white);
+
+    MainWindowViewer window;
+    window.resize(1200, 900);
+    window.show();
+    auto *viewer = window.findChild<Viewer *>(QStringLiteral("mainViewer"));
+    QVERIFY(viewer != nullptr);
+
+    Configuration &configuration = Configuration::getConfiguration();
+    const bool slicingBefore = configuration.getWebtoonSlicing();
+    const bool joinBefore = configuration.getSpreadJoin();
+    const bool joinContinuousBefore = configuration.getSpreadJoinContinuous();
+    const bool panelBefore = configuration.getSpreadPanelVisible();
+    const bool continuousModeBefore = configuration.getContinuousScroll();
+    const auto restore = qScopeGuard([&] {
+        if (viewer->isMarkMode())
+            viewer->setMarkMode(false);
+        viewer->setContinuousScrollWithoutStoringSetting(continuousModeBefore);
+        viewer->setWebtoonSlicing(slicingBefore);
+        configuration.setSpreadJoin(joinBefore);
+        configuration.setSpreadJoinContinuous(joinContinuousBefore);
+        viewer->onSpreadOptionsChanged();
+        viewer->setSpreadPanelVisible(panelBefore);
+    });
+
+    viewer->setContinuousScrollWithoutStoringSetting(false);
+    viewer->setWebtoonSlicing(false);
+    configuration.setSpreadJoin(false);
+    configuration.setSpreadJoinContinuous(true);
+    viewer->onSpreadOptionsChanged();
+
+    QSignalSpy loaded(viewer, &Viewer::comicLoaded);
+    window.openComicFromPath(path);
+    QTRY_VERIFY_WITH_TIMEOUT(viewer->numPages() == 80 && !loaded.isEmpty(), 20000);
+    // Switching to continuous scroll starts its own scan (the paged switch is off).
+    viewer->setContinuousScrollWithoutStoringSetting(true);
+    QTRY_VERIFY_WITH_TIMEOUT(viewer->isSpreadScanActive(), 20000);
+
+    viewer->setMarkMode(true);
+    QVERIFY(viewer->isMarkMode());
+    QVERIFY(!viewer->isSpreadScanActive());
+    QCOMPARE(viewer->spreadScannedPage(), -1);
+
+    viewer->setMarkMode(false);
+    QVERIFY(!viewer->isMarkMode());
+    QTRY_VERIFY_WITH_TIMEOUT(viewer->isSpreadScanActive(), 20000);
 }
 
 // The pane has one tool window. A page manga's cross-page tools are a block of
@@ -15326,49 +16089,60 @@ void MainWindowViewerTest::comparisonKeyLayoutToggleAndSwitch()
     QTRY_VERIFY_WITH_TIMEOUT(!rightViewer->isVisible(), 10000);
 }
 
-// The merge dialog names the two originals and starts with both kept: the choice is about this
-// merge, and it is not remembered from the last one.
+// The export dialog names what it will write and starts with both originals kept: the deletion
+// choice is about this export and is never remembered from the last one.
 void MainWindowViewerTest::comparisonMergeDialogNamesTheOriginals()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
 
-    Compare::Dupl::MergePlan plan;
+    Compare::Dupl::ExportDialogPlan plan;
     plan.leftPath = dir.filePath(QStringLiteral("left.cbz"));
-    plan.leftKept = 3;
     plan.leftPages = 4;
+    plan.leftSaved = 2;
+    plan.leftKept = 3;
     plan.rightPath = dir.filePath(QStringLiteral("right.cbz"));
-    plan.rightKept = 2;
     plan.rightPages = 4;
-    plan.leftIsBookA = true;
+    plan.rightSaved = 1;
+    plan.rightKept = 2;
 
     {
-        Compare::Dupl::MergeDialog dialog(plan);
-        auto *target = dialog.findChild<QLabel *>(QStringLiteral("duplMergeTarget"));
-        auto *leftName = dialog.findChild<QLabel *>(QStringLiteral("duplMergeLeftName"));
-        auto *rightName = dialog.findChild<QLabel *>(QStringLiteral("duplMergeRightName"));
-        auto *retain = dialog.findChild<QLabel *>(QStringLiteral("duplMergeRetainHint"));
-        auto *folder = dialog.findChild<QLabel *>(QStringLiteral("duplMergeFolder"));
-        auto *leftBox = dialog.findChild<QCheckBox *>(QStringLiteral("duplMergeDeleteLeft"));
-        auto *rightBox = dialog.findChild<QCheckBox *>(QStringLiteral("duplMergeDeleteRight"));
-        QVERIFY(target != nullptr);
-        QVERIFY(leftName != nullptr);
-        QVERIFY(rightName != nullptr);
+        Compare::Dupl::ExportDialog dialog(plan);
+        auto *summary = dialog.findChild<QLabel *>(QStringLiteral("duplExportSummary"));
+        auto *retain = dialog.findChild<QLabel *>(QStringLiteral("duplExportRetainHint"));
+        auto *marker = dialog.findChild<QLabel *>(QStringLiteral("duplExportMergedTargetMarker"));
+        auto *directory = dialog.findChild<QLabel *>(QStringLiteral("duplExportMergedTargetDirectory"));
+        auto *fileName = dialog.findChild<QLabel *>(QStringLiteral("duplExportMergedTargetName"));
+        auto *extension = dialog.findChild<QLabel *>(QStringLiteral("duplExportMergedTargetExtension"));
+        auto *leftBox = dialog.findChild<QCheckBox *>(QStringLiteral("duplExportDeleteLeft"));
+        auto *rightBox = dialog.findChild<QCheckBox *>(QStringLiteral("duplExportDeleteRight"));
+        auto *tabs = dialog.findChild<QTabWidget *>(QStringLiteral("duplExportTabs"));
+        QVERIFY(summary != nullptr);
         QVERIFY(retain != nullptr);
-        QVERIFY(folder != nullptr);
+        QVERIFY(marker != nullptr);
+        QVERIFY(directory != nullptr);
+        QVERIFY(fileName != nullptr);
+        QVERIFY(extension != nullptr);
         QVERIFY(leftBox != nullptr);
         QVERIFY(rightBox != nullptr);
+        QVERIFY(tabs != nullptr);
 
-        QVERIFY2(target->text().contains(QStringLiteral("left + right.cbz")), qPrintable(target->text()));
-        QVERIFY2(folder->text().contains(QDir::toNativeSeparators(dir.path())), qPrintable(folder->text()));
-        QVERIFY2(leftName->text().contains(QStringLiteral("left.cbz")), qPrintable(leftName->text()));
-        QVERIFY2(rightName->text().contains(QStringLiteral("right.cbz")), qPrintable(rightName->text()));
+        QCOMPARE(tabs->count(), 1);
+        QCOMPARE(dialog.exportLayout(), Compare::Dupl::ExportLayout::Merged);
+        QCOMPARE(dialog.exportContent(), Compare::Dupl::ExportContent::NotDeleted);
+        QVERIFY2(summary->text().contains(QStringLiteral("5 of 8")), qPrintable(summary->text()));
+        QCOMPARE(marker->text(), QStringLiteral("New file:"));
+        QString expectedDirectory = QDir::toNativeSeparators(dir.path());
+        if (!expectedDirectory.endsWith(QDir::separator()))
+            expectedDirectory += QDir::separator();
+        QCOMPARE(directory->text(), expectedDirectory);
+        QCOMPARE(fileName->text(), QStringLiteral("left + right"));
+        QCOMPARE(extension->text(), QStringLiteral(".cbz"));
         QVERIFY2(retain->text().contains(QStringLiteral("kept by default")), qPrintable(retain->text()));
-        // Both comics share a folder: there is nothing to choose and the merge writes there.
-        QVERIFY(dialog.findChild<QRadioButton *>(QStringLiteral("duplMergeFolderLeft")) == nullptr);
-        QCOMPARE(dialog.targetDirectory(), dir.path());
+        QCOMPARE(dialog.targetDirectory(Compare::Dupl::ExportSlot::Merged), dir.path());
+        QCOMPARE(dialog.targetFileName(Compare::Dupl::ExportSlot::Merged), QStringLiteral("left + right.cbz"));
 
-        // Nothing is checked unless the user does it, for this merge only.
+        // Nothing is checked unless the user does it, for this export only.
         QVERIFY(!leftBox->isChecked());
         QVERIFY(!rightBox->isChecked());
         QVERIFY(!dialog.deleteLeft());
@@ -15381,57 +16155,333 @@ void MainWindowViewerTest::comparisonMergeDialogNamesTheOriginals()
 
     {
         // A second dialog starts from the same place, whatever the first one asked for.
-        Compare::Dupl::MergeDialog dialog(plan);
+        Compare::Dupl::ExportDialog dialog(plan);
         QVERIFY(!dialog.deleteLeft());
         QVERIFY(!dialog.deleteRight());
     }
+}
 
-    // Two comics in different folders: the new file can go with either, and the dialog starts on
-    // the folder the merge used to pick, the one of the first book.
-    QTemporaryDir other;
-    QVERIFY(other.isValid());
-    Compare::Dupl::MergePlan split = plan;
-    split.rightPath = other.filePath(QStringLiteral("right.cbz"));
+// compare-dupl: the dialog shows one settings page when the export writes one merged archive and
+// two tabs when it writes two archives. The three pages hold independent values, the content
+// rule changes the counts live, and an invalid name keeps the export button off.
+void MainWindowViewerTest::comparisonExportDialogShowsOneOrTwoSettingsTabs()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QVERIFY(QDir(dir.path()).mkpath(QStringLiteral("left-out")));
+    QVERIFY(QDir(dir.path()).mkpath(QStringLiteral("right-out")));
+    QVERIFY(QDir(dir.path()).mkpath(QStringLiteral("merged-out")));
 
-    {
-        Compare::Dupl::MergeDialog dialog(split);
-        auto *target = dialog.findChild<QLabel *>(QStringLiteral("duplMergeTarget"));
-        auto *left = dialog.findChild<QRadioButton *>(QStringLiteral("duplMergeFolderLeft"));
-        auto *right = dialog.findChild<QRadioButton *>(QStringLiteral("duplMergeFolderRight"));
-        auto *paths = dialog.findChild<QLabel *>(QStringLiteral("duplMergeFolderPaths"));
-        QVERIFY(target != nullptr);
-        QVERIFY(left != nullptr);
-        QVERIFY(right != nullptr);
-        QVERIFY(paths != nullptr);
-        QVERIFY2(paths->text().contains(QDir::toNativeSeparators(dir.path())), qPrintable(paths->text()));
-        QVERIFY2(paths->text().contains(QDir::toNativeSeparators(other.path())), qPrintable(paths->text()));
+    Compare::Dupl::ExportDialogPlan plan;
+    plan.leftPath = dir.filePath(QStringLiteral("left.cbz"));
+    plan.leftPages = 4;
+    plan.leftSaved = 2;
+    plan.leftKept = 3;
+    plan.rightPath = dir.filePath(QStringLiteral("right.cbz"));
+    plan.rightPages = 4;
+    plan.rightSaved = 1;
+    plan.rightKept = 2;
 
-        // A is on the left, so its folder is the one the dialog starts on.
-        QVERIFY(left->isChecked());
-        QVERIFY(!right->isChecked());
-        QCOMPARE(dialog.targetDirectory(), dir.path());
-        QVERIFY2(target->text().contains(QStringLiteral("left + right.cbz")), qPrintable(target->text()));
+    Compare::Dupl::ExportDialog dialog(plan);
+    auto *tabs = dialog.findChild<QTabWidget *>(QStringLiteral("duplExportTabs"));
+    auto *summary = dialog.findChild<QLabel *>(QStringLiteral("duplExportSummary"));
+    auto *warning = dialog.findChild<QLabel *>(QStringLiteral("duplExportWarning"));
+    auto *accept = dialog.findChild<QPushButton *>(QStringLiteral("duplExportAccept"));
+    auto *separate = dialog.findChild<QRadioButton *>(QStringLiteral("duplExportLayoutSeparate"));
+    auto *merged = dialog.findChild<QRadioButton *>(QStringLiteral("duplExportLayoutMerged"));
+    auto *savedOnly = dialog.findChild<QRadioButton *>(QStringLiteral("duplExportContentSavedOnly"));
+    auto *notDeleted = dialog.findChild<QRadioButton *>(QStringLiteral("duplExportContentNotDeleted"));
+    auto *leftFolder = dialog.findChild<QLineEdit *>(QStringLiteral("duplExportLeftFolder"));
+    auto *rightFolder = dialog.findChild<QLineEdit *>(QStringLiteral("duplExportRightFolder"));
+    auto *mergedFolder = dialog.findChild<QLineEdit *>(QStringLiteral("duplExportMergedFolder"));
+    auto *leftName = dialog.findChild<QPlainTextEdit *>(QStringLiteral("duplExportLeftFileName"));
+    auto *rightName = dialog.findChild<QPlainTextEdit *>(QStringLiteral("duplExportRightFileName"));
+    auto *mergedName = dialog.findChild<QPlainTextEdit *>(QStringLiteral("duplExportMergedFileName"));
+    QVERIFY(tabs != nullptr);
+    QVERIFY(summary != nullptr);
+    QVERIFY(warning != nullptr);
+    QVERIFY(accept != nullptr);
+    QVERIFY(separate != nullptr);
+    QVERIFY(merged != nullptr);
+    QVERIFY(savedOnly != nullptr);
+    QVERIFY(notDeleted != nullptr);
+    QVERIFY(leftFolder != nullptr);
+    QVERIFY(rightFolder != nullptr);
+    QVERIFY(mergedFolder != nullptr);
+    QVERIFY(leftName != nullptr);
+    QVERIFY(rightName != nullptr);
+    QVERIFY(mergedName != nullptr);
 
-        // Choosing the right comic's folder moves the file there, and the name follows the
-        // folder in case that one already has a file with it.
-        right->setChecked(true);
-        QVERIFY(!left->isChecked());
-        QCOMPARE(dialog.targetDirectory(), other.path());
-        QVERIFY2(target->text().contains(QStringLiteral("left + right.cbz")), qPrintable(target->text()));
+    // One archive: one settings page, the merged one.
+    QCOMPARE(tabs->count(), 1);
+    QCOMPARE(tabs->currentWidget()->objectName(), QStringLiteral("duplExportMergedPage"));
+    mergedFolder->setText(dir.filePath(QStringLiteral("merged-out")));
+    mergedName->setPlainText(QStringLiteral("both pages"));
+
+    // Two archives: two tabs, left and right. Their values are separate from each other and
+    // from the merged page.
+    separate->setChecked(true);
+    QCOMPARE(tabs->count(), 2);
+    QCOMPARE(tabs->widget(0)->objectName(), QStringLiteral("duplExportLeftPage"));
+    QCOMPARE(tabs->widget(1)->objectName(), QStringLiteral("duplExportRightPage"));
+    QVERIFY(leftName->toPlainText().isEmpty());
+    QVERIFY(rightName->toPlainText().isEmpty());
+    leftFolder->setText(dir.filePath(QStringLiteral("left-out")));
+    leftName->setPlainText(QStringLiteral("left pages"));
+    rightFolder->setText(dir.filePath(QStringLiteral("right-out")));
+    rightName->setPlainText(QStringLiteral("right pages"));
+    QCOMPARE(dialog.targetDirectory(Compare::Dupl::ExportSlot::Left), dir.filePath(QStringLiteral("left-out")));
+    QCOMPARE(dialog.targetFileName(Compare::Dupl::ExportSlot::Left), QStringLiteral("left pages.cbz"));
+    QCOMPARE(dialog.targetDirectory(Compare::Dupl::ExportSlot::Right), dir.filePath(QStringLiteral("right-out")));
+    QCOMPARE(dialog.targetFileName(Compare::Dupl::ExportSlot::Right), QStringLiteral("right pages.cbz"));
+    QCOMPARE(dialog.targetDirectory(Compare::Dupl::ExportSlot::Merged), dir.filePath(QStringLiteral("merged-out")));
+    QCOMPARE(dialog.targetFileName(Compare::Dupl::ExportSlot::Merged), QStringLiteral("both pages.cbz"));
+    QVERIFY2(summary->text().contains(QStringLiteral("3 of 4")), qPrintable(summary->text()));
+    QVERIFY2(summary->text().contains(QStringLiteral("2 of 4")), qPrintable(summary->text()));
+
+    // The content rule changes only what is counted and exported, not the three values.
+    savedOnly->setChecked(true);
+    QVERIFY2(summary->text().contains(QStringLiteral("2 of 4")), qPrintable(summary->text()));
+    QVERIFY2(summary->text().contains(QStringLiteral("1 of 4")), qPrintable(summary->text()));
+    QCOMPARE(dialog.exportContent(), Compare::Dupl::ExportContent::SavedOnly);
+    notDeleted->setChecked(true);
+
+    // Back to one merged page, then to two: the values were kept in their own pages.
+    merged->setChecked(true);
+    QCOMPARE(tabs->count(), 1);
+    QCOMPARE(tabs->currentWidget()->objectName(), QStringLiteral("duplExportMergedPage"));
+    QCOMPARE(mergedName->toPlainText(), QStringLiteral("both pages"));
+    separate->setChecked(true);
+    QCOMPARE(tabs->count(), 2);
+    QCOMPARE(leftName->toPlainText(), QStringLiteral("left pages"));
+    QCOMPARE(rightName->toPlainText(), QStringLiteral("right pages"));
+
+    // A separator is not a file name: the dialog says why and keeps the export button off.
+    leftName->setPlainText(QStringLiteral("bad/name"));
+    QVERIFY(!accept->isEnabled());
+    QVERIFY(!warning->isHidden());
+    QVERIFY(!warning->text().isEmpty());
+    leftName->setPlainText(QStringLiteral("left pages"));
+    QVERIFY(accept->isEnabled());
+    QVERIFY(warning->isHidden());
+
+    const Compare::Dupl::ExportPreferences chosen = dialog.preferences();
+    QCOMPARE(chosen.layout, Compare::Dupl::ExportLayout::Separate);
+    QCOMPARE(chosen.content, Compare::Dupl::ExportContent::NotDeleted);
+    QCOMPARE(chosen.destination(Compare::Dupl::ExportSlot::Left).fileName, QStringLiteral("left pages"));
+    QCOMPARE(chosen.destination(Compare::Dupl::ExportSlot::Right).fileName, QStringLiteral("right pages"));
+    QCOMPARE(chosen.destination(Compare::Dupl::ExportSlot::Merged).fileName, QStringLiteral("both pages"));
+}
+
+// compare-dupl: two separate archives aimed at the same folder and name reserve different targets,
+// and the live preview shows the same numbered name the export will write.
+void MainWindowViewerTest::exportPreviewReservesSeparateTargetNames()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QVERIFY(QDir(dir.path()).mkpath(QStringLiteral("out")));
+
+    Compare::Dupl::ExportDialogPlan plan;
+    plan.leftPath = dir.filePath(QStringLiteral("left.cbz"));
+    plan.leftPages = 4;
+    plan.leftSaved = 2;
+    plan.leftKept = 3;
+    plan.rightPath = dir.filePath(QStringLiteral("right.cbz"));
+    plan.rightPages = 4;
+    plan.rightSaved = 1;
+    plan.rightKept = 2;
+
+    Compare::Dupl::ExportDialog dialog(plan);
+    dialog.show();
+    QApplication::processEvents();
+
+    auto *separate = dialog.findChild<QRadioButton *>(QStringLiteral("duplExportLayoutSeparate"));
+    auto *leftFolder = dialog.findChild<QLineEdit *>(QStringLiteral("duplExportLeftFolder"));
+    auto *rightFolder = dialog.findChild<QLineEdit *>(QStringLiteral("duplExportRightFolder"));
+    auto *leftName = dialog.findChild<QPlainTextEdit *>(QStringLiteral("duplExportLeftFileName"));
+    auto *rightName = dialog.findChild<QPlainTextEdit *>(QStringLiteral("duplExportRightFileName"));
+    auto *leftStem = dialog.findChild<QLabel *>(QStringLiteral("duplExportLeftTargetName"));
+    auto *rightStem = dialog.findChild<QLabel *>(QStringLiteral("duplExportRightTargetName"));
+    auto *leftExtension = dialog.findChild<QLabel *>(QStringLiteral("duplExportLeftTargetExtension"));
+    auto *rightExtension = dialog.findChild<QLabel *>(QStringLiteral("duplExportRightTargetExtension"));
+    QVERIFY(separate != nullptr);
+    QVERIFY(leftFolder != nullptr);
+    QVERIFY(rightFolder != nullptr);
+    QVERIFY(leftName != nullptr);
+    QVERIFY(rightName != nullptr);
+    QVERIFY(leftStem != nullptr);
+    QVERIFY(rightStem != nullptr);
+    QVERIFY(leftExtension != nullptr);
+    QVERIFY(rightExtension != nullptr);
+
+    separate->setChecked(true);
+    const QString output = dir.filePath(QStringLiteral("out"));
+    leftFolder->setText(output);
+    rightFolder->setText(output);
+    leftName->setPlainText(QStringLiteral("same name"));
+    rightName->setPlainText(QStringLiteral("same name"));
+    QCoreApplication::processEvents();
+
+    QCOMPARE(leftStem->text(), QStringLiteral("same name"));
+    QCOMPARE(leftExtension->text(), QStringLiteral(".cbz"));
+    QCOMPARE(rightStem->text(), QStringLiteral("same name (2)"));
+    QCOMPARE(rightExtension->text(), QStringLiteral(".cbz"));
+}
+
+// compare-dupl: the export target is split into separately selectable lines, and a long file name
+// is edited in a wrapping multi-line box that keeps one legal name.
+void MainWindowViewerTest::exportDialogTargetSplitsIntoCopiedLinesAndFileNameWraps()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+
+    const QString leftBase = QStringLiteral("a very long left book title with plenty of words for wrapping the export preview");
+    const QString rightBase = QStringLiteral("a very long right book title with plenty of words for wrapping the export preview");
+    const QString leftPath = dir.filePath(leftBase + QStringLiteral(".cbz"));
+    const QString rightPath = dir.filePath(rightBase + QStringLiteral(".cbz"));
+
+    Compare::Dupl::ExportDialogPlan plan;
+    plan.leftPath = leftPath;
+    plan.leftPages = 4;
+    plan.leftSaved = 2;
+    plan.leftKept = 3;
+    plan.rightPath = rightPath;
+    plan.rightPages = 4;
+    plan.rightSaved = 1;
+    plan.rightKept = 2;
+
+    Compare::Dupl::ExportDialog dialog(plan);
+    dialog.resize(640, 760);
+    dialog.show();
+    QApplication::processEvents();
+
+    auto *nameEdit = dialog.findChild<QPlainTextEdit *>(QStringLiteral("duplExportMergedFileName"));
+    auto *marker = dialog.findChild<QLabel *>(QStringLiteral("duplExportMergedTargetMarker"));
+    auto *directory = dialog.findChild<QLabel *>(QStringLiteral("duplExportMergedTargetDirectory"));
+    auto *stem = dialog.findChild<QLabel *>(QStringLiteral("duplExportMergedTargetName"));
+    auto *extension = dialog.findChild<QLabel *>(QStringLiteral("duplExportMergedTargetExtension"));
+    auto *message = dialog.findChild<QLabel *>(QStringLiteral("duplExportMergedTargetMessage"));
+    QVERIFY(nameEdit != nullptr);
+    QVERIFY(marker != nullptr);
+    QVERIFY(directory != nullptr);
+    QVERIFY(stem != nullptr);
+    QVERIFY(extension != nullptr);
+    QVERIFY(message != nullptr);
+
+    // The file name is edited in a wrapping multi-line field that shows at least three lines.
+    QCOMPARE(nameEdit->lineWrapMode(), QPlainTextEdit::WidgetWidth);
+    QCOMPARE(nameEdit->wordWrapMode(), QTextOption::WrapAtWordBoundaryOrAnywhere);
+    QCOMPARE(nameEdit->horizontalScrollBarPolicy(), Qt::ScrollBarAlwaysOff);
+    QVERIFY(nameEdit->viewport()->height() >= 3 * QFontMetrics(nameEdit->font()).lineSpacing());
+    QVERIFY(nameEdit->toPlainText().isEmpty());
+    const QString automatic = Compare::Dupl::defaultExportFileName(Compare::Dupl::ExportSlot::Merged, leftPath, rightPath);
+    QVERIFY2(nameEdit->placeholderText().contains(automatic), qPrintable(nameEdit->placeholderText()));
+
+    // The target preview puts the marker, folder with trailing separator, name stem and extension
+    // on four separate selectable lines.
+    QCOMPARE(marker->text(), QStringLiteral("New file:"));
+    QString expectedDirectory = QDir::toNativeSeparators(dir.path());
+    if (!expectedDirectory.endsWith(QDir::separator()))
+        expectedDirectory += QDir::separator();
+    QCOMPARE(directory->text(), expectedDirectory);
+    QCOMPARE(stem->text(), leftBase + QStringLiteral(" + ") + rightBase);
+    QCOMPARE(extension->text(), QStringLiteral(".cbz"));
+    QVERIFY(marker->isVisible());
+    QVERIFY(directory->isVisible());
+    QVERIFY(stem->isVisible());
+    QVERIFY(extension->isVisible());
+    QVERIFY(!message->isVisible());
+    QVERIFY(marker->mapTo(&dialog, QPoint()).y() < directory->mapTo(&dialog, QPoint()).y());
+    QVERIFY(directory->mapTo(&dialog, QPoint()).y() < stem->mapTo(&dialog, QPoint()).y());
+    QVERIFY(stem->mapTo(&dialog, QPoint()).y() < extension->mapTo(&dialog, QPoint()).y());
+    for (QLabel *label : { marker, directory, stem, extension }) {
+        QVERIFY(label->textInteractionFlags().testFlag(Qt::TextSelectableByMouse));
+        QCOMPARE(label->textFormat(), Qt::PlainText);
+        QVERIFY(label->wordWrap());
     }
 
-    {
-        // With A on the right, A's folder is the right one and is checked first.
-        split.leftIsBookA = false;
-        Compare::Dupl::MergeDialog dialog(split);
-        auto *left = dialog.findChild<QRadioButton *>(QStringLiteral("duplMergeFolderLeft"));
-        auto *right = dialog.findChild<QRadioButton *>(QStringLiteral("duplMergeFolderRight"));
-        QVERIFY(left != nullptr);
-        QVERIFY(right != nullptr);
-        QVERIFY(!left->isChecked());
-        QVERIFY(right->isChecked());
-        QCOMPARE(dialog.targetDirectory(), other.path());
-    }
+    // A custom name updates the stem and extension lines live.
+    nameEdit->setPlainText(QStringLiteral("renamed.book"));
+    QCOMPARE(directory->text(), expectedDirectory);
+    QCOMPARE(stem->text(), QStringLiteral("renamed.book"));
+    QCOMPARE(extension->text(), QStringLiteral(".cbz"));
+    QCOMPARE(dialog.targetFileName(Compare::Dupl::ExportSlot::Merged), QStringLiteral("renamed.book.cbz"));
+
+    // A long name wraps inside the editor instead of scrolling out of sight.
+    const QString longName = QStringLiteral("a very long custom export file name with many words that must wrap inside the editor ") + QStringLiteral("without any horizontal scrolling at all ").repeated(6);
+    nameEdit->setPlainText(longName.trimmed());
+    QCoreApplication::processEvents();
+    const QTextBlock block = nameEdit->document()->firstBlock();
+    QVERIFY(block.layout() != nullptr);
+    QTRY_VERIFY(block.layout()->lineCount() >= 3);
+
+    // A pasted line break is cleaned; the exported name stays one line.
+    QApplication::clipboard()->setText(QStringLiteral("first line\r\nsecond line\nthird line"));
+    nameEdit->clear();
+    nameEdit->paste();
+    QCOMPARE(nameEdit->toPlainText(), QStringLiteral("first line second line third line"));
+    QVERIFY(!nameEdit->toPlainText().contains(QLatin1Char('\n')));
+    QVERIFY(!nameEdit->toPlainText().contains(QLatin1Char('\r')));
+    QCOMPARE(stem->text(), QStringLiteral("first line second line third line"));
+
+    // Enter does not insert a newline into the file name.
+    nameEdit->setPlainText(QStringLiteral("kept single line"));
+    nameEdit->setFocus();
+    QTest::keyClick(nameEdit, Qt::Key_Return);
+    QCOMPARE(nameEdit->toPlainText(), QStringLiteral("kept single line"));
+}
+
+// compare-dupl: only the settings page of the current layout is drawn. The pages of the other
+// layout stay hidden, so they cannot draw their labels over the active page or take its clicks.
+void MainWindowViewerTest::exportDialogShowsOnlyTheActiveSettingsPage()
+{
+    Compare::Dupl::ExportDialogPlan plan;
+    plan.leftPath = QStringLiteral("a.cbz");
+    plan.leftPages = 4;
+    plan.leftSaved = 2;
+    plan.leftKept = 3;
+    plan.rightPath = QStringLiteral("b.cbz");
+    plan.rightPages = 4;
+    plan.rightSaved = 1;
+    plan.rightKept = 2;
+
+    Compare::Dupl::ExportDialog dialog(plan);
+    auto *tabs = dialog.findChild<QTabWidget *>(QStringLiteral("duplExportTabs"));
+    auto *leftPage = dialog.findChild<QWidget *>(QStringLiteral("duplExportLeftPage"));
+    auto *rightPage = dialog.findChild<QWidget *>(QStringLiteral("duplExportRightPage"));
+    auto *mergedPage = dialog.findChild<QWidget *>(QStringLiteral("duplExportMergedPage"));
+    auto *separate = dialog.findChild<QRadioButton *>(QStringLiteral("duplExportLayoutSeparate"));
+    auto *merged = dialog.findChild<QRadioButton *>(QStringLiteral("duplExportLayoutMerged"));
+    QVERIFY(tabs != nullptr);
+    QVERIFY(leftPage != nullptr);
+    QVERIFY(rightPage != nullptr);
+    QVERIFY(mergedPage != nullptr);
+    QVERIFY(separate != nullptr);
+    QVERIFY(merged != nullptr);
+
+    const auto onlyCurrentPageIsVisible = [&] {
+        for (QWidget *page : { leftPage, rightPage, mergedPage }) {
+            if (page->isVisibleTo(tabs) != (page == tabs->currentWidget()))
+                return false;
+        }
+        return true;
+    };
+
+    // One archive: the merged page is the only visible settings page.
+    QVERIFY2(onlyCurrentPageIsVisible(), "an inactive settings page is visible in merged mode");
+
+    // Two archives: left and right are the tabs, the merged page leaves the dialog.
+    separate->setChecked(true);
+    QCOMPARE(tabs->currentWidget(), leftPage);
+    QVERIFY2(onlyCurrentPageIsVisible(), "the merged page stays visible beside the left page");
+    tabs->setCurrentIndex(1);
+    QCOMPARE(tabs->currentWidget(), rightPage);
+    QVERIFY2(onlyCurrentPageIsVisible(), "the left page stays visible beside the right page");
+
+    // Back to one archive: both separate pages leave again.
+    merged->setChecked(true);
+    QCOMPARE(tabs->currentWidget(), mergedPage);
+    QVERIFY2(onlyCurrentPageIsVisible(), "a separate settings page stays visible in merged mode");
 }
 
 // compare: Shift+L keeps the difference the two pages have when it is turned on, so a pair the
@@ -17107,6 +18157,12 @@ void MainWindowViewerTest::comparisonDuplicateMarkKeys()
     auto *left = window.findChild<QToolButton *>(QStringLiteral("duplMarkDeleteLeft"));
     auto *right = window.findChild<QToolButton *>(QStringLiteral("duplMarkDeleteRight"));
     auto *both = window.findChild<QToolButton *>(QStringLiteral("duplMarkDeleteBoth"));
+    auto *saveLeft = window.findChild<QToolButton *>(QStringLiteral("duplMarkSaveLeft"));
+    auto *saveRight = window.findChild<QToolButton *>(QStringLiteral("duplMarkSaveRight"));
+    auto *saveBoth = window.findChild<QToolButton *>(QStringLiteral("duplMarkSaveBoth"));
+    auto *wholeLeft = window.findChild<QToolButton *>(QStringLiteral("duplMarkSaveWholeLeft"));
+    auto *wholeRight = window.findChild<QToolButton *>(QStringLiteral("duplMarkSaveWholeRight"));
+    auto *wholeBoth = window.findChild<QToolButton *>(QStringLiteral("duplMarkSaveWholeBoth"));
     auto *undo = window.findChild<QToolButton *>(QStringLiteral("duplMarkUndo"));
     auto *analyze = window.findChild<QToolButton *>(QStringLiteral("duplPanelAnalyze"));
     auto *sensitivity = window.findChild<QSpinBox *>(QStringLiteral("duplHighlightSensitivity"));
@@ -17114,15 +18170,21 @@ void MainWindowViewerTest::comparisonDuplicateMarkKeys()
     QVERIFY(left != nullptr);
     QVERIFY(right != nullptr);
     QVERIFY(both != nullptr);
+    QVERIFY(saveLeft != nullptr);
+    QVERIFY(saveRight != nullptr);
+    QVERIFY(saveBoth != nullptr);
+    QVERIFY(wholeLeft != nullptr);
+    QVERIFY(wholeRight != nullptr);
+    QVERIFY(wholeBoth != nullptr);
     QVERIFY(undo != nullptr);
     QVERIFY(analyze != nullptr);
     QVERIFY(sensitivity != nullptr);
     QVERIFY(view != nullptr);
 
     // One tile per key, the size of the four tools above: the key is the quiet line under the
-    // drawing. The three of them are one row, `1` `2` `3`, with no empty cell.
+    // drawing. Three rows: `7` `8` `9` above `4` `5` `6` above `1` `2` `3`.
     const QVector<QPair<QToolButton *, QString>> tiles = {
-        { left, QStringLiteral("1") }, { right, QStringLiteral("2") }, { both, QStringLiteral("3") }
+        { wholeLeft, QStringLiteral("7") }, { wholeRight, QStringLiteral("8") }, { wholeBoth, QStringLiteral("9") }, { saveLeft, QStringLiteral("4") }, { saveRight, QStringLiteral("5") }, { saveBoth, QStringLiteral("6") }, { left, QStringLiteral("1") }, { right, QStringLiteral("2") }, { both, QStringLiteral("3") }
     };
     for (const auto &tile : tiles) {
         QCOMPARE(tile.first->height(), 46);
@@ -17137,6 +18199,12 @@ void MainWindowViewerTest::comparisonDuplicateMarkKeys()
     };
     QCOMPARE(tileRect(left).y(), tileRect(right).y());
     QCOMPARE(tileRect(left).y(), tileRect(both).y());
+    QCOMPARE(tileRect(saveLeft).y(), tileRect(saveRight).y());
+    QCOMPARE(tileRect(saveLeft).y(), tileRect(saveBoth).y());
+    QCOMPARE(tileRect(wholeLeft).y(), tileRect(wholeRight).y());
+    QCOMPARE(tileRect(wholeLeft).y(), tileRect(wholeBoth).y());
+    QVERIFY(tileRect(wholeLeft).y() < tileRect(saveLeft).y());
+    QVERIFY(tileRect(saveLeft).y() < tileRect(left).y());
     QVERIFY(tileRect(left).x() < tileRect(right).x());
     QVERIFY(tileRect(right).x() < tileRect(both).x());
     QVERIFY2(qAbs(left->width() - right->width()) <= 1,
@@ -17150,9 +18218,32 @@ void MainWindowViewerTest::comparisonDuplicateMarkKeys()
 
     // With no row chosen the keys act on the pages on screen, so a comparison is enough.
     const Book leftBook = window.duplLeftIsBookA() ? Book::A : Book::B;
+    const Book rightBook = leftBook == Book::A ? Book::B : Book::A;
     const int ownPage = window.duplSession.ownPage(leftBook);
+    const int ownRightPage = window.duplSession.ownPage(rightBook);
     QVERIFY(ownPage >= 0);
+    QVERIFY(ownRightPage >= 0);
     QVERIFY(!window.duplSession.isDeleted({ leftBook, ownPage }));
+
+    // `4` and `5` keep one page, `6` keeps both; every press is a toggle.
+    QTest::keyClick(&window, Qt::Key_4);
+    QTRY_VERIFY(window.duplSession.isSaved({ leftBook, ownPage }));
+    QVERIFY(saveLeft->isChecked());
+    QVERIFY(!saveRight->isChecked());
+    QTest::keyClick(&window, Qt::Key_4);
+    QTRY_VERIFY(!window.duplSession.isSaved({ leftBook, ownPage }));
+    QVERIFY(!saveLeft->isChecked());
+    QTest::keyClick(&window, Qt::Key_5);
+    QTRY_VERIFY(window.duplSession.isSaved({ rightBook, ownRightPage }));
+    QVERIFY(saveRight->isChecked());
+    QTest::keyClick(&window, Qt::Key_6);
+    QTRY_VERIFY(window.duplSession.isSaved({ leftBook, ownPage }));
+    QVERIFY(window.duplSession.isSaved({ rightBook, ownRightPage }));
+    QVERIFY(saveBoth->isChecked());
+    QTest::keyClick(&window, Qt::Key_6);
+    QTRY_VERIFY(!window.duplSession.isSaved({ leftBook, ownPage }));
+    QVERIFY(!window.duplSession.isSaved({ rightBook, ownRightPage }));
+    QVERIFY(!saveBoth->isChecked());
 
     QTest::keyClick(&window, Qt::Key_1);
     QTRY_VERIFY(window.duplSession.isDeleted({ leftBook, ownPage }));
@@ -17206,24 +18297,226 @@ void MainWindowViewerTest::comparisonDuplicateMarkKeys()
     QTRY_VERIFY(window.duplSession.isDeleted({ Book::A, pair.first }));
     QVERIFY(both->isChecked());
 
-    // `5` is not a mark any more: the key does nothing and the pair is never called a
-    // mistake.
+    // Both pages are deleted now. `5` on the right page converts that page to kept, it does
+    // not keep both marks; pressing `5` again clears the kept page. The pair is never called a
+    // mistake by these keys.
     QTest::keyClick(&window, Qt::Key_5);
-    QTest::qWait(50);
+    QTRY_VERIFY(window.duplSession.isSaved({ Book::B, pair.second }));
+    QVERIFY(!window.duplSession.isDeleted({ Book::B, pair.second }));
+    QVERIFY(window.duplSession.isDeleted({ Book::A, pair.first }));
+    QVERIFY(saveRight->isChecked());
+    QVERIFY(!right->isChecked());
+    QVERIFY(left->isChecked());
+    QVERIFY(!both->isChecked());
+    QVERIFY(!saveBoth->isChecked());
+    QTest::keyClick(&window, Qt::Key_5);
+    QTRY_VERIFY(!window.duplSession.isSaved({ Book::B, pair.second }));
+    QVERIFY(!window.duplSession.isDeleted({ Book::B, pair.second }));
     QVERIFY(!window.duplSession.isMistake(pair.first, pair.second));
 
+    // `4` on the still-deleted left page turns it into a kept page too.
+    QTest::keyClick(&window, Qt::Key_4);
+    QTRY_VERIFY(window.duplSession.isSaved({ Book::A, pair.first }));
+    QVERIFY(!window.duplSession.isDeleted({ Book::A, pair.first }));
+    QVERIFY(saveLeft->isChecked());
+    QVERIFY(!left->isChecked());
+    QTest::keyClick(&window, Qt::Key_4);
+    QTRY_VERIFY(!window.duplSession.isSaved({ Book::A, pair.first }));
+
     // A field keeps its digits: the sensitivity is typed into, not turned into a mark.
+    QTest::keyClick(&window, Qt::Key_2);
+    QTRY_VERIFY(window.duplSession.isDeleted({ Book::B, pair.second }));
     sensitivity->setFocus();
     QTest::qWait(50);
-    const bool wasMarked = window.duplSession.isDeleted({ Book::A, pair.first });
+    const bool wasMarked = window.duplSession.isDeleted({ Book::B, pair.second });
     auto *sensitivityEdit = sensitivity->findChild<QLineEdit *>();
     QVERIFY(sensitivityEdit != nullptr);
     sensitivityEdit->selectAll();
     QTest::keyClick(sensitivityEdit, Qt::Key_1);
     QTest::qWait(50);
-    QCOMPARE(window.duplSession.isDeleted({ Book::A, pair.first }), wasMarked);
+    QCOMPARE(window.duplSession.isDeleted({ Book::B, pair.second }), wasMarked);
     QVERIFY2(sensitivityEdit->text().contains(QStringLiteral("1")),
              qPrintable(sensitivityEdit->text()));
+}
+
+// compare-dupl: the two panes' right-click menus mark the clicked pane's book and page, the
+// whole-book keys 7/8/9 keep and clear whole books, a page changes from deletion to keeping
+// instead of wearing both marks, and the marks are written before any analysis runs.
+void MainWindowViewerTest::comparisonSaveMarksAndWholeBookKeys()
+{
+    using Compare::Dupl::Book;
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString a = makeBlockComic(dir.filePath(QStringLiteral("a.cbz")), false);
+    const QString b = makeBlockComic(dir.filePath(QStringLiteral("b.cbz")), true);
+    QVERIFY(!a.isEmpty());
+    QVERIFY(!b.isEmpty());
+
+    {
+        MainWindowViewer window;
+        window.resize(1200, 900);
+        window.show();
+        QApplication::setActiveWindow(&window);
+
+        auto *mainViewer = window.findChild<Viewer *>(QStringLiteral("mainViewer"));
+        auto *rightViewer = window.findChild<Viewer *>(QStringLiteral("compareRightViewer"));
+        QVERIFY(mainViewer != nullptr);
+        QSignalSpy loaded(mainViewer, &Viewer::comicLoaded);
+        window.openComicFromPath(a);
+        QTRY_VERIFY_WITH_TIMEOUT(mainViewer->numPages() == 3 && !loaded.isEmpty(), 15000);
+        window.compareWithPath(b);
+        QVERIFY(rightViewer != nullptr);
+        QTRY_VERIFY_WITH_TIMEOUT(rightViewer->isVisible() && rightViewer->numPages() == 3, 15000);
+
+        QVERIFY(window.duplSession.hasBooks());
+        QVERIFY(!window.duplSession.isAnalysed());
+        const Book leftBook = window.duplLeftIsBookA() ? Book::A : Book::B;
+        const Book rightBook = leftBook == Book::A ? Book::B : Book::A;
+        auto *wholeLeft = window.findChild<QToolButton *>(QStringLiteral("duplMarkSaveWholeLeft"));
+        auto *wholeRight = window.findChild<QToolButton *>(QStringLiteral("duplMarkSaveWholeRight"));
+        auto *wholeBoth = window.findChild<QToolButton *>(QStringLiteral("duplMarkSaveWholeBoth"));
+        auto *saveLeft = window.findChild<QToolButton *>(QStringLiteral("duplMarkSaveLeft"));
+        auto *undo = window.findChild<QToolButton *>(QStringLiteral("duplMarkUndo"));
+        QVERIFY(wholeLeft != nullptr);
+        QVERIFY(wholeRight != nullptr);
+        QVERIFY(wholeBoth != nullptr);
+        QVERIFY(saveLeft != nullptr);
+        QVERIFY(undo != nullptr);
+
+        // The left pane's right-click menu marks the left book, without touching the right.
+        {
+            QScopedPointer<QMenu> menu(window.buildPaneContextMenu(mainViewer));
+            QVERIFY(menu != nullptr);
+            QAction *whole = menuActionByObjectName(menu.data(), QStringLiteral("duplPageMarkWholeSaved"));
+            QAction *pageSave = menuActionByObjectName(menu.data(), QStringLiteral("duplPageMarkSaved"));
+            QAction *pageDelete = menuActionByObjectName(menu.data(), QStringLiteral("duplPageMarkDeleted"));
+            QVERIFY(whole != nullptr);
+            QVERIFY(pageSave != nullptr);
+            QVERIFY(pageDelete != nullptr);
+            QVERIFY(whole->isCheckable());
+            QVERIFY(pageSave->isCheckable());
+            QVERIFY(pageDelete->isCheckable());
+            QVERIFY(!whole->isChecked());
+            whole->trigger();
+        }
+        for (int page = 0; page < window.duplSession.pageCount(leftBook); ++page) {
+            QVERIFY(window.duplSession.isSaved({ leftBook, page }));
+            QVERIFY(!window.duplSession.isDeleted({ leftBook, page }));
+        }
+        QCOMPARE(window.duplSession.savedCount(), window.duplSession.pageCount(leftBook));
+        QVERIFY(wholeLeft->isChecked());
+        QVERIFY(!wholeRight->isChecked());
+
+        // The right pane marks its own current page, not the active pane and not a left page.
+        const int rightNow = window.compareController->page(Compare::Side::Right);
+        QVERIFY(rightNow >= 0);
+        {
+            QScopedPointer<QMenu> menu(window.buildPaneContextMenu(rightViewer));
+            QVERIFY(menu != nullptr);
+            QAction *pageSave = menuActionByObjectName(menu.data(), QStringLiteral("duplPageMarkSaved"));
+            QAction *pageDelete = menuActionByObjectName(menu.data(), QStringLiteral("duplPageMarkDeleted"));
+            QVERIFY(pageSave != nullptr);
+            QVERIFY(pageDelete != nullptr);
+            pageSave->trigger();
+        }
+        QVERIFY(window.duplSession.isSaved({ rightBook, rightNow }));
+        QVERIFY(!window.duplSession.isDeleted({ rightBook, rightNow }));
+        if (rightNow != 0)
+            QVERIFY(!window.duplSession.isSaved({ rightBook, 0 }));
+        QVERIFY(window.duplSession.isSaved({ leftBook, 0 }));
+
+        // The whole-book keys toggle whole books. `7` on an all-saved left book clears its keeps.
+        QApplication::setActiveWindow(&window);
+        mainViewer->setFocus();
+        QTest::keyClick(&window, Qt::Key_7);
+        QTRY_VERIFY(!window.duplSession.isSaved({ leftBook, 0 }));
+        for (int page = 0; page < window.duplSession.pageCount(leftBook); ++page)
+            QVERIFY(!window.duplSession.isSaved({ leftBook, page }));
+        QVERIFY(!wholeLeft->isChecked());
+        QVERIFY(window.duplSession.isSaved({ rightBook, rightNow }));
+
+        // Mark the whole right book with `8`, then clear it again with `8`.
+        QTest::keyClick(&window, Qt::Key_8);
+        QTRY_VERIFY(window.duplSession.isSaved({ rightBook, 0 }));
+        QCOMPARE(window.duplSession.savedCount(), window.duplSession.pageCount(rightBook));
+        QVERIFY(wholeRight->isChecked());
+        QTest::keyClick(&window, Qt::Key_8);
+        QTRY_VERIFY(!window.duplSession.isSaved({ rightBook, 0 }));
+        QCOMPARE(window.duplSession.savedCount(), 0);
+
+        // `9` saves both books whole when either is incomplete, and a second `9` clears both.
+        QTest::keyClick(&window, Qt::Key_9);
+        QTRY_VERIFY(window.duplSession.isSaved({ leftBook, 0 }));
+        QVERIFY(window.duplSession.isSaved({ rightBook, 0 }));
+        QCOMPARE(window.duplSession.savedCount(),
+                 window.duplSession.pageCount(leftBook) + window.duplSession.pageCount(rightBook));
+        QVERIFY(wholeLeft->isChecked());
+        QVERIFY(wholeRight->isChecked());
+        QVERIFY(wholeBoth->isChecked());
+        QTest::keyClick(&window, Qt::Key_9);
+        QTRY_VERIFY(!window.duplSession.isSaved({ leftBook, 0 }));
+        QCOMPARE(window.duplSession.savedCount(), 0);
+        QVERIFY(!wholeBoth->isChecked());
+
+        // A deletion becomes a keep when `4` is pressed, not both marks; pressing it again clears.
+        const int ownLeft = window.compareController->page(Compare::Side::Left);
+        QTest::keyClick(&window, Qt::Key_1);
+        QTRY_VERIFY(window.duplSession.isDeleted({ leftBook, ownLeft }));
+        QTest::keyClick(&window, Qt::Key_4);
+        QTRY_VERIFY(window.duplSession.isSaved({ leftBook, ownLeft }));
+        QVERIFY(!window.duplSession.isDeleted({ leftBook, ownLeft }));
+        QVERIFY(saveLeft->isChecked());
+        QTest::keyClick(&window, Qt::Key_4);
+        QTRY_VERIFY(!window.duplSession.isSaved({ leftBook, ownLeft }));
+
+        // `7` marks all left pages saved and clears an existing deletion as one undo step.
+        QTest::keyClick(&window, Qt::Key_1);
+        QTRY_VERIFY(window.duplSession.isDeleted({ leftBook, ownLeft }));
+        QTest::keyClick(&window, Qt::Key_7);
+        QTRY_VERIFY(window.duplSession.isSaved({ leftBook, 0 }));
+        QVERIFY(!window.duplSession.isDeleted({ leftBook, ownLeft }));
+        QVERIFY(wholeLeft->isChecked());
+        QCOMPARE(window.duplSession.savedCount(), window.duplSession.pageCount(leftBook));
+        QVERIFY(undo->isEnabled());
+        QTest::mouseClick(undo, Qt::LeftButton);
+        QTRY_VERIFY(window.duplSession.isDeleted({ leftBook, ownLeft }));
+        QCOMPARE(window.duplSession.savedCount(), 0);
+        QVERIFY(!wholeLeft->isChecked());
+
+        // Leave a keep and a deletion on the pair before the window closes, still without a run.
+        window.clearDuplMarkHistory();
+        window.applyDuplPageMark({ leftBook, 0 }, true);
+        window.applyDuplPageMark({ rightBook, 0 }, false);
+        QVERIFY(window.duplSession.isSaved({ leftBook, 0 }));
+        QVERIFY(window.duplSession.isDeleted({ rightBook, 0 }));
+        QVERIFY(!window.duplSession.isAnalysed());
+    }
+
+    // The same pair opened again reads both kinds of marks back even though it was never run.
+    {
+        MainWindowViewer window;
+        window.resize(1200, 900);
+        window.show();
+        QApplication::setActiveWindow(&window);
+
+        auto *mainViewer = window.findChild<Viewer *>(QStringLiteral("mainViewer"));
+        QVERIFY(mainViewer != nullptr);
+        QSignalSpy loaded(mainViewer, &Viewer::comicLoaded);
+        window.openComicFromPath(a);
+        QTRY_VERIFY_WITH_TIMEOUT(mainViewer->numPages() == 3 && !loaded.isEmpty(), 15000);
+        window.compareWithPath(b);
+        auto *rightViewer = window.findChild<Viewer *>(QStringLiteral("compareRightViewer"));
+        QVERIFY(rightViewer != nullptr);
+        QTRY_VERIFY_WITH_TIMEOUT(rightViewer->isVisible() && rightViewer->numPages() == 3, 15000);
+        QTest::qWait(300);
+
+        const Book leftBook = window.duplLeftIsBookA() ? Book::A : Book::B;
+        const Book rightBook = leftBook == Book::A ? Book::B : Book::A;
+        QVERIFY(window.duplSession.isSaved({ leftBook, 0 }));
+        QVERIFY(window.duplSession.isDeleted({ rightBook, 0 }));
+        QVERIFY(!window.duplSession.isAnalysed());
+    }
 }
 
 // compare-dupl: Up and Down walk the groups while the panel shows some. Without a run, they
@@ -17514,8 +18807,11 @@ void MainWindowViewerTest::aComparisonWaitsUntilThePageEditIsLeft()
 // originals, so the tile follows the same rule as the Save key: a run that describes the
 // settings on screen. Before the first run there is nothing to merge, and a detection change
 // leaves the last run out of date until it is run again.
-void MainWindowViewerTest::aMergeNeedsAnAnalysedPair()
+void MainWindowViewerTest::anExportNeedsOnlyMarksNotARun()
 {
+    using Compare::Dupl::Book;
+    using Compare::Dupl::PageRef;
+
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString a = makeBlockComic(dir.filePath(QStringLiteral("a.cbz")), false);
@@ -17539,37 +18835,44 @@ void MainWindowViewerTest::aMergeNeedsAnAnalysedPair()
     QVERIFY(rightViewer != nullptr);
     QTRY_VERIFY_WITH_TIMEOUT(rightViewer->isVisible() && rightViewer->numPages() == 3, 15000);
 
-    auto *merge = window.findChild<QToolButton *>(QStringLiteral("duplMerge"));
+    auto *exportTile = window.findChild<QToolButton *>(QStringLiteral("duplExport"));
     auto *analyze = window.findChild<QToolButton *>(QStringLiteral("duplPanelAnalyze"));
-    QVERIFY(merge != nullptr);
+    QVERIFY(exportTile != nullptr);
     QVERIFY(analyze != nullptr);
 
-    // No run for this pair yet: the merge tile is off even though both books are loaded.
+    // No run for this pair yet: the export writes from the marks, so it is already available.
     QVERIFY(!window.duplSession.isAnalysed());
     QTest::qWait(300);
-    QVERIFY(!merge->isEnabled());
+    QVERIFY(exportTile->isEnabled());
 
-    // The run turns it on, because the pairs now describe the settings on screen.
+    // A run keeps it available; a detection change makes the pairs stale but does not take the
+    // export away, because the pairs only order a merged archive, they do not decide its pages.
     QVERIFY(clickAnalyze(analyze));
     QTRY_VERIFY_WITH_TIMEOUT(!window.duplAnalyzer->isRunning() && window.duplSession.isAnalysed(), 30000);
     QVERIFY(!window.duplSession.isStale());
-    QTRY_VERIFY_WITH_TIMEOUT(merge->isEnabled(), 15000);
+    QVERIFY(exportTile->isEnabled());
 
-    // A detection change keeps the pairs but calls them out of date: the tile follows the
-    // Save key and goes off until a run catches up with the new settings.
     Compare::Dupl::Settings changed = window.duplSettings;
     changed.thresholdSquaredSum = changed.thresholdSquaredSum == 5 ? 6 : 5;
     window.applyDuplSettings(changed, true);
     QVERIFY(window.duplSession.isStale());
-    QVERIFY(!merge->isEnabled());
+    QVERIFY(exportTile->isEnabled());
 
-    // Running again clears the staleness and brings the tile back.
-    QVERIFY(clickAnalyze(analyze));
-    QTRY_VERIFY_WITH_TIMEOUT(!window.duplAnalyzer->isRunning() && !window.duplSession.isStale(), 30000);
-    QTRY_VERIFY_WITH_TIMEOUT(merge->isEnabled(), 15000);
+    // Every page marked for deletion is the one case with nothing to export.
+    QSet<PageRef> all;
+    for (Book book : { Book::A, Book::B }) {
+        for (int page = 0; page < window.duplSession.pageCount(book); ++page)
+            all.insert({ book, page });
+    }
+    window.duplSession.setDeletedPages(all);
+    window.updateDuplMarkStates();
+    QVERIFY(!exportTile->isEnabled());
+    window.duplSession.setDeletedPages(QSet<PageRef>());
+    window.updateDuplMarkStates();
+    QVERIFY(exportTile->isEnabled());
 }
 
-// compare-dupl: the merge writes one new comic out of the two books and the pages that are left
+// compare-dupl: the export writes one new comic out of the two books and the pages that are left
 // after the marks. The pages are copied, not re-encoded; the file lands next to the first book
 // and an existing file is never replaced. The originals go only when the user asked for it, and
 // then through the reader's own deletion path.
@@ -17604,29 +18907,27 @@ void MainWindowViewerTest::comparisonDuplicateMerge()
         QVERIFY(rightViewer != nullptr);
         QTRY_VERIFY_WITH_TIMEOUT(rightViewer->isVisible() && rightViewer->numPages() == 3, 15000);
 
-        auto *merge = window.findChild<QToolButton *>(QStringLiteral("duplMerge"));
-        auto *mergeTitle = window.findChild<QLabel *>(QStringLiteral("duplMergeTitle"));
-        auto *mergeHint = window.findChild<QLabel *>(QStringLiteral("duplMergeHint"));
+        auto *exportTile = window.findChild<QToolButton *>(QStringLiteral("duplExport"));
+        auto *exportTitle = window.findChild<QLabel *>(QStringLiteral("duplExportTitle"));
+        auto *exportHint = window.findChild<QLabel *>(QStringLiteral("duplExportHint"));
         auto *analyze = window.findChild<QToolButton *>(QStringLiteral("duplPanelAnalyze"));
-        QVERIFY(merge != nullptr);
-        QVERIFY(mergeTitle != nullptr);
-        QVERIFY(mergeHint != nullptr);
+        QVERIFY(exportTile != nullptr);
+        QVERIFY(exportTitle != nullptr);
+        QVERIFY(exportHint != nullptr);
         QVERIFY(analyze != nullptr);
 
-        // The merge writes from the pairs of a run, so the tile waits for one: the same rule
-        // the Save key follows. This test needs a result anyway to merge the marked pages.
+        // The tile writes from the marks, not from a run: it is available before the analysis
+        // and stays available when a detection change makes the pairs out of date.
         QTest::qWait(300);
-        QVERIFY(!merge->isEnabled());
+        QVERIFY(exportTile->isEnabled());
         QVERIFY(clickAnalyze(analyze));
         QTRY_VERIFY_WITH_TIMEOUT(!window.duplAnalyzer->isRunning() && window.duplSession.isAnalysed(), 30000);
         QVERIFY(!window.duplSession.isStale());
-        QTRY_VERIFY_WITH_TIMEOUT(merge->isEnabled(), 15000);
-        // The button says what it writes and how the pages are ordered; the dialog is separate
-        // from the merge, and this test never opens it.
-        QVERIFY2(mergeTitle->text().contains(QStringLiteral("new archive")), qPrintable(mergeTitle->text()));
-        QVERIFY2(mergeHint->text().contains(QStringLiteral("left")), qPrintable(mergeHint->text()));
-        QCOMPARE(merge->height(), 60);
-        QVERIFY2(merge->width() > merge->height(), qPrintable(QString::number(merge->width()) + QStringLiteral("x") + QString::number(merge->height()) + QStringLiteral(" in ") + QString::number(merge->parentWidget()->width())));
+        QTRY_VERIFY_WITH_TIMEOUT(exportTile->isEnabled(), 15000);
+        QVERIFY2(exportTitle->text().contains(QStringLiteral("Export marked pages")), qPrintable(exportTitle->text()));
+        QVERIFY2(exportHint->text().contains(QStringLiteral("One archive or two")), qPrintable(exportHint->text()));
+        QCOMPARE(exportTile->height(), 60);
+        QVERIFY2(exportTile->width() > exportTile->height(), qPrintable(QString::number(exportTile->width()) + QStringLiteral("x") + QString::number(exportTile->height()) + QStringLiteral(" in ") + QString::number(exportTile->parentWidget()->width())));
 
         // The export folder is reachable before there is an export: the button points at the
         // folder the new comic would go to, and the line says nothing has been written yet.
@@ -17655,13 +18956,14 @@ void MainWindowViewerTest::comparisonDuplicateMerge()
         QVERIFY(QFileInfo::exists(a));
         QVERIFY(QFileInfo::exists(b));
 
-        // Six pages in, one marked out: five entries, named after the order they are read in.
+        // Six pages in, one marked out: five entries, numbered from 01 because five pages need
+        // two digits.
         CompressedArchive archive(merged);
         QVERIFY(archive.isValid());
         QCOMPARE(archive.getNumFiles(), 5);
         const QList<QString> names = archive.getFileNames();
         for (int index = 1; index <= 5; ++index)
-            QVERIFY2(names.contains(QStringLiteral("%1.png").arg(index, 4, 10, QChar('0'))),
+            QVERIFY2(names.contains(QStringLiteral("%1.png").arg(index, 2, 10, QChar('0'))),
                      qPrintable(names.join(QStringLiteral(", "))));
 
         // The merge can write into either comic's folder: the dialog asks which one when they
@@ -17709,6 +19011,1209 @@ void MainWindowViewerTest::comparisonDuplicateMerge()
     QSignalSpy loaded(viewer, &Viewer::comicLoaded);
     reader.openComicFromPath(merged);
     QTRY_VERIFY_WITH_TIMEOUT(viewer->numPages() == 5 && !loaded.isEmpty(), 15000);
+}
+
+// compare-dupl: the export writes two archives or one by layout, and takes only kept pages or
+// every page not deleted by content, without needing an analysed run. Each archive goes to the
+// folder and name of its own settings set, an existing file is never replaced, and a failed
+// export leaves the originals alone.
+void MainWindowViewerTest::comparisonExportsSeparateOrMergedByContent()
+{
+    using Compare::Dupl::Book;
+    using Compare::Dupl::ExportContent;
+    using Compare::Dupl::ExportLayout;
+    using Compare::Dupl::ExportPreferences;
+    using Compare::Dupl::ExportSlot;
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString a = makeBlockComic(dir.filePath(QStringLiteral("a.cbz")), false);
+    const QString b = makeBlockComic(dir.filePath(QStringLiteral("b.cbz")), true);
+    QVERIFY(!a.isEmpty());
+    QVERIFY(!b.isEmpty());
+    for (const QString &sub : { QStringLiteral("left-out"), QStringLiteral("right-out"), QStringLiteral("merged-out") })
+        QVERIFY(QDir(dir.path()).mkpath(sub));
+
+    MainWindowViewer window;
+    window.resize(1200, 900);
+    window.show();
+    QApplication::setActiveWindow(&window);
+
+    auto *mainViewer = window.findChild<Viewer *>(QStringLiteral("mainViewer"));
+    QVERIFY(mainViewer != nullptr);
+    QSignalSpy loaded(mainViewer, &Viewer::comicLoaded);
+    window.openComicFromPath(a);
+    QTRY_VERIFY_WITH_TIMEOUT(mainViewer->numPages() == 3 && !loaded.isEmpty(), 15000);
+    window.compareWithPath(b);
+    auto *rightViewer = window.findChild<Viewer *>(QStringLiteral("compareRightViewer"));
+    QVERIFY(rightViewer != nullptr);
+    QTRY_VERIFY_WITH_TIMEOUT(rightViewer->isVisible() && rightViewer->numPages() == 3, 15000);
+
+    // Marks alone: A0 kept, A1 deleted, B0 kept, B1 deleted; A2 and B2 unmarked. No analysis.
+    const bool leftIsA = window.duplLeftIsBookA();
+    const Book leftBook = leftIsA ? Book::A : Book::B;
+    const Book rightBook = leftIsA ? Book::B : Book::A;
+    QVERIFY(window.duplSession.pageCount(Book::A) == 3);
+    QVERIFY(window.duplSession.pageCount(Book::B) == 3);
+    window.applyDuplPageMark({ leftBook, 0 }, true);
+    window.applyDuplPageMark({ leftBook, 1 }, false);
+    window.applyDuplPageMark({ rightBook, 0 }, true);
+    window.applyDuplPageMark({ rightBook, 1 }, false);
+    QVERIFY(!window.duplSession.isAnalysed());
+
+    const auto archiveNames = [](const QString &file) {
+        CompressedArchive archive(file);
+        return archive.isValid() ? archive.getFileNames() : QList<QString>();
+    };
+
+    // Two separate archives, only the kept page of each book.
+    ExportPreferences prefs;
+    prefs.layout = ExportLayout::Separate;
+    prefs.content = ExportContent::SavedOnly;
+    prefs.destination(ExportSlot::Left).directory = dir.filePath(QStringLiteral("left-out"));
+    prefs.destination(ExportSlot::Left).fileName = QStringLiteral("left keep");
+    prefs.destination(ExportSlot::Right).directory = dir.filePath(QStringLiteral("right-out"));
+    prefs.destination(ExportSlot::Right).fileName = QStringLiteral("right keep");
+
+    QStringList files;
+    QString error;
+    QVERIFY2(window.exportDuplComparison(prefs, &files, &error), qPrintable(error));
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    QCOMPARE(files.size(), 2);
+    QCOMPARE(files.at(0), QDir(dir.filePath(QStringLiteral("left-out"))).filePath(QStringLiteral("left keep.cbz")));
+    QCOMPARE(files.at(1), QDir(dir.filePath(QStringLiteral("right-out"))).filePath(QStringLiteral("right keep.cbz")));
+    QVERIFY(QFileInfo::exists(files.at(0)));
+    QVERIFY(QFileInfo::exists(files.at(1)));
+    QCOMPARE(archiveNames(files.at(0)).size(), 1);
+    QCOMPARE(archiveNames(files.at(1)).size(), 1);
+    // A separate archive keeps the source entry names exactly; it does not number them.
+    QVERIFY2(archiveNames(files.at(0)).contains(QStringLiteral("page1.png")),
+             qPrintable(archiveNames(files.at(0)).join(QStringLiteral(", "))));
+    QVERIFY2(archiveNames(files.at(1)).contains(QStringLiteral("page1.png")),
+             qPrintable(archiveNames(files.at(1)).join(QStringLiteral(", "))));
+
+    // The same two archives with every page not deleted: two pages each, the unmarked page too.
+    prefs.content = ExportContent::NotDeleted;
+    prefs.destination(ExportSlot::Left).fileName = QStringLiteral("left all");
+    prefs.destination(ExportSlot::Right).fileName = QStringLiteral("right all");
+    QVERIFY2(window.exportDuplComparison(prefs, &files, &error), qPrintable(error));
+    QCOMPARE(files.size(), 2);
+    QCOMPARE(files.at(0), QDir(dir.filePath(QStringLiteral("left-out"))).filePath(QStringLiteral("left all.cbz")));
+    QCOMPARE(files.at(1), QDir(dir.filePath(QStringLiteral("right-out"))).filePath(QStringLiteral("right all.cbz")));
+    QCOMPARE(archiveNames(files.at(0)).size(), 2);
+    QCOMPARE(archiveNames(files.at(1)).size(), 2);
+    QVERIFY2(archiveNames(files.at(0)).contains(QStringLiteral("page1.png")), qPrintable(archiveNames(files.at(0)).join(QStringLiteral(", "))));
+    QVERIFY2(archiveNames(files.at(0)).contains(QStringLiteral("page3.png")), qPrintable(archiveNames(files.at(0)).join(QStringLiteral(", "))));
+    QVERIFY2(archiveNames(files.at(1)).contains(QStringLiteral("page1.png")), qPrintable(archiveNames(files.at(1)).join(QStringLiteral(", "))));
+    QVERIFY2(archiveNames(files.at(1)).contains(QStringLiteral("page3.png")), qPrintable(archiveNames(files.at(1)).join(QStringLiteral(", "))));
+
+    // One merged archive: both books' kept pages, then every page not deleted.
+    prefs.layout = ExportLayout::Merged;
+    prefs.destination(ExportSlot::Merged).directory = dir.filePath(QStringLiteral("merged-out"));
+    prefs.destination(ExportSlot::Merged).fileName = QStringLiteral("merged saved");
+    prefs.content = ExportContent::SavedOnly;
+    QVERIFY2(window.exportDuplComparison(prefs, &files, &error), qPrintable(error));
+    QCOMPARE(files.size(), 1);
+    QCOMPARE(files.at(0), QDir(dir.filePath(QStringLiteral("merged-out"))).filePath(QStringLiteral("merged saved.cbz")));
+    QCOMPARE(archiveNames(files.at(0)).size(), 2);
+    QVERIFY2(archiveNames(files.at(0)).contains(QStringLiteral("01.png")), qPrintable(archiveNames(files.at(0)).join(QStringLiteral(", "))));
+    QVERIFY2(archiveNames(files.at(0)).contains(QStringLiteral("02.png")), qPrintable(archiveNames(files.at(0)).join(QStringLiteral(", "))));
+
+    prefs.content = ExportContent::NotDeleted;
+    prefs.destination(ExportSlot::Merged).fileName = QStringLiteral("merged all");
+    QVERIFY2(window.exportDuplComparison(prefs, &files, &error), qPrintable(error));
+    QCOMPARE(files.size(), 1);
+    QCOMPARE(archiveNames(files.at(0)).size(), 4);
+    QVERIFY2(archiveNames(files.at(0)).contains(QStringLiteral("04.png")), qPrintable(archiveNames(files.at(0)).join(QStringLiteral(", "))));
+
+    // The same requested name again never replaces the first archive.
+    prefs.content = ExportContent::SavedOnly;
+    prefs.destination(ExportSlot::Merged).fileName = QStringLiteral("merged saved");
+    QVERIFY2(window.exportDuplComparison(prefs, &files, &error), qPrintable(error));
+    QCOMPARE(files.size(), 1);
+    QCOMPARE(files.at(0), QDir(dir.filePath(QStringLiteral("merged-out"))).filePath(QStringLiteral("merged saved (2).cbz")));
+    QVERIFY(QFileInfo::exists(QDir(dir.filePath(QStringLiteral("merged-out"))).filePath(QStringLiteral("merged saved.cbz"))));
+    QVERIFY(QFileInfo::exists(files.at(0)));
+
+    // A folder that does not exist fails without writing a file or touching the originals.
+    prefs.destination(ExportSlot::Merged).directory = dir.filePath(QStringLiteral("does-not-exist"));
+    prefs.destination(ExportSlot::Merged).fileName = QStringLiteral("nowhere");
+    QVERIFY(!window.exportDuplComparison(prefs, &files, &error));
+    QVERIFY(!error.isEmpty());
+    QVERIFY(files.isEmpty());
+    QVERIFY(!QFileInfo::exists(dir.filePath(QStringLiteral("does-not-exist/nowhere.cbz"))));
+    QVERIFY(QFileInfo::exists(a));
+    QVERIFY(QFileInfo::exists(b));
+}
+
+// compare-dupl: the preview model is the single source the export dialog and the side panel
+// read. Content changes in either place update the other, and the default columns mirror the
+// two sides with the merged page number first on the left and the thumbnail last on the right.
+void MainWindowViewerTest::exportPreviewSharesMarksAndOrderWithTheDialog()
+{
+    using Compare::Dupl::Book;
+    using Compare::Dupl::ExportContent;
+    using Compare::Dupl::ExportLayout;
+    using Compare::Dupl::ExportPreferences;
+    using Compare::Dupl::ExportSlot;
+    using Compare::Dupl::MergePreviewModel;
+    using Compare::Dupl::PageRef;
+    using Compare::Dupl::PreviewColumn;
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString a = dir.filePath(QStringLiteral("a.cbz"));
+    const QString b = dir.filePath(QStringLiteral("b.cbz"));
+    for (const QString &path : { a, b }) {
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("x");
+    }
+
+    Compare::Dupl::Session session;
+    session.setBooks(a, 3, b, 3);
+    session.resetExportOrder(Book::A);
+
+    MergePreviewModel model;
+    model.setContext(&session, true, ExportContent::NotDeleted, { });
+    QCOMPARE(model.rowCount(), 6);
+    QCOMPARE(model.pageAt(0), (PageRef { Book::A, 0 }));
+    QCOMPARE(model.pageAt(1), (PageRef { Book::B, 0 }));
+    QCOMPARE(model.pageAt(2), (PageRef { Book::A, 1 }));
+    QCOMPARE(model.ordinalAt(0), 1);
+    QCOMPARE(model.ordinalAt(1), 2);
+    QCOMPARE(model.columnsFor(true), (QVector<PreviewColumn> { PreviewColumn::Ordinal, PreviewColumn::Saved, PreviewColumn::Deleted, PreviewColumn::Thumbnail, PreviewColumn::PageNumber }));
+    QCOMPARE(model.columnsFor(false), (QVector<PreviewColumn> { PreviewColumn::Ordinal, PreviewColumn::Saved, PreviewColumn::Deleted, PreviewColumn::PageNumber, PreviewColumn::Thumbnail }));
+
+    // Saved-only counts only marked pages; a delete mark makes the row dim in place.
+    model.setExportContent(ExportContent::SavedOnly);
+    QCOMPARE(model.ordinalAt(0), -1);
+    session.setSaved({ Book::A, 0 }, true);
+    session.setSaved({ Book::B, 0 }, true);
+    model.refresh();
+    QCOMPARE(model.ordinalAt(0), 1);
+    QCOMPARE(model.ordinalAt(1), 2);
+    QCOMPARE(model.ordinalAt(2), -1);
+    session.setDeleted({ Book::B, 0 }, true);
+    model.refresh();
+    QCOMPARE(model.ordinalAt(0), 1);
+    QCOMPARE(model.ordinalAt(1), -1);
+    QCOMPARE(model.ordinalAt(2), -1);
+
+    Compare::Dupl::ExportDialogPlan plan;
+    plan.leftPath = a;
+    plan.rightPath = b;
+    plan.leftPages = 3;
+    plan.rightPages = 3;
+    ExportPreferences prefs;
+    prefs.content = ExportContent::NotDeleted;
+    Compare::Dupl::ExportDialog dialog(plan, prefs, nullptr, &model);
+    QVERIFY(dialog.previewView() != nullptr);
+    QCOMPARE(dialog.previewView()->model(), &model);
+    QCOMPARE(dialog.exportContent(), ExportContent::SavedOnly);
+
+    auto *savedRadio = dialog.findChild<QRadioButton *>(QStringLiteral("duplExportContentSavedOnly"));
+    auto *allRadio = dialog.findChild<QRadioButton *>(QStringLiteral("duplExportContentNotDeleted"));
+    QVERIFY(savedRadio != nullptr);
+    QVERIFY(allRadio != nullptr);
+    QVERIFY(savedRadio->isChecked());
+    allRadio->setChecked(true);
+    QCOMPARE(model.exportContent(), ExportContent::NotDeleted);
+    model.setExportContent(ExportContent::SavedOnly);
+    QVERIFY(savedRadio->isChecked());
+    QCOMPARE(dialog.preferences().content, ExportContent::SavedOnly);
+}
+
+// compare-dupl: the side panel keeps the pairs and the merge preview as two tabs over one
+// shared model. A mark made through the window updates the preview, a row move is one undo
+// step, and the default order is restored as another step.
+void MainWindowViewerTest::mergePreviewTabSharesMarksOrderAndUndo()
+{
+    using Compare::Dupl::Book;
+    using Compare::Dupl::PageRef;
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString a = makeBlockComic(dir.filePath(QStringLiteral("a.cbz")), false);
+    const QString b = makeBlockComic(dir.filePath(QStringLiteral("b.cbz")), true);
+    QVERIFY(!a.isEmpty());
+    QVERIFY(!b.isEmpty());
+
+    MainWindowViewer window;
+    window.resize(1200, 900);
+    window.show();
+    QApplication::setActiveWindow(&window);
+    auto *mainViewer = window.findChild<Viewer *>(QStringLiteral("mainViewer"));
+    QVERIFY(mainViewer != nullptr);
+    QSignalSpy loaded(mainViewer, &Viewer::comicLoaded);
+    window.openComicFromPath(a);
+    QTRY_VERIFY_WITH_TIMEOUT(mainViewer->numPages() == 3 && !loaded.isEmpty(), 15000);
+    window.compareWithPath(b);
+    auto *rightViewer = window.findChild<Viewer *>(QStringLiteral("compareRightViewer"));
+    QVERIFY(rightViewer != nullptr);
+    QTRY_VERIFY_WITH_TIMEOUT(rightViewer->isVisible() && rightViewer->numPages() == 3, 15000);
+    QTRY_VERIFY_WITH_TIMEOUT(window.duplSession.hasBooks(), 15000);
+
+    auto *tabs = window.findChild<QTabWidget *>(QStringLiteral("duplGroupsTabs"));
+    auto *view = window.findChild<Compare::Dupl::MergePreviewView *>(QStringLiteral("duplMergePreviewView"));
+    QVERIFY(tabs != nullptr);
+    QVERIFY(view != nullptr);
+    QCOMPARE(tabs->count(), 2);
+    QVERIFY(tabs->tabText(0).contains(QStringLiteral("Pairs")));
+    QVERIFY(tabs->tabText(1).contains(QStringLiteral("Merge preview")));
+    auto *model = view->model();
+    QVERIFY(model != nullptr);
+    QCOMPARE(model->rowCount(), 6);
+    QCOMPARE(model->pageAt(0), (PageRef { Book::A, 0 }));
+    QCOMPARE(model->pageAt(1), (PageRef { Book::B, 0 }));
+
+    tabs->setCurrentIndex(1);
+    window.showDuplResults(true);
+    QTest::qWait(200);
+    auto *list = view->findChild<QListView *>(QStringLiteral("duplMergePreviewList"));
+    QVERIFY(list != nullptr);
+    QVERIFY(list->isVisible());
+
+    // The first left row shows the default column order after the handle and the more button:
+    // merged number, keep, delete, thumbnail, source page. Clicking the keep and then the
+    // delete icon marks the page through the shared model and the window undo stack.
+    const QRect firstRow = list->visualRect(model->index(0));
+    QVERIFY(firstRow.isValid() && firstRow.width() > 120);
+    const QFontMetrics fm(list->fontMetrics());
+    const int contentLeft = firstRow.left() + 4 + 28 + 4;
+    const int ordinalWidth = Compare::Dupl::previewOrdinalColumnWidth(fm, model->exportedCount());
+    const int keepX = contentLeft + ordinalWidth + 4 + 14;
+    const int deleteX = keepX + 32;
+    QTest::mouseClick(list->viewport(), Qt::LeftButton, Qt::NoModifier, QPoint(keepX, firstRow.center().y()));
+    QCOMPARE(window.duplSession.isSaved({ Book::A, 0 }), true);
+    QCOMPARE(window.duplSession.isDeleted({ Book::A, 0 }), false);
+    QTest::mouseClick(list->viewport(), Qt::LeftButton, Qt::NoModifier, QPoint(deleteX, firstRow.center().y()));
+    QCOMPARE(window.duplSession.isDeleted({ Book::A, 0 }), true);
+    QCOMPARE(window.duplSession.isSaved({ Book::A, 0 }), false);
+    QCOMPARE(model->data(model->index(0), Compare::Dupl::MergePreviewModel::DeletedRole).toBool(), true);
+    QCOMPARE(model->ordinalAt(0), -1);
+    QCOMPARE(model->exportedCount(), 5);
+
+    // The row's more menu works in the panel too: the chosen row moves in the shared session
+    // and one undo puts the order back while the mark stays.
+    const QVector<PageRef> beforeMenu = window.duplSession.exportOrder();
+    const auto findRowMenu = [&]() -> QMenu * {
+        for (QMenu *menu : view->findChildren<QMenu *>(QStringLiteral("duplPreviewRowMenu"))) {
+            if (menu->isVisible())
+                return menu;
+        }
+        return nullptr;
+    };
+    const QRect secondRow = list->visualRect(model->index(1));
+    QTest::mouseClick(list->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      QPoint(secondRow.right() - 4 - 14, secondRow.center().y()));
+    QTRY_VERIFY(findRowMenu() != nullptr);
+    QMenu *rowMenu = findRowMenu();
+    QAction *moveDown = menuActionByObjectName(rowMenu, QStringLiteral("duplPreviewMoveDown"));
+    QVERIFY(moveDown != nullptr && moveDown->isEnabled());
+    moveDown->trigger();
+    if (rowMenu->isVisible())
+        rowMenu->close();
+    QTRY_COMPARE(model->pageAt(2), beforeMenu.at(1));
+    QCOMPARE(window.duplSession.isDeleted({ Book::A, 0 }), true);
+    window.undoDuplMark();
+    QCOMPARE(window.duplSession.exportOrder(), beforeMenu);
+    QCOMPARE(model->pageAt(1), beforeMenu.at(1));
+    QCOMPARE(window.duplSession.isDeleted({ Book::A, 0 }), true);
+
+    // A view move request for the first row to the fifth position reaches the window, records
+    // one undo step and refreshes the shared view.
+    const QVector<PageRef> original = window.duplSession.exportOrder();
+    QVERIFY(QMetaObject::invokeMethod(view, "moveRequested", Q_ARG(int, 0), Q_ARG(int, 4)));
+    QVERIFY(window.duplSession.exportOrder() != original);
+    QCOMPARE(window.duplSession.exportOrder().at(4), original.at(0));
+    QCOMPARE(model->pageAt(4), original.at(0));
+
+    window.undoDuplMark();
+    QCOMPARE(window.duplSession.exportOrder(), original);
+    QCOMPARE(model->pageAt(0), original.at(0));
+    window.redoDuplMark();
+    QVERIFY(window.duplSession.exportOrder() != original);
+
+    window.resetDuplPreviewOrder();
+    QCOMPARE(window.duplSession.exportOrder(), original);
+    window.undoDuplMark();
+    QVERIFY(window.duplSession.exportOrder() != original);
+}
+
+// compare-dupl: separate export fixes each book's order, so the side panel's merge preview
+// disables its order controls and refuses drops just like the export dialog.
+void MainWindowViewerTest::separateExportLocksTheSideMergePreviewOrder()
+{
+    using Compare::Dupl::Book;
+    using Compare::Dupl::PageRef;
+
+    QSettings readerSettings(YACReader::getSettingsPath() + "/YACReader.ini", QSettings::IniFormat);
+    const int layoutBefore = readerSettings.value(QString::fromLatin1(Compare::Dupl::ExportKeys::Layout), 0).toInt();
+    readerSettings.setValue(QString::fromLatin1(Compare::Dupl::ExportKeys::Layout),
+                            int(Compare::Dupl::ExportLayout::Separate));
+    readerSettings.sync();
+    const auto restoreLayout = qScopeGuard([&readerSettings, layoutBefore] {
+        readerSettings.setValue(QString::fromLatin1(Compare::Dupl::ExportKeys::Layout), layoutBefore);
+        readerSettings.sync();
+    });
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString a = makeBlockComic(dir.filePath(QStringLiteral("a.cbz")), false);
+    const QString b = makeBlockComic(dir.filePath(QStringLiteral("b.cbz")), true);
+    QVERIFY(!a.isEmpty());
+    QVERIFY(!b.isEmpty());
+
+    MainWindowViewer window;
+    window.resize(1200, 900);
+    window.show();
+    QApplication::setActiveWindow(&window);
+    auto *mainViewer = window.findChild<Viewer *>(QStringLiteral("mainViewer"));
+    QVERIFY(mainViewer != nullptr);
+    QSignalSpy loaded(mainViewer, &Viewer::comicLoaded);
+    window.openComicFromPath(a);
+    QTRY_VERIFY_WITH_TIMEOUT(mainViewer->numPages() == 3 && !loaded.isEmpty(), 15000);
+    window.compareWithPath(b);
+    auto *rightViewer = window.findChild<Viewer *>(QStringLiteral("compareRightViewer"));
+    QVERIFY(rightViewer != nullptr);
+    QTRY_VERIFY_WITH_TIMEOUT(rightViewer->isVisible() && rightViewer->numPages() == 3, 15000);
+    QTRY_VERIFY_WITH_TIMEOUT(window.duplSession.hasBooks(), 15000);
+
+    auto *tabs = window.findChild<QTabWidget *>(QStringLiteral("duplGroupsTabs"));
+    auto *view = window.findChild<Compare::Dupl::MergePreviewView *>(QStringLiteral("duplMergePreviewView"));
+    QVERIFY(tabs != nullptr);
+    QVERIFY(view != nullptr);
+    auto *model = view->model();
+    QVERIFY(model != nullptr);
+    tabs->setCurrentIndex(1);
+    window.showDuplResults(true);
+    QTest::qWait(200);
+    auto *list = view->findChild<QListView *>(QStringLiteral("duplMergePreviewList"));
+    auto *reset = view->findChild<QToolButton *>(QStringLiteral("duplPreviewResetOrder"));
+    QVERIFY(list != nullptr);
+    QVERIFY(reset != nullptr);
+    QVERIFY(!reset->isEnabled());
+
+    const QVector<PageRef> before = window.duplSession.exportOrder();
+    const QByteArray mimeType("application/x-yacreader-dupl-preview-row");
+    QMimeData mime;
+    mime.setData(mimeType, QByteArray::number(1));
+    const QRect last = list->visualRect(model->index(3));
+    const QPoint below(last.center().x(), qMin(list->viewport()->height() - 2, last.bottom() + 24));
+    QDragEnterEvent enter(below, Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(list->viewport(), &enter);
+    QDragMoveEvent move(below, Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(list->viewport(), &move);
+    QVERIFY(!move.isAccepted());
+    QDropEvent drop(QPointF(below), Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(list->viewport(), &drop);
+    QApplication::processEvents();
+    QCOMPARE(window.duplSession.exportOrder(), before);
+}
+
+// compare-dupl: the keep and delete controls are two different toggle icons that light up in
+// their own colour and go dim and neutral when off. A mark turned on by a click updates the
+// picture immediately, and the other icon never lights with it.
+void MainWindowViewerTest::mergePreviewMarksUseDistinctLitAndDimIcons()
+{
+    using Compare::Dupl::Book;
+    using Compare::Dupl::PageRef;
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString a = makeBlockComic(dir.filePath(QStringLiteral("a.cbz")), false);
+    const QString b = makeBlockComic(dir.filePath(QStringLiteral("b.cbz")), true);
+    QVERIFY(!a.isEmpty());
+    QVERIFY(!b.isEmpty());
+
+    MainWindowViewer window;
+    window.resize(1200, 900);
+    window.show();
+    QApplication::setActiveWindow(&window);
+    auto *mainViewer = window.findChild<Viewer *>(QStringLiteral("mainViewer"));
+    QVERIFY(mainViewer != nullptr);
+    QSignalSpy loaded(mainViewer, &Viewer::comicLoaded);
+    window.openComicFromPath(a);
+    QTRY_VERIFY_WITH_TIMEOUT(mainViewer->numPages() == 3 && !loaded.isEmpty(), 15000);
+    window.compareWithPath(b);
+    auto *rightViewer = window.findChild<Viewer *>(QStringLiteral("compareRightViewer"));
+    QVERIFY(rightViewer != nullptr);
+    QTRY_VERIFY_WITH_TIMEOUT(rightViewer->isVisible() && rightViewer->numPages() == 3, 15000);
+    QTRY_VERIFY_WITH_TIMEOUT(window.duplSession.hasBooks(), 15000);
+
+    auto *tabs = window.findChild<QTabWidget *>(QStringLiteral("duplGroupsTabs"));
+    auto *view = window.findChild<Compare::Dupl::MergePreviewView *>(QStringLiteral("duplMergePreviewView"));
+    QVERIFY(tabs != nullptr);
+    QVERIFY(view != nullptr);
+    auto *model = view->model();
+    QVERIFY(model != nullptr);
+    tabs->setCurrentIndex(1);
+    window.showDuplResults(true);
+    QTest::qWait(200);
+    auto *list = view->findChild<QListView *>(QStringLiteral("duplMergePreviewList"));
+    QVERIFY(list != nullptr);
+    QVERIFY(list->isVisible());
+
+    const QRect firstRow = list->visualRect(model->index(0));
+    QVERIFY(firstRow.isValid());
+    const QFontMetrics fm(list->fontMetrics());
+    const int contentLeft = firstRow.left() + 4 + 28 + 4;
+    const int ordinalWidth = Compare::Dupl::previewOrdinalColumnWidth(fm, model->exportedCount());
+    const int keepX = contentLeft + ordinalWidth + 4 + 14;
+    const int deleteX = keepX + 32;
+    const QPoint keepPoint(keepX + 5, firstRow.center().y());
+    const QPoint deletePoint(deleteX + 5, firstRow.center().y());
+
+    const auto pixel = [list](const QPoint &point) {
+        const QImage image = list->viewport()->grab().toImage();
+        const qreal dpr = image.devicePixelRatio();
+        return image.pixelColor(qRound(point.x() * dpr), qRound(point.y() * dpr));
+    };
+    const auto isNeutral = [](const QColor &color) {
+        return qAbs(color.red() - color.green()) < 35 && qAbs(color.green() - color.blue()) < 35;
+    };
+
+    const QColor dimKeep = pixel(keepPoint);
+    const QColor dimDelete = pixel(deletePoint);
+    QVERIFY2(isNeutral(dimKeep), qPrintable(QStringLiteral("unmarked keep %1,%2,%3").arg(dimKeep.red()).arg(dimKeep.green()).arg(dimKeep.blue())));
+    QVERIFY2(isNeutral(dimDelete), qPrintable(QStringLiteral("unmarked delete %1,%2,%3").arg(dimDelete.red()).arg(dimDelete.green()).arg(dimDelete.blue())));
+
+    QTest::mouseClick(list->viewport(), Qt::LeftButton, Qt::NoModifier, QPoint(keepX, firstRow.center().y()));
+    QCOMPARE(window.duplSession.isSaved({ Book::A, 0 }), true);
+    QColor litKeep = pixel(keepPoint);
+    QColor idleDelete = pixel(deletePoint);
+    QVERIFY2(litKeep.green() > litKeep.red() + 40,
+             qPrintable(QStringLiteral("lit keep %1,%2,%3").arg(litKeep.red()).arg(litKeep.green()).arg(litKeep.blue())));
+    QVERIFY2(isNeutral(idleDelete), qPrintable(QStringLiteral("idle delete %1,%2,%3").arg(idleDelete.red()).arg(idleDelete.green()).arg(idleDelete.blue())));
+
+    QTest::mouseClick(list->viewport(), Qt::LeftButton, Qt::NoModifier, QPoint(deleteX, firstRow.center().y()));
+    QCOMPARE(window.duplSession.isSaved({ Book::A, 0 }), false);
+    QCOMPARE(window.duplSession.isDeleted({ Book::A, 0 }), true);
+    QColor dimKeepAgain = pixel(keepPoint);
+    QColor litDelete = pixel(deletePoint);
+    QVERIFY2(isNeutral(dimKeepAgain), qPrintable(QStringLiteral("cleared keep %1,%2,%3").arg(dimKeepAgain.red()).arg(dimKeepAgain.green()).arg(dimKeepAgain.blue())));
+    QVERIFY2(litDelete.red() > litDelete.green() + 40,
+             qPrintable(QStringLiteral("lit delete %1,%2,%3").arg(litDelete.red()).arg(litDelete.green()).arg(litDelete.blue())));
+}
+
+// compare-dupl: both default column orders put keep before delete immediately after the
+// merged number; only the outer column (thumbnail or source page) differs by side. Every
+// default this fork shipped before is moved to the new default, while a custom order
+// (including right pane = old left default, the old same-direction preset) is left alone.
+void MainWindowViewerTest::previewColumnsDefaultAndLegacyMigrationFollowTheDecidedOrder()
+{
+    using Compare::Dupl::PreviewColumn;
+
+    const QVector<PreviewColumn> left { PreviewColumn::Ordinal, PreviewColumn::Saved, PreviewColumn::Deleted,
+                                        PreviewColumn::Thumbnail, PreviewColumn::PageNumber };
+    const QVector<PreviewColumn> right { PreviewColumn::Ordinal, PreviewColumn::Saved, PreviewColumn::Deleted,
+                                         PreviewColumn::PageNumber, PreviewColumn::Thumbnail };
+    QCOMPARE(Compare::Dupl::defaultPreviewColumns(true), left);
+    QCOMPARE(Compare::Dupl::defaultPreviewColumns(false), right);
+
+    const QVector<PreviewColumn> oldLeft { PreviewColumn::Ordinal, PreviewColumn::Thumbnail,
+                                           PreviewColumn::PageNumber, PreviewColumn::Saved,
+                                           PreviewColumn::Deleted };
+    const QVector<PreviewColumn> oldRight { PreviewColumn::Ordinal, PreviewColumn::Deleted,
+                                            PreviewColumn::Saved, PreviewColumn::PageNumber,
+                                            PreviewColumn::Thumbnail };
+    const QVector<PreviewColumn> previousRight { PreviewColumn::Ordinal, PreviewColumn::PageNumber,
+                                                 PreviewColumn::Saved, PreviewColumn::Deleted,
+                                                 PreviewColumn::Thumbnail };
+    QCOMPARE(Compare::Dupl::previewColumnsFromStored(QString(), true), left);
+    QCOMPARE(Compare::Dupl::previewColumnsFromStored(QString(), false), right);
+    QCOMPARE(Compare::Dupl::previewColumnsFromStored(Compare::Dupl::previewColumnsToString(oldLeft), true), left);
+    QCOMPARE(Compare::Dupl::previewColumnsFromStored(Compare::Dupl::previewColumnsToString(oldRight), false), right);
+    QCOMPARE(Compare::Dupl::previewColumnsFromStored(Compare::Dupl::previewColumnsToString(previousRight), false), right);
+
+    const QVector<PreviewColumn> custom { PreviewColumn::Deleted, PreviewColumn::Saved, PreviewColumn::Thumbnail,
+                                          PreviewColumn::Ordinal, PreviewColumn::PageNumber };
+    QCOMPARE(Compare::Dupl::previewColumnsFromStored(Compare::Dupl::previewColumnsToString(custom), true), custom);
+    // The old same-direction preset stored the old left default on the right: that is a
+    // custom choice and must stay untouched rather than be taken for the old mirrored default.
+    QCOMPARE(Compare::Dupl::previewColumnsFromStored(Compare::Dupl::previewColumnsToString(oldLeft), false), oldLeft);
+}
+
+// compare-dupl: numeric preview columns are measured from the actual font and the largest
+// value they can show instead of a fixed pixel budget, so larger fonts and longer page
+// numbers keep their digits inside the cell.
+void MainWindowViewerTest::previewNumberColumnsGrowWithTheirText()
+{
+    QFont smallFont;
+    smallFont.setPointSize(8);
+    QFont largeFont;
+    largeFont.setPointSize(22);
+    const QFontMetrics small(smallFont);
+    const QFontMetrics large(largeFont);
+
+    const int pageWidth = Compare::Dupl::previewPageNumberColumnWidth(large, 123456);
+    QVERIFY(pageWidth >= large.horizontalAdvance(QStringLiteral("123456")) + 10);
+    QVERIFY(pageWidth > Compare::Dupl::previewPageNumberColumnWidth(small, 123456));
+    QCOMPARE(Compare::Dupl::previewPageNumberColumnWidth(small, 1), qMax(34, small.horizontalAdvance(QStringLiteral("1")) + 12));
+
+    const int ordinalWidth = Compare::Dupl::previewOrdinalColumnWidth(large, 123456);
+    QVERIFY(ordinalWidth >= large.horizontalAdvance(QStringLiteral("000000")) + 10);
+    QVERIFY(ordinalWidth > Compare::Dupl::previewOrdinalColumnWidth(small, 123456));
+    QCOMPARE(Compare::Dupl::previewOrdinalColumnWidth(small, 3), qMax(28, small.horizontalAdvance(QStringLiteral("00")) + 12));
+}
+
+// compare-dupl: a page number stays clearly readable when its row is excluded by the
+// content rule or selected. The row fade may quiet the thumbnail and decorations, but it
+// never drops the ordinal or source page below normal text contrast.
+void MainWindowViewerTest::previewPageNumbersStayReadableWhenRowsAreExcluded()
+{
+    using Compare::Dupl::Book;
+    using Compare::Dupl::ExportContent;
+    using Compare::Dupl::MergePreviewModel;
+    using Compare::Dupl::MergePreviewView;
+    using Compare::Dupl::PageRef;
+    using Compare::Dupl::PreviewColumn;
+    using Compare::Dupl::Session;
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    Session session;
+    session.setBooks(dir.filePath(QStringLiteral("a.cbz")), 2, dir.filePath(QStringLiteral("b.cbz")), 2);
+    session.resetExportOrder(Book::A);
+    MergePreviewModel model;
+    model.setContext(&session, true, ExportContent::SavedOnly, { });
+
+    MergePreviewView view;
+    view.setModel(&model);
+    view.resize(620, 360);
+    view.show();
+    QApplication::setActiveWindow(&view);
+    QTest::qWait(120);
+    auto *list = view.findChild<QListView *>(QStringLiteral("duplMergePreviewList"));
+    QVERIFY(list != nullptr && list->isVisible());
+
+    // Only A0 is kept: row 0 is counted, row 2 (left, A1) and row 1 (right, B0) are excluded.
+    session.setSaved({ Book::A, 0 }, true);
+    model.refresh();
+    QTest::qWait(50);
+    QCOMPARE(model.ordinalAt(0), 1);
+    QCOMPARE(model.ordinalAt(1), -1);
+    QCOMPARE(model.ordinalAt(2), -1);
+
+    const QFontMetrics fm = list->fontMetrics();
+    const int ordinalWidth = Compare::Dupl::previewOrdinalColumnWidth(fm, model.exportedCount());
+    const int pageWidth = Compare::Dupl::previewPageNumberColumnWidth(fm, model.maxSourcePageNumber());
+    const int thumbnailWidth = model.previewLayout().thumbnailSize;
+    const auto widthOf = [&](PreviewColumn column) {
+        switch (column) {
+        case PreviewColumn::Ordinal:
+            return ordinalWidth;
+        case PreviewColumn::Thumbnail:
+            return thumbnailWidth;
+        case PreviewColumn::PageNumber:
+            return pageWidth;
+        case PreviewColumn::Saved:
+        case PreviewColumn::Deleted:
+            return 28;
+        }
+        return 28;
+    };
+    const auto cellRect = [&](int row, PreviewColumn wanted) {
+        const QRect rowRect = list->visualRect(model.index(row));
+        const bool leftPane = model.isLeftPane(model.pageAt(row));
+        const QVector<PreviewColumn> columns = model.columnsFor(leftPane);
+        int total = 0;
+        for (PreviewColumn column : columns)
+            total += widthOf(column);
+        if (!columns.isEmpty())
+            total += 4 * (columns.size() - 1);
+        int x = leftPane ? rowRect.left() + 36 : rowRect.right() + 1 - 36 - total;
+        QRect result;
+        for (PreviewColumn column : columns) {
+            const int width = widthOf(column);
+            if (column == wanted)
+                result = QRect(x, rowRect.top() + 2, width, rowRect.height() - 4);
+            x += width + 4;
+        }
+        return result;
+    };
+    const auto sampleContrast = [&](const QRect &cell) {
+        const QImage image = list->viewport()->grab().toImage();
+        const qreal dpr = image.devicePixelRatio();
+        const auto pixel = [&](int x, int y) {
+            return image.pixelColor(qRound(x * dpr), qRound(y * dpr));
+        };
+        const QColor background = pixel(cell.left() + 1, cell.top() + 1);
+        const auto linear = [](int channel) {
+            const qreal value = channel / 255.0;
+            return value <= 0.03928 ? value / 12.92 : std::pow((value + 0.055) / 1.055, 2.4);
+        };
+        const auto luminance = [&](const QColor &color) {
+            return 0.2126 * linear(color.red()) + 0.7152 * linear(color.green()) + 0.0722 * linear(color.blue());
+        };
+        const qreal base = luminance(background);
+        qreal strongest = 0.0;
+        for (int y = cell.top() + 1; y < cell.bottom(); ++y) {
+            for (int x = cell.left() + 1; x < cell.right(); ++x) {
+                const qreal other = luminance(pixel(x, y));
+                const qreal ratio = (qMax(base, other) + 0.05) / (qMin(base, other) + 0.05);
+                strongest = qMax(strongest, ratio);
+            }
+        }
+        return strongest;
+    };
+
+    // A faded excluded row on the left: both its merged number and source page stay readable.
+    list->clearSelection();
+    list->setCurrentIndex(QModelIndex());
+    QTest::qWait(40);
+    const qreal leftPageContrast = sampleContrast(cellRect(2, PreviewColumn::PageNumber));
+    const qreal leftOrdinalContrast = sampleContrast(cellRect(2, PreviewColumn::Ordinal));
+    QVERIFY2(leftPageContrast >= 4.5, qPrintable(QStringLiteral("excluded left page contrast %1").arg(leftPageContrast)));
+    QVERIFY2(leftOrdinalContrast >= 4.5, qPrintable(QStringLiteral("excluded left ordinal contrast %1").arg(leftOrdinalContrast)));
+
+    // The same excluded row on the right while selected: selection must not wash the numbers out.
+    list->setCurrentIndex(model.index(1));
+    QTest::qWait(40);
+    const qreal rightPageContrast = sampleContrast(cellRect(1, PreviewColumn::PageNumber));
+    const qreal rightOrdinalContrast = sampleContrast(cellRect(1, PreviewColumn::Ordinal));
+    QVERIFY2(rightPageContrast >= 4.5, qPrintable(QStringLiteral("excluded right page contrast %1").arg(rightPageContrast)));
+    QVERIFY2(rightOrdinalContrast >= 4.5, qPrintable(QStringLiteral("excluded right ordinal contrast %1").arg(rightOrdinalContrast)));
+}
+
+// compare-dupl: the preview's action controls are theme-drawn vector icons with a quiet
+// ghost surface, not Unicode font symbols. They react to hover, point with a hand cursor,
+// and dim or disable when separate export fixes the order.
+void MainWindowViewerTest::mergePreviewControlsUseQuietVectorIcons()
+{
+    using Compare::Dupl::Book;
+    using Compare::Dupl::ExportContent;
+    using Compare::Dupl::MergePreviewModel;
+    using Compare::Dupl::MergePreviewView;
+    using Compare::Dupl::PreviewColumn;
+    using Compare::Dupl::Session;
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    Session session;
+    session.setBooks(dir.filePath(QStringLiteral("a.cbz")), 2, dir.filePath(QStringLiteral("b.cbz")), 2);
+    session.resetExportOrder(Book::A);
+    MergePreviewModel model;
+    model.setContext(&session, true, ExportContent::NotDeleted, { });
+
+    MergePreviewView view;
+    view.setModel(&model);
+    view.resize(620, 360);
+    view.show();
+    QApplication::setActiveWindow(&view);
+    QTest::qWait(120);
+
+    auto *reset = view.findChild<QToolButton *>(QStringLiteral("duplPreviewResetOrder"));
+    auto *settings = view.findChild<QToolButton *>(QStringLiteral("duplPreviewSettings"));
+    auto *list = view.findChild<QListView *>(QStringLiteral("duplMergePreviewList"));
+    QVERIFY(reset != nullptr && settings != nullptr && list != nullptr);
+    QVERIFY(reset->text().isEmpty() && settings->text().isEmpty());
+    QCOMPARE(reset->size(), QSize(28, 28));
+    QCOMPARE(settings->size(), QSize(28, 28));
+    QVERIFY(!reset->toolTip().isEmpty() && !settings->toolTip().isEmpty());
+    QCOMPARE(reset->cursor().shape(), Qt::PointingHandCursor);
+    QCOMPARE(settings->cursor().shape(), Qt::PointingHandCursor);
+
+    // Hovering a top action repaints its ghost surface instead of relying on a native frame.
+    const QImage resetRest = reset->grab().toImage();
+    QTest::mouseMove(reset, reset->rect().center());
+    QTest::qWait(60);
+    const QImage resetHover = reset->grab().toImage();
+    QVERIFY(resetRest != resetHover);
+
+    // The row grip uses the same hit size and hover language as the top buttons.
+    const QRect firstRow = list->visualRect(model.index(0));
+    QVERIFY(firstRow.isValid());
+    const QPoint grip(firstRow.left() + 4 + 14, firstRow.center().y());
+    const QImage quietRow = list->viewport()->grab().toImage();
+    QTest::mouseMove(list->viewport(), grip);
+    QTest::qWait(60);
+    QCOMPARE(list->viewport()->cursor().shape(), Qt::PointingHandCursor);
+    const QImage hoveredRow = list->viewport()->grab().toImage();
+    QVERIFY(quietRow != hoveredRow);
+
+    // Separate export fixes the merged order: reset is disabled and the row affordances no
+    // longer offer a hand cursor or hover response.
+    QVERIFY(model.reorderEnabled());
+    view.setOrderEditingEnabled(false);
+    QVERIFY(!model.reorderEnabled());
+    QVERIFY(!reset->isEnabled());
+    QTest::mouseMove(list->viewport(), grip);
+    QTest::qWait(60);
+    QVERIFY(list->viewport()->cursor().shape() != Qt::PointingHandCursor);
+    const QImage fixedRow = list->viewport()->grab().toImage();
+    QVERIFY(fixedRow != hoveredRow);
+}
+
+// compare-dupl: a preview row can be dragged onto the top or bottom edge of another row and
+// into the empty area below the last row, whichever book the row belongs to. The row controls
+// stay visible at any width and the drop is refused in separate export layout.
+void MainWindowViewerTest::mergePreviewDragReorderAcceptsEdgesAndEmptySpace()
+{
+    using Compare::Dupl::Book;
+    using Compare::Dupl::ExportContent;
+    using Compare::Dupl::MergePreviewModel;
+    using Compare::Dupl::MergePreviewView;
+    using Compare::Dupl::PageRef;
+    using Compare::Dupl::Session;
+
+    Session session;
+    session.setBooks(QStringLiteral("a.cbz"), 2, QStringLiteral("b.cbz"), 2);
+    session.resetExportOrder(Book::A);
+    MergePreviewModel model;
+    model.setContext(&session, true, ExportContent::NotDeleted, { });
+    MergePreviewView view;
+    view.setModel(&model);
+    view.resize(420, 480);
+    view.show();
+    QApplication::setActiveWindow(&view);
+    QTest::qWait(120);
+
+    const auto moveRow = [&](int from, int target) {
+        QVector<PageRef> order = session.exportOrder();
+        if (from < 0 || from >= order.size())
+            return;
+        target = qBound(0, target, order.size() - 1);
+        if (from == target)
+            return;
+        const PageRef page = order.takeAt(from);
+        order.insert(target, page);
+        session.setExportOrder(order);
+        model.refresh();
+    };
+    connect(&view, &MergePreviewView::moveRequested, &view, moveRow);
+
+    auto *list = view.findChild<QListView *>(QStringLiteral("duplMergePreviewList"));
+    QVERIFY(list != nullptr);
+    QCOMPARE(list->horizontalScrollBar()->maximum(), 0);
+    QVERIFY(list->viewport()->width() > 200);
+
+    const QByteArray mimeType("application/x-yacreader-dupl-preview-row");
+    const auto dragTo = [&](int from, const QPoint &pos) {
+        QMimeData mime;
+        mime.setData(mimeType, QByteArray::number(from));
+        QDragEnterEvent enter(pos, Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(list->viewport(), &enter);
+        QDragMoveEvent move(pos, Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(list->viewport(), &move);
+        const bool accepted = move.isAccepted();
+        QDropEvent drop(QPointF(pos), Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(list->viewport(), &drop);
+        QApplication::processEvents();
+        return accepted;
+    };
+
+    QCOMPARE(session.exportOrder(), (QVector<PageRef> { { Book::A, 0 }, { Book::B, 0 }, { Book::A, 1 }, { Book::B, 1 } }));
+
+    // A right-book row dropped in the empty area below the last row goes to the end.
+    const QRect last = list->visualRect(model.index(3));
+    const QPoint below(last.center().x(), qMin(list->viewport()->height() - 2, last.bottom() + 24));
+    QVERIFY(below.y() > last.bottom());
+    QVERIFY(dragTo(1, below));
+    QTRY_COMPARE(session.exportOrder().at(3), (PageRef { Book::B, 0 }));
+
+    // Dropping in the top margin of the first row moves a row to the top.
+    QTest::qWait(20);
+    const QRect first = list->visualRect(model.index(0));
+    QVERIFY(dragTo(3, QPoint(first.center().x(), first.top() + 1)));
+    QTRY_COMPARE(session.exportOrder().at(0), (PageRef { Book::B, 0 }));
+
+    // Dropping in the bottom margin of a row inserts after it.
+    QTest::qWait(20);
+    const QRect second = list->visualRect(model.index(1));
+    const PageRef moved = session.exportOrder().at(3);
+    QVERIFY(dragTo(3, QPoint(second.center().x(), second.bottom() - 1)));
+    QTRY_COMPARE(session.exportOrder().at(2), moved);
+
+    // Separate export fixes the per-book order, so the view refuses the drop.
+    const QVector<PageRef> fixedOrder = session.exportOrder();
+    view.setOrderEditingEnabled(false);
+    QTest::qWait(20);
+    const QRect lastNow = list->visualRect(model.index(3));
+    QVERIFY(!dragTo(0, QPoint(lastNow.center().x(), qMin(list->viewport()->height() - 2, lastNow.bottom() + 24))));
+    QCoreApplication::processEvents();
+    QCOMPARE(session.exportOrder(), fixedOrder);
+}
+
+// compare-dupl: the row's more button opens the four order actions, disables the impossible
+// ones, selects and keeps the moved row visible, and does nothing in separate layout. A plain
+// click on the row still chooses its page.
+void MainWindowViewerTest::mergePreviewRowMenuMovesAndSelectsTheChosenRow()
+{
+    using Compare::Dupl::Book;
+    using Compare::Dupl::ExportContent;
+    using Compare::Dupl::MergePreviewModel;
+    using Compare::Dupl::MergePreviewView;
+    using Compare::Dupl::PageRef;
+    using Compare::Dupl::Session;
+
+    Session session;
+    session.setBooks(QStringLiteral("a.cbz"), 4, QStringLiteral("b.cbz"), 4);
+    session.resetExportOrder(Book::A);
+    MergePreviewModel model;
+    model.setContext(&session, true, ExportContent::NotDeleted, { });
+    MergePreviewView view;
+    view.setModel(&model);
+    view.resize(420, 500);
+    view.show();
+    QApplication::setActiveWindow(&view);
+    QTest::qWait(120);
+
+    const auto moveRow = [&](int from, int target) {
+        QVector<PageRef> order = session.exportOrder();
+        if (from < 0 || from >= order.size())
+            return;
+        target = qBound(0, target, order.size() - 1);
+        if (from == target)
+            return;
+        const PageRef page = order.takeAt(from);
+        order.insert(target, page);
+        session.setExportOrder(order);
+        model.refresh();
+    };
+    connect(&view, &MergePreviewView::moveRequested, &view, moveRow);
+
+    auto *list = view.findChild<QListView *>(QStringLiteral("duplMergePreviewList"));
+    QVERIFY(list != nullptr);
+    QVERIFY(list->verticalScrollBar()->maximum() > 0);
+
+    int chosenCount = 0;
+    PageRef chosenPage;
+    connect(&view, &MergePreviewView::pageChosen, &view, [&](const PageRef &page) {
+        ++chosenCount;
+        chosenPage = page;
+    });
+
+    const auto openMenu = [&](int row) -> QMenu * {
+        for (QMenu *menu : view.findChildren<QMenu *>(QStringLiteral("duplPreviewRowMenu"))) {
+            if (menu->isVisible())
+                menu->close();
+        }
+        QCoreApplication::processEvents();
+        const QRect rect = list->visualRect(model.index(row));
+        const QPoint more(rect.right() - 4 - 14, rect.center().y());
+        QTest::mouseClick(list->viewport(), Qt::LeftButton, Qt::NoModifier, more);
+        QTest::qWait(30);
+        const QList<QMenu *> menus = view.findChildren<QMenu *>(QStringLiteral("duplPreviewRowMenu"));
+        for (QMenu *menu : menus) {
+            if (menu->isVisible())
+                return menu;
+        }
+        return nullptr;
+    };
+    const auto trigger = [&](int row, const QString &actionName) -> bool {
+        QMenu *menu = openMenu(row);
+        if (menu == nullptr)
+            return false;
+        QAction *action = menuActionByObjectName(menu, actionName);
+        if (action == nullptr)
+            return false;
+        const bool wasEnabled = action->isEnabled();
+        if (wasEnabled)
+            action->trigger();
+        if (menu->isVisible())
+            menu->close();
+        QCoreApplication::processEvents();
+        return wasEnabled;
+    };
+
+    // A plain click on the row body chooses its page without changing the order.
+    const QVector<PageRef> original = session.exportOrder();
+    const QRect firstBody = list->visualRect(model.index(0));
+    QTest::mouseClick(list->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      QPoint(firstBody.left() + firstBody.width() / 2, firstBody.center().y()));
+    QTest::qWait(30);
+    QCOMPARE(chosenCount, 1);
+    QCOMPARE(chosenPage, original.at(0));
+    QCOMPARE(session.exportOrder(), original);
+
+    // First row: up and top are disabled, down and bottom move it.
+    QMenu *firstMenu = openMenu(0);
+    QVERIFY(firstMenu != nullptr);
+    QVERIFY(!menuActionByObjectName(firstMenu, QStringLiteral("duplPreviewMoveUp"))->isEnabled());
+    QVERIFY(!menuActionByObjectName(firstMenu, QStringLiteral("duplPreviewMoveTop"))->isEnabled());
+    QVERIFY(menuActionByObjectName(firstMenu, QStringLiteral("duplPreviewMoveDown"))->isEnabled());
+    QVERIFY(menuActionByObjectName(firstMenu, QStringLiteral("duplPreviewMoveBottom"))->isEnabled());
+    QVERIFY(trigger(0, QStringLiteral("duplPreviewMoveDown")));
+    QTRY_COMPARE(model.pageAt(1), original.at(0));
+    QTRY_COMPARE(list->currentIndex().row(), 1);
+    QVERIFY(list->selectionModel()->isSelected(model.index(1)));
+    QTRY_VERIFY(list->visualRect(list->currentIndex()).intersects(list->viewport()->rect()));
+
+    // Down again and then up returns it.
+    QVERIFY(trigger(1, QStringLiteral("duplPreviewMoveDown")));
+    QTRY_COMPARE(model.pageAt(2), original.at(0));
+    QTRY_COMPARE(list->currentIndex().row(), 2);
+    QVERIFY(trigger(2, QStringLiteral("duplPreviewMoveUp")));
+    QTRY_COMPARE(model.pageAt(1), original.at(0));
+    QTRY_COMPARE(list->currentIndex().row(), 1);
+
+    // Top moves it to the first row.
+    QVERIFY(trigger(1, QStringLiteral("duplPreviewMoveTop")));
+    QTRY_COMPARE(model.pageAt(0), original.at(0));
+    QTRY_COMPARE(list->currentIndex().row(), 0);
+    QTRY_VERIFY(list->visualRect(list->currentIndex()).intersects(list->viewport()->rect()));
+
+    // Bottom moves it to the last row and scrolls it into view.
+    QVERIFY(trigger(0, QStringLiteral("duplPreviewMoveBottom")));
+    QTRY_COMPARE(model.pageAt(7), original.at(0));
+    QTRY_COMPARE(list->currentIndex().row(), 7);
+    QTRY_VERIFY(list->visualRect(list->currentIndex()).intersects(list->viewport()->rect()));
+
+    // Last row: down and bottom are disabled.
+    QMenu *lastMenu = openMenu(7);
+    QVERIFY(lastMenu != nullptr);
+    QVERIFY(!menuActionByObjectName(lastMenu, QStringLiteral("duplPreviewMoveDown"))->isEnabled());
+    QVERIFY(!menuActionByObjectName(lastMenu, QStringLiteral("duplPreviewMoveBottom"))->isEnabled());
+    QVERIFY(menuActionByObjectName(lastMenu, QStringLiteral("duplPreviewMoveUp"))->isEnabled());
+    QVERIFY(menuActionByObjectName(lastMenu, QStringLiteral("duplPreviewMoveTop"))->isEnabled());
+    lastMenu->close();
+    QCoreApplication::processEvents();
+
+    // Separate layout does not open the order menu at all.
+    view.setOrderEditingEnabled(false);
+    const QVector<PageRef> fixedOrder = session.exportOrder();
+    QTest::qWait(30);
+    const QRect lastRect = list->visualRect(model.index(7));
+    QTest::mouseClick(list->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      QPoint(lastRect.right() - 4 - 14, lastRect.center().y()));
+    QTest::qWait(50);
+    for (QMenu *menu : view.findChildren<QMenu *>(QStringLiteral("duplPreviewRowMenu"))) {
+        QVERIFY(!menu->isVisible());
+    }
+    QCOMPARE(session.exportOrder(), fixedOrder);
+}
+
+// compare-dupl: the preview rows never hide their handle and more button behind a horizontal
+// scrollbar. Numeric columns still take the room their text needs, the thumbnail gives way
+// first, and the full chosen thumbnail returns when the view is wide again.
+void MainWindowViewerTest::mergePreviewControlsStayVisibleInANarrowPanel()
+{
+    using Compare::Dupl::Book;
+    using Compare::Dupl::ExportContent;
+    using Compare::Dupl::MergePreviewLayout;
+    using Compare::Dupl::MergePreviewModel;
+    using Compare::Dupl::MergePreviewView;
+    using Compare::Dupl::PreviewColumn;
+    using Compare::Dupl::PreviewRowGeometry;
+    using Compare::Dupl::Session;
+
+    Session session;
+    session.setBooks(QStringLiteral("a.cbz"), 120, QStringLiteral("b.cbz"), 120);
+    session.resetExportOrder(Book::A);
+    MergePreviewModel model;
+    model.setContext(&session, true, ExportContent::NotDeleted, { });
+    MergePreviewLayout layout = Compare::Dupl::defaultMergePreviewLayout();
+    layout.thumbnailSize = 128;
+    model.setLayout(layout);
+    MergePreviewView view;
+    view.setModel(&model);
+    QFont bigFont = view.font();
+    bigFont.setPointSize(14);
+    view.setFont(bigFont);
+    view.resize(250, 340);
+    view.show();
+    QApplication::setActiveWindow(&view);
+    QTest::qWait(150);
+
+    auto *list = view.findChild<QListView *>(QStringLiteral("duplMergePreviewList"));
+    QVERIFY(list != nullptr);
+    QCOMPARE(list->horizontalScrollBar()->maximum(), 0);
+    QCOMPARE(list->horizontalScrollBarPolicy(), Qt::ScrollBarAlwaysOff);
+
+    const QRect rowRect = list->visualRect(model.index(0));
+    QVERIFY(rowRect.width() <= list->viewport()->width());
+    QVERIFY(rowRect.width() >= list->viewport()->width() - 6);
+    const QFontMetrics metrics(list->fontMetrics());
+    for (int row : { 0, 1 }) {
+        const PreviewRowGeometry geometry = previewRowGeometry(model, row, rowRect, metrics);
+        QVERIFY(geometry.handle.left() >= rowRect.left());
+        QVERIFY(geometry.more.right() <= rowRect.right());
+        QVERIFY(geometry.handle.right() <= geometry.content.left());
+        QVERIFY(geometry.content.right() <= geometry.more.left());
+        int thumbnailWidth = -1;
+        for (const auto &cell : geometry.cells) {
+            if (cell.first == PreviewColumn::Thumbnail)
+                thumbnailWidth = cell.second.width();
+        }
+        QVERIFY2(thumbnailWidth >= 0 && thumbnailWidth < layout.thumbnailSize,
+                 qPrintable(QStringLiteral("thumbnail width %1 of %2").arg(thumbnailWidth).arg(layout.thumbnailSize)));
+    }
+
+    // The more button at the right edge is reachable and opens the row menu.
+    QTest::mouseClick(list->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      previewRowGeometry(model, 0, rowRect, metrics).more.center());
+    QTest::qWait(40);
+    bool menuSeen = false;
+    for (QMenu *menu : view.findChildren<QMenu *>(QStringLiteral("duplPreviewRowMenu"))) {
+        if (menu->isVisible()) {
+            menuSeen = true;
+            menu->close();
+        }
+    }
+    QVERIFY(menuSeen);
+    QApplication::processEvents();
+
+    // In a wide view the configured thumbnail size is used again.
+    view.resize(720, 340);
+    QTest::qWait(150);
+    const QRect wideRect = list->visualRect(model.index(0));
+    const PreviewRowGeometry wide = previewRowGeometry(model, 0, wideRect, list->fontMetrics());
+    for (const auto &cell : wide.cells) {
+        if (cell.first == PreviewColumn::Thumbnail)
+            QCOMPARE(cell.second.width(), layout.thumbnailSize);
+    }
+    QCOMPARE(list->horizontalScrollBar()->maximum(), 0);
+}
+
+// compare-dupl: a reorder refreshes the shared model without resetting it. Persistent indexes
+// follow each page, so the chosen row stays selected, a move to the edge brings it into view
+// instead of jumping the list to the top, and the scroll is not lost for a nearby move.
+void MainWindowViewerTest::mergePreviewOrderChangeKeepsScrollAndSelection()
+{
+    using Compare::Dupl::Book;
+    using Compare::Dupl::ExportContent;
+    using Compare::Dupl::MergePreviewModel;
+    using Compare::Dupl::MergePreviewView;
+    using Compare::Dupl::PageRef;
+    using Compare::Dupl::Session;
+
+    Session session;
+    session.setBooks(QStringLiteral("a.cbz"), 30, QStringLiteral("b.cbz"), 30);
+    session.resetExportOrder(Book::A);
+    MergePreviewModel model;
+    model.setContext(&session, true, ExportContent::NotDeleted, { });
+    MergePreviewView view;
+    view.setModel(&model);
+    view.resize(420, 320);
+    view.show();
+    QApplication::setActiveWindow(&view);
+    QTest::qWait(120);
+
+    const auto moveRow = [&](int from, int target) {
+        QVector<PageRef> order = session.exportOrder();
+        if (from < 0 || from >= order.size())
+            return;
+        target = qBound(0, target, order.size() - 1);
+        if (from == target)
+            return;
+        const PageRef page = order.takeAt(from);
+        order.insert(target, page);
+        session.setExportOrder(order);
+        model.refresh();
+    };
+    connect(&view, &MergePreviewView::moveRequested, &view, moveRow);
+
+    auto *list = view.findChild<QListView *>(QStringLiteral("duplMergePreviewList"));
+    QVERIFY(list != nullptr);
+    QScrollBar *vertical = list->verticalScrollBar();
+    QVERIFY(vertical->maximum() > 0);
+    QSignalSpy layoutSpy(&model, &QAbstractItemModel::layoutChanged);
+    QSignalSpy resetSpy(&model, &QAbstractItemModel::modelReset);
+
+    list->scrollTo(model.index(25), QAbstractItemView::PositionAtTop);
+    QTest::qWait(60);
+    QVERIFY(vertical->value() > 0);
+    const int scrollBefore = vertical->value();
+    const QModelIndex selected = model.index(25);
+    list->selectionModel()->setCurrentIndex(selected, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+    const PageRef movedPage = model.pageAt(25);
+
+    // A nearby move keeps the list where it was and the same page selected.
+    QVERIFY(QMetaObject::invokeMethod(&view, "moveRequested", Q_ARG(int, 25), Q_ARG(int, 26)));
+    QTRY_VERIFY(layoutSpy.count() >= 1);
+    QCOMPARE(resetSpy.count(), 0);
+    QCOMPARE(model.pageAt(26), movedPage);
+    QCOMPARE(list->currentIndex().row(), 26);
+    QVERIFY(list->selectionModel()->isSelected(model.index(26)));
+    QVERIFY2(vertical->value() > 0, qPrintable(QStringLiteral("scroll jumped to %1 from %2").arg(vertical->value()).arg(scrollBefore)));
+    QVERIFY(qAbs(vertical->value() - scrollBefore) <= 100);
+
+    // Moving that page to the top brings it into view instead of leaving the scroll behind.
+    QVERIFY(QMetaObject::invokeMethod(&view, "moveRequested", Q_ARG(int, 26), Q_ARG(int, 0)));
+    QTRY_COMPARE(model.pageAt(0), movedPage);
+    QTRY_COMPARE(list->currentIndex().row(), 0);
+    QTRY_VERIFY(list->visualRect(list->currentIndex()).intersects(list->viewport()->rect()));
+    QTRY_VERIFY(vertical->value() < 30);
+
+    // Moving it to the bottom scrolls it into view at the other end.
+    QVERIFY(QMetaObject::invokeMethod(&view, "moveRequested", Q_ARG(int, 0), Q_ARG(int, 59)));
+    QTRY_COMPARE(model.pageAt(59), movedPage);
+    QTRY_COMPARE(list->currentIndex().row(), 59);
+    QTRY_VERIFY(list->visualRect(list->currentIndex()).intersects(list->viewport()->rect()));
+    QVERIFY(vertical->value() > 0);
+    QCOMPARE(resetSpy.count(), 0);
+}
+
+// compare-dupl: the export marks and order belong to the running application. Closing the
+// comparison and opening the same pair again finds them, while clearing the runtime store (a
+// full restart) starts clean even though the analysis session file still exists on disk.
+void MainWindowViewerTest::exportPlanSurvivesReopeningThePairInTheRunOnly()
+{
+    using Compare::Dupl::Book;
+    using Compare::Dupl::PageRef;
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString a = makeBlockComic(dir.filePath(QStringLiteral("a.cbz")), false);
+    const QString b = makeBlockComic(dir.filePath(QStringLiteral("b.cbz")), true);
+    QVERIFY(!a.isEmpty());
+    QVERIFY(!b.isEmpty());
+
+    QVector<PageRef> savedOrder;
+    const auto openPair = [&](MainWindowViewer &window) {
+        window.resize(1200, 900);
+        window.show();
+        QApplication::setActiveWindow(&window);
+        auto *mainViewer = window.findChild<Viewer *>(QStringLiteral("mainViewer"));
+        QVERIFY(mainViewer != nullptr);
+        window.openComicFromPath(a);
+        QTRY_VERIFY_WITH_TIMEOUT(mainViewer->numPages() == 3, 15000);
+        window.compareWithPath(b);
+        auto *rightViewer = window.findChild<Viewer *>(QStringLiteral("compareRightViewer"));
+        QVERIFY(rightViewer != nullptr);
+        QTRY_VERIFY_WITH_TIMEOUT(rightViewer->isVisible() && rightViewer->numPages() == 3, 15000);
+        QTRY_VERIFY_WITH_TIMEOUT(window.duplSession.hasBooks(), 15000);
+    };
+
+    {
+        MainWindowViewer window;
+        openPair(window);
+        const Book leftBook = window.duplLeftIsBookA() ? Book::A : Book::B;
+        const Book rightBook = leftBook == Book::A ? Book::B : Book::A;
+        window.applyDuplPageMark({ leftBook, 1 }, false);
+        window.applyDuplPageMark({ rightBook, 0 }, true);
+        window.moveDuplPreviewRow(0, 4);
+        savedOrder = window.duplSession.exportOrder();
+        QVERIFY(window.duplSession.isDeleted({ leftBook, 1 }));
+        QVERIFY(window.duplSession.isSaved({ rightBook, 0 }));
+        window.close();
+    }
+
+    {
+        MainWindowViewer reopened;
+        openPair(reopened);
+        QTRY_VERIFY_WITH_TIMEOUT(reopened.duplSession.deletedCount() == 1, 15000);
+        QCOMPARE(reopened.duplSession.exportOrder(), savedOrder);
+        auto *view = reopened.findChild<Compare::Dupl::MergePreviewView *>(QStringLiteral("duplMergePreviewView"));
+        QVERIFY(view != nullptr);
+        QVERIFY(view->model() != nullptr);
+        QCOMPARE(view->model()->ordinalAt(1), -1);
+        reopened.close();
+    }
+
+    Compare::Dupl::forgetRuntimeExportPlans();
+    {
+        MainWindowViewer fresh;
+        openPair(fresh);
+        QTRY_VERIFY_WITH_TIMEOUT(fresh.duplSession.hasExportOrder(), 15000);
+        QVERIFY(!fresh.duplSession.isDeleted({ Book::A, 1 }) && !fresh.duplSession.isDeleted({ Book::B, 1 }));
+        QVERIFY(fresh.duplSession.deletedCount() == 0);
+        QVERIFY(fresh.duplSession.savedCount() == 0);
+        QCOMPARE(fresh.duplSession.exportOrder(), Compare::Dupl::defaultMergedPageOrder(fresh.duplSession, Book::A));
+        fresh.close();
+    }
 }
 
 // compare-dupl: the library's own comparison opens both panes at once, runs the detection by
@@ -18039,6 +20544,87 @@ void MainWindowViewerTest::comparisonDockFitsTheReaderArea()
     }
     const QRect toolsRect(tools->mapTo(&window, QPoint(0, 0)), tools->size());
     QVERIFY(window.rect().contains(toolsRect));
+}
+
+// compare-dupl: the export tile's line wraps inside the tile on a narrow panel instead of being
+// cut off at both ends, and the tile stays tall enough for the wrapped lines.
+void MainWindowViewerTest::exportTileHintWrapsInsideItsTile()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QSettings store(dir.filePath(QStringLiteral("dupl.ini")), QSettings::IniFormat);
+    Compare::Dupl::PanelSection panel(&store);
+    panel.resize(190, 420);
+    panel.show();
+    QApplication::setActiveWindow(&panel);
+    QTest::qWait(40);
+
+    auto *tile = panel.findChild<QToolButton *>(QStringLiteral("duplExport"));
+    auto *hint = panel.findChild<QLabel *>(QStringLiteral("duplExportHint"));
+    QVERIFY(tile != nullptr);
+    QVERIFY(hint != nullptr);
+    QVERIFY2(hint->wordWrap(), "The export hint does not wrap and is clipped by the tile");
+    QVERIFY2(hint->width() < hint->fontMetrics().horizontalAdvance(hint->text()),
+             "The test narrowed the panel enough for the hint to need two lines");
+    QVERIFY2(hint->height() >= hint->heightForWidth(hint->width()),
+             "The export tile is too short for the wrapped hint");
+    const QRect hintRect(hint->mapTo(tile, QPoint(0, 0)), hint->size());
+    QVERIFY2(tile->rect().contains(hintRect), "The export hint leaves the tile");
+}
+
+void MainWindowViewerTest::theComparisonSettingsWheelScrollsOverUnfocusedField()
+{
+    using namespace YACReader::Compare::Dupl;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QSettings store(dir.filePath(QStringLiteral("dupl.ini")), QSettings::IniFormat);
+    PanelSection panel(&store);
+    panel.resize(360, 220);
+    panel.show();
+    QApplication::setActiveWindow(&panel);
+    QTest::qWait(40);
+
+    auto *scroll = panel.findChild<QScrollArea *>(QStringLiteral("duplPanelSettingsScroll"));
+    auto *highlight = panel.findChild<QCheckBox *>(QStringLiteral("duplHighlightEnabled"));
+    auto *sensitivity = panel.findChild<QSpinBox *>(QStringLiteral("duplHighlightSensitivity"));
+    auto *viewMode = panel.findChild<QComboBox *>(QStringLiteral("duplViewMode"));
+    QVERIFY(scroll != nullptr);
+    QVERIFY(highlight != nullptr);
+    QVERIFY(sensitivity != nullptr);
+    QVERIFY(viewMode != nullptr);
+    QScrollBar *bar = scroll->verticalScrollBar();
+    QVERIFY(bar != nullptr);
+    QTRY_VERIFY(bar->maximum() > 0);
+
+    const auto sendWheel = [](QWidget *target, int angleDeltaY) {
+        const QPointF pos = target->rect().center();
+        QWheelEvent event(pos, target->mapToGlobal(pos), QPoint(), QPoint(0, angleDeltaY),
+                          Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QCoreApplication::sendEvent(target, &event);
+    };
+
+    highlight->setFocus();
+    QTRY_VERIFY(highlight->hasFocus());
+    QVERIFY(!sensitivity->hasFocus());
+    QVERIFY(!viewMode->hasFocus());
+    bar->setValue(0);
+    const int before = sensitivity->value();
+    sendWheel(sensitivity, -120);
+    QCOMPARE(sensitivity->value(), before);
+    QVERIFY(bar->value() > 0);
+
+    bar->setValue(0);
+    const int modeBefore = viewMode->currentIndex();
+    sendWheel(viewMode, -120);
+    QCOMPARE(viewMode->currentIndex(), modeBefore);
+    QVERIFY(bar->value() > 0);
+
+    sensitivity->setFocus();
+    QTRY_VERIFY(sensitivity->hasFocus());
+    bar->setValue(0);
+    sendWheel(sensitivity, -120);
+    QVERIFY(sensitivity->value() != before);
+    QCOMPARE(bar->value(), 0);
 }
 
 // compare-dupl: the panel is one of the two outer columns of the comparison - [panel] [pages]
@@ -20757,6 +23343,133 @@ void MainWindowViewerTest::cutSaveDialogOffersTheCopiesItSaved()
     QCOMPARE(SaveEditedCopyDialog::rememberedAfterSaveChoice(SavedCopyChoice::Compare), int(SavedCopyChoice::Compare));
 }
 
+// Given the library delete policy, When the save panel opens,
+// Then the option that removes the original names the destination the policy uses.
+void MainWindowViewerTest::theDeleteOriginalChoiceNamesTheConfiguredDestination()
+{
+    using namespace YACReader::PageEdit;
+
+    const auto originalPreferences = YACReader::deletePreferences();
+    const auto restorePreferences = qScopeGuard([originalPreferences] {
+        YACReader::saveDeletePreferences(originalPreferences);
+    });
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString source = dir.filePath(QStringLiteral("book.cbz"));
+    QFile file(source);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write("x");
+    file.close();
+
+    SaveEditedCopyRequest request;
+    request.sourcePath = source;
+    request.directory = dir.path();
+    request.totalPages = 4;
+    request.pattern = PageEdit::defaultNamePattern();
+
+    YACReader::DeletePreferences preferences = originalPreferences;
+    preferences.policy = YACReader::DeletePolicy::Trash;
+    YACReader::saveDeletePreferences(preferences);
+
+    // A file outside every library has no library trash: under either policy it
+    // goes to the computer recycle bin, and the option must say so.
+    SaveEditedCopyDialog outsideDialog(request);
+    auto *outsideButton = outsideDialog.findChild<QRadioButton *>(QStringLiteral("saveEditedCopyDeleteOriginal"));
+    QVERIFY(outsideButton != nullptr);
+    QVERIFY2(outsideButton->text().contains(QStringLiteral("computer recycle bin"), Qt::CaseInsensitive),
+             qPrintable(outsideButton->text()));
+
+    // A library book follows the shared delete policy.
+    request.copyInLibrary = true;
+    SaveEditedCopyDialog trashDialog(request);
+    auto *trashButton = trashDialog.findChild<QRadioButton *>(QStringLiteral("saveEditedCopyDeleteOriginal"));
+    QVERIFY(trashButton != nullptr);
+    QVERIFY2(trashButton->text().contains(QStringLiteral("library trash"), Qt::CaseInsensitive),
+             qPrintable(trashButton->text()));
+
+    preferences.policy = YACReader::DeletePolicy::RecycleBin;
+    YACReader::saveDeletePreferences(preferences);
+    SaveEditedCopyDialog recycleDialog(request);
+    auto *recycleButton = recycleDialog.findChild<QRadioButton *>(QStringLiteral("saveEditedCopyDeleteOriginal"));
+    QVERIFY(recycleButton != nullptr);
+    QVERIFY2(recycleButton->text().contains(QStringLiteral("computer recycle bin"), Qt::CaseInsensitive),
+             qPrintable(recycleButton->text()));
+    QVERIFY(!recycleButton->text().contains(QStringLiteral("library trash"), Qt::CaseInsensitive));
+}
+
+void MainWindowViewerTest::theCopyListWheelLeavesTheChoiceAlone()
+{
+    using namespace YACReader::PageEdit;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString source = dir.filePath(QStringLiteral("book.cbz"));
+    QFile sourceFile(source);
+    QVERIFY(sourceFile.open(QIODevice::WriteOnly));
+    sourceFile.write("x");
+    sourceFile.close();
+
+    SaveEditedCopyRequest request;
+    request.sourcePath = source;
+    request.directory = dir.path();
+    request.totalPages = 4;
+    request.pattern = PageEdit::defaultNamePattern();
+    for (int index = 1; index <= 2; ++index) {
+        SavedCopy saved;
+        saved.path = dir.filePath(QStringLiteral("book-edit-%1.cbz").arg(index));
+        QFile copyFile(saved.path);
+        QVERIFY(copyFile.open(QIODevice::WriteOnly));
+        copyFile.write("y");
+        copyFile.close();
+        saved.rule = int(PageEdit::CutRule::KeepRanges);
+        saved.keptPages = 2;
+        saved.sourcePages = 4;
+        saved.savedAt = index * 100;
+        request.copies.append(saved);
+    }
+
+    SaveEditedCopyDialog dialog(request);
+    dialog.resize(560, 300);
+    dialog.show();
+    QApplication::setActiveWindow(&dialog);
+    QTest::qWait(30);
+
+    auto *scroll = dialog.findChild<QScrollArea *>(QStringLiteral("saveEditedCopyScroll"));
+    auto *combo = dialog.findChild<QComboBox *>(QStringLiteral("saveEditedCopyCopies"));
+    auto *pick = dialog.findChild<QPushButton *>(QStringLiteral("saveEditedCopyPick"));
+    QVERIFY(scroll != nullptr);
+    QVERIFY(combo != nullptr);
+    QVERIFY(pick != nullptr);
+    QCOMPARE(combo->count(), 2);
+    QScrollBar *bar = scroll->verticalScrollBar();
+    QVERIFY(bar != nullptr);
+    QTRY_VERIFY(bar->maximum() > 0);
+
+    const auto sendWheel = [](QWidget *target, int angleDeltaY) {
+        const QPointF pos = target->rect().center();
+        QWheelEvent event(pos, target->mapToGlobal(pos), QPoint(), QPoint(0, angleDeltaY),
+                          Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QCoreApplication::sendEvent(target, &event);
+    };
+
+    pick->setFocus();
+    QTRY_VERIFY(pick->hasFocus());
+    QVERIFY(!combo->hasFocus());
+    bar->setValue(0);
+    const int before = combo->currentIndex();
+    sendWheel(combo, -120);
+    QCOMPARE(combo->currentIndex(), before);
+    QVERIFY(bar->value() > 0);
+
+    combo->setFocus();
+    QTRY_VERIFY(combo->hasFocus());
+    bar->setValue(0);
+    sendWheel(combo, -120);
+    QVERIFY(combo->currentIndex() != before);
+    QCOMPARE(bar->value(), 0);
+    dialog.close();
+}
+
 void MainWindowViewerTest::savedCopyResultOffersTheComparison()
 {
     using namespace YACReader::PageEdit;
@@ -21066,6 +23779,201 @@ void MainWindowViewerTest::anEmptySectionExtractsNothing()
     archive.getAllData({ 0 }, &delegate);
     QCOMPARE(delegate.extracted, 1);
     QCOMPARE(delegate.errors, 0);
+}
+
+// A side whose archive is skipped contributes no page to the export, so its original must not
+// be offered for deletion after the export.
+void MainWindowViewerTest::exportNeverDeletesASideWithNoExportedPages()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    Compare::Dupl::ExportDialogPlan plan;
+    plan.leftPath = dir.filePath(QStringLiteral("left.cbz"));
+    plan.leftPages = 4;
+    plan.leftSaved = 0;
+    plan.leftKept = 3;
+    plan.rightPath = dir.filePath(QStringLiteral("right.cbz"));
+    plan.rightPages = 4;
+    plan.rightSaved = 1;
+    plan.rightKept = 2;
+
+    Compare::Dupl::ExportPreferences preferences;
+    preferences.layout = Compare::Dupl::ExportLayout::Separate;
+    preferences.content = Compare::Dupl::ExportContent::SavedOnly;
+    Compare::Dupl::ExportDialog dialog(plan, preferences);
+    dialog.show();
+    QApplication::processEvents();
+
+    auto *deleteLeft = dialog.findChild<QCheckBox *>(QStringLiteral("duplExportDeleteLeft"));
+    auto *deleteRight = dialog.findChild<QCheckBox *>(QStringLiteral("duplExportDeleteRight"));
+    QVERIFY(deleteLeft != nullptr);
+    QVERIFY(deleteRight != nullptr);
+    QVERIFY(!deleteLeft->isEnabled());
+    QVERIFY(deleteRight->isEnabled());
+    deleteLeft->setChecked(true);
+    deleteRight->setChecked(true);
+    QVERIFY(!dialog.deleteLeft());
+    QVERIFY(dialog.deleteRight());
+
+    auto *merged = dialog.findChild<QRadioButton *>(QStringLiteral("duplExportLayoutMerged"));
+    QVERIFY(merged != nullptr);
+    merged->setChecked(true);
+    QCoreApplication::processEvents();
+    QVERIFY(!deleteLeft->isEnabled());
+    QVERIFY(!dialog.deleteLeft());
+    QVERIFY(deleteRight->isEnabled());
+    QVERIFY(dialog.deleteRight());
+}
+
+// Switching to a different pair of books must not show thumbnails cached for the previous pair.
+void MainWindowViewerTest::mergePreviewThumbnailsFollowTheComparedBooks()
+{
+    using namespace Compare::Dupl;
+
+    const auto png = [](const QColor &color) {
+        QImage image(4, 4, QImage::Format_ARGB32);
+        image.fill(color);
+        QByteArray bytes;
+        QBuffer buffer(&bytes);
+        buffer.open(QIODevice::WriteOnly);
+        image.save(&buffer, "PNG");
+        return bytes;
+    };
+    const QByteArray red = png(QColor(255, 0, 0));
+    const QByteArray blue = png(QColor(0, 0, 255));
+
+    Session first;
+    first.setBooks(QStringLiteral("first-a.cbz"), 1, QStringLiteral("first-b.cbz"), 1);
+    first.resetExportOrder(Book::A);
+    MergePreviewModel model;
+    int redLoads = 0;
+    model.setContext(&first, true, ExportContent::NotDeleted, [&](const PageRef &) {
+        ++redLoads;
+        return red;
+    });
+    const QPixmap firstThumb = model.data(model.index(0), Qt::DecorationRole).value<QPixmap>();
+    QVERIFY(!firstThumb.isNull());
+    QCOMPARE(firstThumb.toImage().pixelColor(1, 1), QColor(255, 0, 0));
+    QCOMPARE(redLoads, 1);
+
+    // A context refresh for the same books keeps the cached thumbnail.
+    model.setContext(&first, true, ExportContent::NotDeleted, [&](const PageRef &) {
+        ++redLoads;
+        return red;
+    });
+    model.data(model.index(0), Qt::DecorationRole);
+    QCOMPARE(redLoads, 1);
+
+    Session second;
+    second.setBooks(QStringLiteral("second-a.cbz"), 1, QStringLiteral("second-b.cbz"), 1);
+    second.resetExportOrder(Book::A);
+    model.setContext(&second, true, ExportContent::NotDeleted, [&](const PageRef &) { return blue; });
+    const QPixmap secondThumb = model.data(model.index(0), Qt::DecorationRole).value<QPixmap>();
+    QVERIFY(!secondThumb.isNull());
+    QCOMPARE(secondThumb.toImage().pixelColor(1, 1), QColor(0, 0, 255));
+}
+
+// In cut mode joining is off for the single page, so the auto-join switches are locked and
+// a refused change leaves the stored setting and the checkbox in step.
+void MainWindowViewerTest::markModeLocksTheAutoJoinSwitches()
+{
+    QTemporaryDir dir;
+    const QString path = makeZipComic(dir.filePath(QStringLiteral("mark-switches.cbz")), 400, 600, 24, Qt::white);
+
+    MainWindowViewer window;
+    window.show();
+    auto *viewer = window.findChild<Viewer *>(QStringLiteral("mainViewer"));
+    QVERIFY(viewer != nullptr);
+    auto *panel = viewer->findChild<SpreadScanPanel *>();
+    QVERIFY(panel != nullptr);
+    auto *pagedBox = panel->findChild<QCheckBox *>(QStringLiteral("spreadAutoJoinCheckBox"));
+    auto *continuousBox = panel->findChild<QCheckBox *>(QStringLiteral("spreadAutoJoinContinuousCheckBox"));
+    QVERIFY(pagedBox != nullptr);
+    QVERIFY(continuousBox != nullptr);
+
+    Configuration &configuration = Configuration::getConfiguration();
+    const bool slicingBefore = configuration.getWebtoonSlicing();
+    const bool joinBefore = configuration.getSpreadJoin();
+    const bool joinContinuousBefore = configuration.getSpreadJoinContinuous();
+    const bool panelBefore = configuration.getSpreadPanelVisible();
+    const auto restore = qScopeGuard([&] {
+        if (viewer->isMarkMode())
+            viewer->setMarkMode(false);
+        viewer->setWebtoonSlicing(slicingBefore);
+        configuration.setSpreadJoin(joinBefore);
+        configuration.setSpreadJoinContinuous(joinContinuousBefore);
+        viewer->onSpreadOptionsChanged();
+        viewer->setSpreadPanelVisible(panelBefore);
+    });
+    viewer->setWebtoonSlicing(false);
+    configuration.setSpreadJoin(true);
+    configuration.setSpreadJoinContinuous(false);
+    viewer->onSpreadOptionsChanged();
+
+    window.openComicFromPath(path);
+    QTRY_VERIFY_WITH_TIMEOUT(viewer->numPages() == 24, 20000);
+    viewer->setSpreadPanelVisible(true);
+    QTRY_VERIFY_WITH_TIMEOUT(panel->isVisible(), 20000);
+    QVERIFY(pagedBox->isEnabled());
+    QVERIFY(continuousBox->isEnabled());
+
+    viewer->setMarkMode(true);
+    QVERIFY(viewer->isMarkMode());
+    QVERIFY(!pagedBox->isEnabled());
+    QVERIFY(!continuousBox->isEnabled());
+    QVERIFY(pagedBox->isChecked());
+    QVERIFY(!continuousBox->isChecked());
+
+    viewer->setSpreadJoin(false);
+    QVERIFY(configuration.getSpreadJoin());
+    QVERIFY(pagedBox->isChecked());
+    viewer->setSpreadJoinContinuous(true);
+    QVERIFY(!configuration.getSpreadJoinContinuous());
+    QVERIFY(!continuousBox->isChecked());
+
+    viewer->setMarkMode(false);
+    QVERIFY(!viewer->isMarkMode());
+    QVERIFY(pagedBox->isEnabled());
+    QVERIFY(continuousBox->isEnabled());
+}
+
+// An edit the library made to a shared reader preference is applied to the open comic when
+// the reader Options dialog is shown, not only after Save.
+void MainWindowViewerTest::readerOptionsShowAppliesSharedChangesToTheOpenComic()
+{
+    using namespace YACReader::ReaderSettings;
+
+    const SpreadJoinSettings original = loadSpreadJoinSettings();
+    const auto restore = qScopeGuard([&] {
+        saveSpreadJoinSettings(original, loadSpreadJoinSettings());
+        QSettings store(YACReader::getSettingsPath() + "/YACReader.ini", QSettings::IniFormat);
+        store.sync();
+    });
+
+    SpreadJoinSettings initial = original;
+    initial.joinSpreads = true;
+    saveSpreadJoinSettings(initial, loadSpreadJoinSettings());
+
+    QTemporaryDir dir;
+    const QString path = makeZipComic(dir.filePath(QStringLiteral("options-sync.cbz")), 400, 600, 8, Qt::white);
+    MainWindowViewer window;
+    window.show();
+    auto *viewer = window.findChild<Viewer *>(QStringLiteral("mainViewer"));
+    QVERIFY(viewer != nullptr);
+    window.openComicFromPath(path);
+    QTRY_VERIFY_WITH_TIMEOUT(viewer->numPages() == 8, 20000);
+    QVERIFY(viewer->isSpreadJoinEnabled());
+
+    SpreadJoinSettings external = loadSpreadJoinSettings();
+    external.joinSpreads = false;
+    saveSpreadJoinSettings(external, loadSpreadJoinSettings());
+
+    auto *dialog = window.findChild<OptionsDialog *>();
+    QVERIFY(dialog != nullptr);
+    dialog->show();
+    QApplication::processEvents();
+    QVERIFY2(!viewer->isSpreadJoinEnabled(), "showing Options left the open comic joining spreads");
+    dialog->close();
 }
 
 int main(int argc, char *argv[])

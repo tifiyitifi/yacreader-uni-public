@@ -23,9 +23,10 @@ ctest --test-dir build-debug -R "floating_panel_test|tool_panel_test" --output-o
   stored order, the hidden section, the title bar that moves the window and the
   status line in it, the tear-off into a window of its own, the drop that joins
   another window, the window rebuilt on the next opening, the reset that puts
-  every section back, the ground that follows the reader theme, the ground that
-  does not take the system palette when the two disagree, and the contrast of
-  both themes.
+  every section back, the wheel that scrolls a section over an unfocused field
+  without changing its value, the ground that follows the reader theme, the
+  ground that does not take the system palette when the two disagree, and the
+  contrast of both themes.
 - `webtoon_sections_test` holds the grouped surface of the processing tools: the
   order of the groups, two columns per group, every group open at the start and
   folding only by the reader's choice, the reset next to the 180 degree turn,
@@ -57,6 +58,8 @@ controls into it. Until then, the reader-side checks are the ones that step adds
 - Escape during a drag: nothing moves;
 - Reset panel layout: one window again, every section in it, unfolded;
 - a hidden section still hidden after a reorder;
+- a long section scrolled with the wheel over an unfocused field: the section
+  moves, the value stays; focused, the wheel changes the value;
 - the window over a light page and a dark page: readable text;
 - the window on a light system palette with a dark reader theme: the sections
   keep the window's ground, no white block appears, and the cross-page combo's

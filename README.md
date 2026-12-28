@@ -9,7 +9,8 @@ YACReader Uni 是上游 YACReader 的 Windows x64 非官方分支。它保留上
 ### 书库管理
 
 - **统一书库**：把多个已添加的书库合成一个入口，可按 All libraries 或 All directories 浏览；搜索、排序和文件夹面板共用同一套视图。
-- **回收站**：删除的漫画移进书库自己的回收站，保留元数据和封面，可以恢复或彻底删除；也可以把删除策略改为系统回收站。
+- **回收站**：删除的漫画移进书库自己的回收站，保留元数据和封面，可以恢复或彻底删除；回收站页面的右键菜单可以把待处理漫画移入系统回收站或永久删除；也可以把删除策略改为系统回收站。
+- **阅读器设置**：在书库的「选项」里直接修改阅读器的 OCR、随机漫画与显示、跨页拼接、条漫处理和常用阅读偏好，无需先打开阅读器。
 - **书库类型**：给书库、文件夹或单本漫画指定阅读类型（漫画、日漫、西式漫画、条漫、四格），打开时自动套用对应的阅读方式。
 - **缺失漫画处理**：点击文件已不在的漫画时给出提示，可以选择更新文件夹、更新书库，或者暂时忽略。
 - **在书库中定位**：在阅读器里右键选择 Locate in library，书库窗口会切到对应书库并选中这本漫画。
@@ -20,7 +21,7 @@ YACReader Uni 是上游 YACReader 的 Windows x64 非官方分支。它保留上
 - **页面切分**：在普通页面上画入点/出点，预览后存成新文件；支持成对页面和撤销。
 - **跨页拼接**：自动检测扫描时被切成两半的跨页，也可以手动纠正配对、调整灵敏度，再合成一页。
 - **对照阅读**：两本漫画并排阅读，支持联动翻页、交换左右、叠加对比和独立工具面板。
-- **重复页检测**：在对照视图里扫描两本漫画的重复页，列出成对页面和差异并合并。
+- **重复页检测**：在对照视图里扫描两本漫画的重复页，列出成对页面和差异；可以按键标记保留或删除的页面，预览合并顺序并导出标记页。
 - **OCR 注记**：框选页面文字识别，翻页后在页边显示注记。
 - **随机漫画**：在阅读器里随机跳到当前列表中的另一本漫画，按阅读状态加权，支持最近更新加权、历史记录和均匀模式。
 - **页面信息与跳页**：角落显示当前页码和页面文件信息；`G` 打开跳页窗口，并记住上次的输入。
@@ -30,6 +31,7 @@ YACReader Uni 是上游 YACReader 的 Windows x64 非官方分支。它保留上
 
 - 简体中文、繁体中文（TW/HK）随新增功能同步维护。
 - 关于对话框（F1）的 **Features** 页列出阅读器功能和当前快捷键。
+- 「关于」和「选项」里的检查更新：只查询公开发布源并在浏览器打开发布页面，不自动下载或安装。
 
 ## 沿用上游的功能
 
@@ -44,7 +46,7 @@ YACReader Uni 是上游 YACReader 的 Windows x64 非官方分支。它保留上
 | 项目 | YACReader Uni |
 | --- | --- |
 | 安装包 | `YACReaderUni-v<version>-upstream-<upstream>.<build>-winx64-7z-qt6.exe` |
-| 便携包 | `YACReaderUni-<version>-upstream-<upstream>-winx64-portable.zip` |
+| 便携包 | `YACReaderUni-<version>-upstream-<upstream>-winx64-portable.zip`（解压后是单个 `YACReader Uni\` 文件夹） |
 | 阅读器设置 | `%LOCALAPPDATA%\YACReader\YACReaderUni` |
 | 书库程序设置 | `%LOCALAPPDATA%\YACReader\YACReaderLibraryUni` |
 | 共享设置 | `%LOCALAPPDATA%\YACReaderUni`（删除策略、插件、随机漫画历史等） |
@@ -53,6 +55,8 @@ YACReader Uni 是上游 YACReader 的 Windows x64 非官方分支。它保留上
 | 系统要求 | Windows 10/11 x64；安装包会装 VC++ 运行库，便携包需要机器上已有 |
 
 第一次加入一个只含官方 `.yacreaderlibrary` 的书库时，Uni 会询问是否复制一份到 `.yacreaderunilibrary`；复制后原库不动，官方版仍可继续使用。
+
+便携包解压后是单个 `YACReader Uni` 文件夹，直接运行其中的 `YACReaderLibrary.exe` 或 `YACReader.exe`。升级时先退出程序，再用新版本替换整个文件夹；设置和书库列表在 `%LOCALAPPDATA%`，书库数据在书库目录的 `.yacreaderunilibrary` 中，不会随程序文件夹替换而丢失。
 
 ## 从源码构建
 
@@ -70,7 +74,7 @@ ctest --test-dir build --output-on-failure
 
 ## 版本与发布
 
-- 版本号来自根目录的 [VERSION](./VERSION)，当前集成的上游版本号来自 [UPSTREAM_VERSION](./UPSTREAM_VERSION)。软件内显示和发布包名使用 `<version>-upstream-<upstream>`，例如 `10.7.1-upstream-10.6.0`；Git 标签和 `CHANGELOG.md` 章节仍使用纯数字的 `<version>`。
+- 版本号来自根目录的 [VERSION](./VERSION)，当前集成的上游版本号来自 [UPSTREAM_VERSION](./UPSTREAM_VERSION)。软件内显示和发布包名使用 `<version>-upstream-<upstream>`，例如 `10.7.2-upstream-10.6.0`；Git 标签和 `CHANGELOG.md` 章节仍使用纯数字的 `<version>`。
 - 发布的是 Windows x64 版本（安装包和便携包），没有代码签名。Windows SmartScreen 可能提示“Windows 已保护你的电脑”，选择“更多信息 → 仍要运行”。
 
 ## 许可

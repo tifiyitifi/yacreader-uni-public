@@ -28,6 +28,7 @@
 #include "compare/compare_session.h"
 #include "compare/dupl/dupl_analyzer.h"
 #include "compare/dupl/dupl_difference.h"
+#include "compare/dupl/dupl_export_settings.h"
 #include "compare/dupl/dupl_session.h"
 #include "shortcuts_manager.h"
 #include "webtoon/webtoon_menu_context.h"
@@ -93,6 +94,8 @@ class Analyzer;
 class Overlay;
 class PanelSection;
 class ResultsView;
+class MergePreviewModel;
+class MergePreviewView;
 enum class MarkAction;
 }
 }
@@ -361,6 +364,10 @@ private:
     // a sweep from rewriting it once per page.
     QTimer *webtoonStateStoreTimer = nullptr;
     QTimer *webtoonPositionStoreTimer = nullptr;
+    // webtoon: whether the open book has a row in `webtoon_position`. A page
+    // manga has none, so its page turns must not open the library database to
+    // delete a row that was never there.
+    bool webtoonPositionStored = false;
     // The comic and the revision of the last snapshot written: a page turn or a
     // panel refresh recomputes nothing new, and the table of a finished book can
     // be several megabytes.
@@ -466,11 +473,22 @@ private:
     bool duplDockPlacePending = false;
     // The results table lives in the side panel now, not under the pages.
     Compare::Dupl::ResultsView *duplResultsView = nullptr;
-    // The mark keys of AntiDupl: `1` / `2` / `3` mark a page or the pair. They are fixed keys
-    // of the panel, not a user shortcut.
+    // The merge preview of the export: one shared model with the side-panel tab and the export
+    // dialog. It edits the marks and the explicit page order of the current comparison.
+    Compare::Dupl::MergePreviewModel *duplMergePreviewModel = nullptr;
+    Compare::Dupl::MergePreviewView *duplMergePreviewView = nullptr;
+    // The mark keys of AntiDupl: `1` / `2` / `3` delete a page or the pair, `4` / `5` / `6`
+    // keep a page or the pair, and `7` / `8` / `9` keep the whole left, right or both books.
+    // They are fixed keys of the panel, not user shortcuts.
     QAction *duplMarkLeftKeyAction = nullptr;
     QAction *duplMarkRightKeyAction = nullptr;
     QAction *duplMarkBothKeyAction = nullptr;
+    QAction *duplMarkSaveLeftKeyAction = nullptr;
+    QAction *duplMarkSaveRightKeyAction = nullptr;
+    QAction *duplMarkSaveBothKeyAction = nullptr;
+    QAction *duplMarkSaveWholeLeftKeyAction = nullptr;
+    QAction *duplMarkSaveWholeRightKeyAction = nullptr;
+    QAction *duplMarkSaveWholeBothKeyAction = nullptr;
     // Up/Down belong to the page until the panel has groups to walk. Keeping the two actions
     // here is what lets the window take the keys away from the page and give them back.
     QAction *duplPreviousGroupAction = nullptr;
@@ -478,15 +496,29 @@ private:
     QAction *moveUpAction = nullptr;
     QAction *moveDownAction = nullptr;
 
-    // compare-dupl: one step of the mark history. The pages marked by one click are a single
-    // step, so one undo takes back the whole click; `marked` is false for the inverse the
-    // history applies when it walks back.
+    // compare-dupl: one step of the mark history. A step records the state of every page it
+    // changed before and after, so one undo restores a single click, a pair click or a whole -
+    // book click exactly, including the deletion/save choice.
+    struct MarkChange {
+        Compare::Dupl::PageRef page;
+        bool wasDeleted = false;
+        bool wasSaved = false;
+        bool deleted = false;
+        bool saved = false;
+    };
     struct MarkCommand {
-        QVector<Compare::Dupl::PageRef> pages;
-        bool marked = true;
+        QVector<MarkChange> changes;
+        // A row move records the order before and after, so undo restores the exact sequence
+        // in the same history as the page marks.
+        bool orderChanged = false;
+        QVector<Compare::Dupl::PageRef> orderBefore;
+        QVector<Compare::Dupl::PageRef> orderAfter;
     };
     QVector<MarkCommand> duplUndo;
     QVector<MarkCommand> duplRedo;
+    // The export settings of the last accepted export dialog. Loaded with the other reader
+    // settings and written back whenever the dialog is accepted.
+    Compare::Dupl::ExportPreferences duplExportPreferences;
 
     // compare: everything one pane needs to behave like a normal reader. The left pane keeps
     // its state in the window's own fields; this type is how either pane is captured, carried
@@ -546,7 +578,7 @@ private:
     Webtoon::State storedWebtoonState(const QString &path, qint64 comicInfoId);
     // webtoon: the exact slice kept in the library position table (W135), or an
     // invalid position when none was stored.
-    Webtoon::ReadingPosition storedWebtoonPosition(const QString &path, qint64 comicInfoId);
+    Webtoon::ReadingPosition storedWebtoonPosition(const QString &path, qint64 comicInfoId, bool *stored = nullptr);
     void storeWebtoonPosition(const QString &path, qint64 comicInfoId, Viewer *pane);
     void scheduleWebtoonPositionStore();
     // webtoon: writes the cut data of the open book where the settings say, and
@@ -749,8 +781,24 @@ private:
     void undoDuplMark();
     void redoDuplMark();
     void applyDuplMarkCommand(const MarkCommand &command);
+    void commitDuplMarkCommand(const MarkCommand &command);
     void clearDuplMarkHistory();
     void refreshDuplAfterMarks();
+    // The shared export preview: refreshed after marks, books or pane swaps, and the entry
+    // points for its order edits. Every move is one undo step.
+    void refreshDuplMergePreview();
+    void updateDuplPreviewOrderEditing();
+    void moveDuplPreviewRow(int fromRow, int targetRow);
+    void resetDuplPreviewOrder();
+    // The target of a right-click on a pane: the book shown in that pane and its current page.
+    // False when the pane is not one of the comparison panes or has no page to mark.
+    bool duplPaneTarget(Viewer *pane, Compare::Dupl::Book &book, int &page) const;
+    // The page and whole-book marks of a right-click or of one key press. Each call records
+    // only the pages whose state changes in one undo step.
+    void applyDuplPageMark(const Compare::Dupl::PageRef &page, bool keep);
+    void applyDuplWholeBookMark(const QVector<Compare::Dupl::Book> &books, bool keep);
+    bool duplBookFullySaved(Compare::Dupl::Book book) const;
+    int duplKeptPageCount() const;
     // The pair the mark actions work on: the chosen row, or the pages on screen. False when
     // there is no pair to mark at all.
     bool duplMarkTarget(int &leftPage, int &rightPage) const;
@@ -760,14 +808,16 @@ private:
     // Up/Down walk the groups while the panel shows a result, and scroll the page otherwise.
     void updateDuplGroupShortcuts();
     void moveDuplGroup(int delta);
-    // compare-dupl: both books written as one new .cbz, without the pages marked for deletion.
-    // The dialog is a thin layer over this, so the merge can be checked without a modal window.
-    // The new file is never opened here and an existing file is never overwritten. An empty
-    // `targetDirectory` keeps the old behaviour and writes next to book A; the merge dialog
-    // passes the folder the user chose when the two comics live apart.
+    // compare-dupl: exports the marked pages, either as one merged archive or as two separate
+    // archives. The dialog is a thin layer over this, so an export can be checked without a
+    // modal window. Files are staged, read back and renamed together; an existing file is
+    // never overwritten and originals are only deleted after every archive succeeds.
+    bool exportDuplComparison(const Compare::Dupl::ExportPreferences &preferences,
+                              QStringList *files = nullptr, QString *error = nullptr);
+    // The old single-archive entry point, kept for callers that only know the merge.
     bool mergeDuplComparison(QString *error = nullptr, QString *mergedFile = nullptr,
                              const QString &targetDirectory = QString());
-    void showDuplMerge();
+    void showDuplExport();
     // Opens the folder of the merge export, selected when there is a file. Before a merge the
     // folder is the one the new comic would go to, which is not one answer when the two comics
     // live apart: the reader then asks which of the two folders to open.

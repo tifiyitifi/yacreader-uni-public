@@ -40,10 +40,13 @@ struct Node {
 
 void Session::setBooks(const QString &pathA, int pagesA, const QString &pathB, int pagesB)
 {
+    const bool sameBooks = hasBooks() && namesTheSameFile(pathA, bookPaths[0]) && namesTheSameFile(pathB, bookPaths[1]) && pagesA == bookPages[0] && pagesB == bookPages[1];
     bookPaths[0] = pathA;
     bookPaths[1] = pathB;
     bookPages[0] = pagesA;
     bookPages[1] = pagesB;
+    if (!sameBooks)
+        orderedPages.clear();
     // Another pair of books: whatever view of the session there is has to be rebuilt, even
     // before a run (group 0 exists from the start).
     ++revision;
@@ -57,12 +60,15 @@ void Session::clearBooks()
     bookPages[1] = 0;
     clearRows();
     deletedPages.clear();
+    savedPages.clear();
     mistakeRows.clear();
     ownPages[0] = 0;
     ownPages[1] = 0;
     browsing = false;
     selectedRow = -1;
     mergedPath.clear();
+    exportedPaths.clear();
+    orderedPages.clear();
     ++revision;
 }
 
@@ -245,12 +251,103 @@ const MatchRow *Session::findPair(int pageA, int pageB) const
     return nullptr;
 }
 
+void Session::setMergedFile(const QString &path)
+{
+    mergedPath = path;
+    exportedPaths = path.isEmpty() ? QStringList() : QStringList { path };
+}
+
+void Session::setExportedFiles(const QStringList &paths)
+{
+    exportedPaths = paths;
+    mergedPath = paths.isEmpty() ? QString() : paths.first();
+}
+
+bool Session::hasExportOrder() const
+{
+    if (!hasBooks() || orderedPages.isEmpty())
+        return false;
+    QSet<PageRef> seen;
+    for (const PageRef &page : orderedPages) {
+        if (page.page < 0 || page.page >= pageCount(page.book) || seen.contains(page))
+            return false;
+        seen.insert(page);
+    }
+    return seen.size() == pageCount(Book::A) + pageCount(Book::B);
+}
+
+void Session::setExportOrder(const QVector<PageRef> &pages)
+{
+    orderedPages = pages;
+    if (!hasExportOrder())
+        orderedPages.clear();
+    ++revision;
+}
+
+void Session::resetExportOrder(Book leftBook)
+{
+    const Book rightBook = leftBook == Book::A ? Book::B : Book::A;
+    const int leftPages = pageCount(leftBook);
+    const int rightPages = pageCount(rightBook);
+    const int count = std::max(leftPages, rightPages);
+    orderedPages.clear();
+    orderedPages.reserve(leftPages + rightPages);
+    for (int page = 0; page < count; ++page) {
+        if (page < leftPages)
+            orderedPages.append({ leftBook, page });
+        if (page < rightPages)
+            orderedPages.append({ rightBook, page });
+    }
+    ++revision;
+}
+
+void Session::ensureExportOrder(Book leftBook)
+{
+    if (!hasExportOrder())
+        resetExportOrder(leftBook);
+}
+
 void Session::setDeleted(const PageRef &page, bool deleted)
 {
+    if (deleted) {
+        deletedPages.insert(page);
+        savedPages.remove(page);
+    } else {
+        deletedPages.remove(page);
+    }
+}
+
+void Session::setSaved(const PageRef &page, bool saved)
+{
+    if (saved) {
+        savedPages.insert(page);
+        deletedPages.remove(page);
+    } else {
+        savedPages.remove(page);
+    }
+}
+
+void Session::setDeletedPages(const QSet<PageRef> &pages)
+{
+    deletedPages = pages;
+    // Deletion wins over a saved mark from a hand-edited or damaged file.
+    savedPages.subtract(deletedPages);
+}
+
+void Session::setSavedPages(const QSet<PageRef> &pages)
+{
+    savedPages = pages;
+    savedPages.subtract(deletedPages);
+}
+
+void Session::setMark(const PageRef &page, bool deleted, bool saved)
+{
+    deletedPages.remove(page);
+    savedPages.remove(page);
     if (deleted)
         deletedPages.insert(page);
-    else
-        deletedPages.remove(page);
+    else if (saved)
+        savedPages.insert(page);
 }
 
 void Session::setMistake(int pageA, int pageB, bool mistake)

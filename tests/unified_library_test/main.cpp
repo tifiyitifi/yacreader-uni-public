@@ -490,6 +490,7 @@ private slots:
     void namesTheLibraryOfEveryRow();
     void editsTheRatingColumnOfARow();
     void supportsTheEditsOfItsOwnLibrary();
+    void recycleIsOfferedOnlyOnTrashRows();
     void showsTheTemporaryTypeOfThePage();
     void aTypeWrittenToALibraryIsStillThereAfterItsDatabaseIsReopened();
     void aFolderTypeWrittenToALibraryReachesItsComics();
@@ -1967,6 +1968,41 @@ void UnifiedComicModelTest::supportsTheEditsOfItsOwnLibrary()
     QVERIFY(!model.supports(index, ComicAction::SetCustomCover));
     QVERIFY(!model.supports(index, ComicAction::RemoveFromFolder));
     QVERIFY(!model.supports(QModelIndex(), ComicAction::Open));
+}
+
+void UnifiedComicModelTest::recycleIsOfferedOnlyOnTrashRows()
+{
+    // Given a page of comics of the libraries,
+    const auto order = OrderBuilder::build(libraries);
+    const auto page = loadRows(libraries, order.rows.mid(0, 1));
+    UnifiedComicModel model;
+    model.setRows(libraries, page);
+
+    // When the page is not the Trash, Then it does not offer the computer's recycle bin.
+    QVERIFY(!model.isTrashPage());
+    QVERIFY(!model.supports(model.index(0, 0), ComicAction::Recycle));
+
+    // Given a page of a waiting comic,
+    QVERIFY(execInLibrary(libraries.at(0).dataPath,
+                          "INSERT INTO trash_comic (id, comicInfoId, originalPath, storedPath, originalFolderId, originalName, trashedAt, size) "
+                          "VALUES (10, 1, '/Batman/batman 1.cbz', '/.yacreaderunilibrary/trash/Batman/batman 1.cbz', 2, 'batman 1.cbz', 123, 456)"));
+    QVERIFY(writeTrashComicFile(libraries.at(0), "/.yacreaderunilibrary/trash/Batman/batman 1.cbz"));
+    auto removed = libraries;
+    removed[0].content = Content::Trash;
+    removed[1].content = Content::Trash;
+    const auto trashOrder = OrderBuilder::build(removed);
+    const auto rows = loadRows(removed, trashOrder.rows);
+    QVERIFY(!rows.isEmpty());
+    model.setRows(removed, rows, UnifiedComicModel::RowsKind::Trash);
+
+    // Then the Trash row offers recycling next to restoring and erasing it for good.
+    QVERIFY(model.isTrashPage());
+    const auto index = model.index(0, 0);
+    QVERIFY(model.supports(index, ComicAction::Recycle));
+    QVERIFY(model.supports(index, ComicAction::Restore));
+    QVERIFY(model.supports(index, ComicAction::DeletePermanently));
+    QVERIFY(!model.supports(index, ComicAction::ChangeFile));
+    QVERIFY(!model.supports(QModelIndex(), ComicAction::Recycle));
 }
 
 void UnifiedComicModelTest::showsTheTemporaryTypeOfThePage()

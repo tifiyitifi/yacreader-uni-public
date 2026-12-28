@@ -1,12 +1,12 @@
 # Feature documents
 
-Fifteen features are documented here, each with the same five-part shape: what the
+Eighteen features are documented here, each with the same five-part shape: what the
 reader sees, what the code must do, why it was decided that way, how it is
 checked, and what has come back. This file is the way in: it names the
 boundaries, the id spaces, which document owns which sentence, and the order a
 change is made in.
 
-## The fourteen features
+## The eighteen features
 
 | Directory | Feature | Register prefix |
 | --- | --- | --- |
@@ -25,6 +25,9 @@ change is made in.
 | `library-locate/` | The reader's Locate in library: the request across the two processes, the folder, the selection and the blue frame | `D` |
 | `reader-chrome/` | The reader's chrome: the page information label that names the page's file, and the go-to window `G` opens | `F` |
 | `random-comic/` | The random jump: the reading-state weights, recent-update boost, random-pick history, the uniform mode and the shared preference | `R` |
+| `reader-display/` | The basic display rules stored in the reader's ini: enlarging, single-page covers, book fold shadow and the scaling method, with their library Options page | `E` |
+| `reader-preferences/` | The remaining general reader preferences in the same ini: display time, history side, magnifying glass, scrolling, mouse mode, Escape and Go To defaults, with their library Options page | `V` |
+| `app-update/` | Checking the public fork release feed from About and Options: the tag decision, the shared daily record and the links to the release page | `A` |
 
 The split matters at the seam: `webtoon-slicing` decides where a strip *may* be
 cut and is measured once per book; `webtoon-processing` shows that table, lets

@@ -32,6 +32,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
+#include <QHash>
 #include <QInputDialog>
 #include <QLineEdit>
 #include <QMessageBox>
@@ -304,6 +305,11 @@ bool ComicManagementCoordinator::isUnifiedSearch() const
 bool ComicManagementCoordinator::isTrashPage() const
 {
     return comicsModel != nullptr && comicsModel->isTrashPage();
+}
+
+bool ComicManagementCoordinator::canRecycleSelectedComics() const
+{
+    return isTrashPage() && !comicsModel->supportedIndexes(selectionProvider(), ComicAction::Recycle).isEmpty();
 }
 
 QString ComicManagementCoordinator::libraryPathForIndex(const QModelIndex &index) const
@@ -814,18 +820,21 @@ void ComicManagementCoordinator::restoreSelectedComics()
     if (selection.isEmpty())
         return;
 
-    QStringList errors;
-    bool changed = false;
+    QHash<QString, QList<qulonglong>> idsByLibrary;
     for (const auto &index : selection) {
         const auto comic = comicsModel->getComic(index);
         if (!comic)
             continue;
+        const QString libraryPath = libraryPathForIndex(index);
+        if (!libraryPath.isEmpty())
+            idsByLibrary[libraryPath].append(comic->file.id.value());
+    }
 
-        QString error;
-        if (YACReader::restoreTrashComic(libraryPathForIndex(index), comic->file.id.value(), &error))
+    QStringList errors;
+    bool changed = false;
+    for (auto it = idsByLibrary.cbegin(); it != idsByLibrary.cend(); ++it) {
+        if (YACReader::restoreTrashComics(it.key(), it.value(), &errors))
             changed = true;
-        else
-            errors.append(error);
     }
 
     if (changed)
@@ -834,6 +843,47 @@ void ComicManagementCoordinator::restoreSelectedComics()
     if (!errors.isEmpty())
         QMessageBox::critical(window,
                               QCoreApplication::translate("LibraryWindow", "Unable to restore"),
+                              errors.join('\n'));
+}
+
+void ComicManagementCoordinator::recycleSelectedComics()
+{
+    if (focusIsTextInput())
+        return;
+
+    if (!isTrashPage())
+        return;
+
+    const auto selection = comicsModel->supportedIndexes(selectionProvider(), ComicAction::Recycle);
+    if (selection.isEmpty())
+        return;
+
+    if (!YACReader::confirmRecycleTrashComic(window, trashComicPathsForIndexes(selection)))
+        return;
+
+    QHash<QString, QList<qulonglong>> idsByLibrary;
+    for (const auto &index : selection) {
+        const auto comic = comicsModel->getComic(index);
+        if (!comic)
+            continue;
+        const QString libraryPath = libraryPathForIndex(index);
+        if (!libraryPath.isEmpty())
+            idsByLibrary[libraryPath].append(comic->file.id.value());
+    }
+
+    QStringList errors;
+    bool changed = false;
+    for (auto it = idsByLibrary.cbegin(); it != idsByLibrary.cend(); ++it) {
+        if (YACReader::recycleTrashComicsFromLibrary(it.key(), it.value(), &errors))
+            changed = true;
+    }
+
+    if (changed)
+        emit trashChanged();
+
+    if (!errors.isEmpty())
+        QMessageBox::critical(window,
+                              QCoreApplication::translate("LibraryWindow", "Unable to move to the computer recycle bin"),
                               errors.join('\n'));
 }
 
@@ -851,23 +901,24 @@ void ComicManagementCoordinator::permanentlyDeleteSelectedComics()
     if (selection.isEmpty())
         return;
 
-    if (!YACReader::confirmPermanentComicDeletion(window, trashComicPathsForIndexes(selection)))
+    if (!YACReader::confirmPermanentTrashComic(window, trashComicPathsForIndexes(selection)))
         return;
 
-    QStringList errors;
-    bool changed = false;
+    QHash<QString, QList<qulonglong>> idsByLibrary;
     for (const auto &index : selection) {
         const auto comic = comicsModel->getComic(index);
         if (!comic)
             continue;
+        const QString libraryPath = libraryPathForIndex(index);
+        if (!libraryPath.isEmpty())
+            idsByLibrary[libraryPath].append(comic->file.id.value());
+    }
 
-        QString error;
-        const auto deleted = YACReader::deleteTrashComicFromLibrary(libraryPathForIndex(index), comic->file.id.value(), YACReader::DeleteMode::Permanent, &error);
-
-        if (deleted)
+    QStringList errors;
+    bool changed = false;
+    for (auto it = idsByLibrary.cbegin(); it != idsByLibrary.cend(); ++it) {
+        if (YACReader::deleteTrashComicsFromLibrary(it.key(), it.value(), &errors))
             changed = true;
-        else
-            errors.append(error);
     }
 
     if (changed) {

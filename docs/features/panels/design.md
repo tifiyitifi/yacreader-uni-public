@@ -102,6 +102,13 @@ the state belongs to the section id and not to a window slot.
 The title is the drag surface, and the content keeps its own focus and keys: a
 field inside a section is not part of a drag.
 
+`setContent()` also gives the content a `WheelGuard` (from
+`common/wheel_guard.*`): a spin box, combo box or slider in a scrolling section
+forwards the wheel to the window's scroll area while it is unfocused, so
+scrolling the section cannot change a value under the pointer; a focused field
+keeps the wheel (`X40`). The guard lives with the content, so replacing the
+content replaces it.
+
 ## The window
 
 `ToolPanel` is a `FloatingPanel` with:

@@ -22,6 +22,7 @@
 #include <QTest>
 #include <QToolButton>
 #include <QVBoxLayout>
+#include <QWheelEvent>
 
 #include <cmath>
 
@@ -110,6 +111,7 @@ private slots:
     void theGearOpensTheSettingsSection();
     void aPageKeyPressedOnAButtonReachesTheReader();
     void aFieldKeepsItsOwnKeys();
+    void theWheelScrollsTheSectionOverAnUnfocusedField();
     void theWindowGroundFollowsTheReaderTheme();
     void theSectionGroundIsNotTheSystemPalette();
     void theToolWindowColoursStayReadableOnEveryTheme();
@@ -667,6 +669,60 @@ void ToolPanelTest::aFieldKeepsItsOwnKeys()
     QKeyEvent up(QEvent::KeyPress, Qt::Key_Up, Qt::NoModifier);
     QApplication::sendEvent(field, &up);
     QVERIFY(reader.keys.isEmpty());
+}
+
+void ToolPanelTest::theWheelScrollsTheSectionOverAnUnfocusedField()
+{
+    KeyCatcher reader;
+    reader.resize(900, 700);
+    reader.show();
+    ToolPanel panel(&reader);
+    panel.resize(340, 320);
+    panel.show();
+
+    auto *content = new QWidget;
+    auto *layout = new QVBoxLayout(content);
+    auto *field = new QSpinBox(content);
+    field->setRange(0, 100);
+    field->setValue(50);
+    layout->addWidget(field);
+    auto *filler = new QWidget(content);
+    filler->setMinimumHeight(900);
+    layout->addWidget(filler);
+    auto *section = new ToolSection(QStringLiteral("scroll"));
+    section->setContent(content);
+    panel.addSection(section);
+    QTest::qWait(30);
+
+    auto *scroller = panel.findChild<QScrollArea *>(QStringLiteral("toolPanelSections"));
+    QVERIFY(scroller != nullptr);
+    QScrollBar *bar = scroller->verticalScrollBar();
+    QVERIFY(bar != nullptr);
+    QTRY_VERIFY(bar->maximum() > 0);
+
+    const auto sendWheel = [](QWidget *target, int angleDeltaY) {
+        const QPointF pos = target->rect().center();
+        QWheelEvent event(pos, target->mapToGlobal(pos), QPoint(), QPoint(0, angleDeltaY),
+                          Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QCoreApplication::sendEvent(target, &event);
+    };
+
+    QApplication::setActiveWindow(&panel);
+    panel.setFocus();
+    QCoreApplication::processEvents();
+    QVERIFY(!field->hasFocus());
+    bar->setValue(0);
+    const int before = field->value();
+    sendWheel(field, -120);
+    QCOMPARE(field->value(), before);
+    QVERIFY(bar->value() > 0);
+
+    field->setFocus();
+    QTRY_VERIFY(field->hasFocus());
+    bar->setValue(0);
+    sendWheel(field, -120);
+    QVERIFY(field->value() != before);
+    QCOMPARE(bar->value(), 0);
 }
 
 void ToolPanelTest::theWindowGroundFollowsTheReaderTheme()

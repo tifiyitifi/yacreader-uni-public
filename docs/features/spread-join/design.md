@@ -19,7 +19,27 @@ SpreadJoin::SpreadOverrideStore     the reader's verdicts, in the library or the
 SpreadJoin::composeSpread           the geometry both render pipelines share
 SpreadScanPanel                     the cross-page block of the tool window
 Render                              the scan, the grouping, the stored verdicts
+OverlapSlider                       the slider with the 12 / 20 / 50 ticks, shared by both Options dialogs
 ```
+
+## Where the settings live
+
+The four automatic-joining settings stay in the reader's `YACReader.ini`, with
+the keys and defaults `YACReader/configuration.h` already used:
+`SPREAD_JOIN`, `SPREAD_JOIN_CONTINUOUS`, `SPREAD_JOIN_SENSITIVITY` and
+`SPREAD_JOIN_MAX_OVERLAP`. `common/reader_settings.*` is the single place that
+reads them for the library and normalizes them: a sensitivity outside 0-2,
+including the retired Custom value 3, is Balanced, and the overlap limit is
+clamped to 0-50.
+
+The library Options Reader page loads that snapshot when it is shown and keeps
+it as the baseline. On Save, `saveSpreadJoinSettings()` writes only the keys
+that differ from the baseline, so a change the reader made while the dialog was
+open is not overwritten; Cancel does not call it. The page uses the same
+`OverlapSlider` and label wording as the reader, including the warning above
+20%. It leaves out the cross-page panel's shortcut hint and the reference scan
+timing table, because those depend on the reader's shortcuts and are not part
+of a library setting.
 
 ## What a pair is
 
@@ -120,6 +140,16 @@ of jobs ahead of the result. A strip run that finds no possible half in the
 first pages aborts the scan and stops reporting progress, so a book of
 landscape pages costs a short run instead of a decode of every page.
 
+The scan yields to the reader: `startSpreadAnalysis()` arms a short single-shot
+delay (`scheduleSpreadScan(120)`) and `requestSpreadScan()` defers itself for a
+moment whenever a `PageRender` is running, so the page on screen and its
+prefetch finish before the scan takes the CPU and the archive. The delay only
+changes when a page is queued; the prefix order, verdicts, resume point and
+progress are the same. When a result arrives, `onPageScanned()` only redraws the
+page on screen if that pair's joined state changed the view (in double page
+mode, or when the page is the second half of a newly found pair); the
+periodic and final unit rebuilds still run.
+
 ## The stored scan
 
 `ScanState` is the whole answer of one measurement: the page count, the last
@@ -138,7 +168,12 @@ columns of `spread_state` mirror those fields so a row can be inspected without
 decoding its blob; the blob is what the reader trusts. A partial state is a
 prefix: the grouping is rebuilt from it and the scan resumes at the page after
 it. The scan writes its prefix in bursts, at its last page, when it aborts and
-on close, so closing the reader mid-run does not lose the work.
+on close, so closing the reader mid-run does not lose the work. A burst write is
+snapshotted on the GUI thread and encoded/committed on one ordered worker
+(`Render::spreadStatePool`), so a page turn never waits for a prefix encode or a
+file commit. A forced save (`saveSpreadScanState(true)` on close, a comic switch
+or an abort) waits for every queued snapshot and only then writes the newest
+prefix, so an older queued write can never overwrite the forced one.
 
 The detector version is `kSpreadAnalysisVersion`; the blob layout is
 `kSpreadScanFormatVersion`. A change to the thresholds or the verdict bumps the
@@ -179,6 +214,29 @@ cut; `overlap` is dropped once. The two render paths call the same function,
 which is why a joined spread cannot look different in the paged view and in
 continuous scroll.
 
+## Automatic and manual joins
+
+The two switches gate the automatic layer only: the background scan and the
+pairs it marks `continuous`. The manual layer is `spreadOverrides`, and a
+manual join or not-spread verdict stays in force while either switch is off.
+Without a scan the paged grouping is rebuilt from the stored page sizes the
+loader has read and the reader's verdicts, so ordinary double-page pairing is
+unchanged and a forced pair is placed anywhere, including landscape pages.
+The background scan is requested only while the automatic switch of the
+reading mode on screen is on: paged reading follows `SPREAD_JOIN`, continuous
+scroll follows `SPREAD_JOIN_CONTINUOUS`, and changing mode can start or adopt
+the stored scan, or stop the working scan and hide its progress. The cross-page
+block shows both switches whatever mode is on screen, and each writes its own
+setting (J27, J28). A manual join without a scan measures its own geometry in
+`forcedAnalysisForPair()`. The continuous pipeline receives the scanned
+analyses only while the continuous switch is on, and always receives the manual
+verdicts. Turning the switch of the mode off resets the working scan data but
+never `spreadOverrides`. A hard view constraint (comparison panes, page-mark
+mode) suppresses both layers without changing either switch and also stops the
+background scan: `spreadAutomaticScanRequested()` requires `spreadJoinAllowed`,
+and `setSpreadJoinAllowed()` applies the switch-change path, so leaving the mode
+starts or adopts the scan again (`J29`).
+
 ## Invariants
 
 1. Detection reads the stored pixels in the stored orientation; the viewer
@@ -204,3 +262,9 @@ continuous scroll.
     resumes at the page after the last one measured.
 12. The scan and the verdicts are storage, not state: clearing one never clears
     the other, and a rescan keeps every manual verdict.
+13. The automatic switches gate only the automatic layer; a manual join is drawn
+    and editable with them off, with no scan and no stored scan, in paged and
+    continuous reading alike.
+14. Comparison panes and the page-mark mode suppress every spread join at the
+    view level without writing an automatic switch or a manual verdict, and
+    stop the background scan until the mode is left.

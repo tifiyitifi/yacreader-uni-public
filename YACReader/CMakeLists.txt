@@ -79,8 +79,16 @@ add_library(yacreader_gui OBJECT
     compare/dupl/dupl_matcher.cpp
     compare/dupl/dupl_merge.h
     compare/dupl/dupl_merge.cpp
-    compare/dupl/dupl_merge_dialog.h
-    compare/dupl/dupl_merge_dialog.cpp
+    compare/dupl/dupl_export.h
+    compare/dupl/dupl_export.cpp
+    compare/dupl/dupl_export_settings.h
+    compare/dupl/dupl_export_settings.cpp
+    compare/dupl/dupl_export_dialog.h
+    compare/dupl/dupl_export_dialog.cpp
+    compare/dupl/dupl_export_plan.h
+    compare/dupl/dupl_export_plan.cpp
+    compare/dupl/dupl_merge_preview.h
+    compare/dupl/dupl_merge_preview.cpp
     compare/dupl/dupl_settings.h
     compare/dupl/dupl_settings.cpp
     compare/dupl/dupl_settings_dialog.h
@@ -129,8 +137,6 @@ add_library(yacreader_gui OBJECT
     page_edit/pair_page_view.cpp
     ocr/ocr_controller.h
     ocr/ocr_controller.cpp
-    ocr/ocr_model_manager_dialog.h
-    ocr/ocr_model_manager_dialog.cpp
     ocr/ocr_note_provider.h
     ocr/ocr_note_provider.cpp
     spread_join/spread_detector.h

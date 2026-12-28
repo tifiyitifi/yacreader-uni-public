@@ -23,15 +23,24 @@ and Uniform ignores reading state, update time and history:
 ctest --test-dir build-debug -R unified_library_test --output-on-failure
 ```
 
+`library_window_test` holds the library Options Reader page: the random controls
+start on the reader's defaults, *Restore the recommended values* returns them,
+Save writes the shared random preferences and reads the cached values back, and
+the dialog reloads values another process changed while it was hidden:
+
+```
+ctest --test-dir build-debug -R library_window_test --output-on-failure
+```
+
 ## Manual
 
 Use the release library launcher for this machine (the local build knowledge
 names it):
 
-1. Open Options > General > Random comic. The mode is *Reading state
-   (weighted)*, the three reading-state weights are 1.00, 0.25 and 0.02, the
-   recent update switch is on with 3 days and 4.00, and the history is 1000
-   with minimum 0.10.
+1. Open Options > General > Random comic in the reader, and the library's
+   Options > Reader page. The mode is *Reading state (weighted)*, the three
+   reading-state weights are 1.00, 0.25 and 0.02, the recent update switch is
+   on with 3 days and 4.00, and the history is 1000 with minimum 0.10.
 2. Open a unified list, note a few unread comics and some finished ones, and
    press the random-comic key several times. Unread and recently updated
    comics show up most often; a finished comic appears now and then; the comic

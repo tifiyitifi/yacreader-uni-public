@@ -8,6 +8,9 @@ against it page by page.
 Build, packaging and release notes live in `INSTALL.md`, `AGENTS.md` and
 `CHANGELOG.md`, not here.
 
+The save panel scrolls on a short window; the wheel over its unfocused copy list
+scrolls the panel and leaves the chosen copy alone.
+
 ## What is here
 
 | Path | Holds | How it is maintained |

@@ -43,6 +43,7 @@
 #include <QSettings>
 #include <QShortcut>
 #include <QSignalSpy>
+#include <QSpinBox>
 #include <QSplitter>
 #include <QStandardPaths>
 #include <QTableWidget>
@@ -179,8 +180,10 @@ private slots:
     void ocrFilenamePreviewShowsTheWholeName();
     void ocrTextAndFilenameShareAAdjustableHeight();
     void ocrSelectionSavesAPng();
+    void aLongNameKeepsTheRecognizedTextWhenSaved();
     void aShrunkSelectionKeepsTheAnswerWithoutTheWorker();
     void ocrSaveOnANewPageRecognizesFirstAndAsks();
+    void aLateRecognitionForThePreviousPageIsDropped();
     void ocrSaveConfirmDialogKeyboard();
     void ocrNextComicStartsAFreshSession();
     void aSavedCaptureCardOffersItsFileAndTheWayOut();
@@ -189,6 +192,10 @@ private slots:
     void aSaveCardLeavesCaptureModeOnEnter();
     void aSaveThatLeavesCaptureModeEndsTheWorkspace();
     void aFailedSaveKeepsTheCaptureAndTheCard();
+    void theLongNameSettingsAreRemembered();
+    void theCapturePanelReloadsSettingsChangedOutsideIt();
+    void theCapturePanelSavesOnlyTheSettingChangedInIt();
+    void theCaptureFolderPlaceholderNamesTheRealDefaults();
     void ocrPanelDisablesActionsWithoutModels();
     void ocrOpenOutputDirectoryIsRequested();
     void ocrModelManagerListsModels();
@@ -1420,6 +1427,94 @@ void OcrWindowTest::ocrSelectionSavesAPng()
     settings.remove(QStringLiteral("ocr/conflictPolicy"));
 }
 
+void OcrWindowTest::aLongNameKeepsTheRecognizedTextWhenSaved()
+{
+    const QString appDir = QCoreApplication::applicationDirPath();
+    if (!QFileInfo::exists(appDir + QStringLiteral("/ocr/RapidOCR.dll")) || !QFileInfo::exists(appDir + QStringLiteral("/ocr/models/ch_PP-OCRv5_rec_server.onnx"))) {
+        QSKIP("the OCR runtime was not built next to the test");
+    }
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString comic = makeZipComic(dir.filePath(QStringLiteral("ocr-long.cbz")), 200, 200, 1, Qt::white);
+    QVERIFY(!comic.isEmpty());
+
+    QString longTemplate;
+    for (int index = 0; index < 50; ++index) {
+        longTemplate += QStringLiteral("{comic}");
+    }
+    longTemplate += QStringLiteral("_p{page}_{text}.png");
+
+    QSettings settings(YACReader::getSettingsPath() + "/YACReader.ini", QSettings::IniFormat);
+    settings.setValue(QStringLiteral("ocr/outputDirectory"), dir.path());
+    settings.setValue(QStringLiteral("ocr/fileNameTemplate"), longTemplate);
+    settings.setValue(QStringLiteral("ocr/conflictPolicy"), QStringLiteral("rename"));
+    settings.remove(QStringLiteral("ocr/balanceFileName"));
+    settings.remove(QStringLiteral("ocr/pathLengthLimit"));
+    settings.sync();
+
+    MainWindowViewer window;
+    window.resize(900, 700);
+    window.show();
+    QApplication::setActiveWindow(&window);
+
+    auto *viewer = window.findChild<Viewer *>(QStringLiteral("mainViewer"));
+    auto *action = actionWithId(window, QStringLiteral(OCR_CAPTURE_ACTION_Y));
+    QVERIFY(viewer != nullptr);
+    QVERIFY(action != nullptr);
+
+    QSignalSpy loaded(viewer, &Viewer::comicLoaded);
+    window.openComicFromPath(comic);
+    QTRY_VERIFY_WITH_TIMEOUT(viewer->numPages() == 1 && !loaded.isEmpty(), 15000);
+    QTRY_VERIFY_WITH_TIMEOUT(!viewer->visiblePageRect().isEmpty(), 10000);
+
+    action->trigger();
+    QVERIFY(viewer->isOcrMode());
+    auto *panel = window.findChild<Ocr::Panel *>(QStringLiteral("ocrPanel"));
+    QVERIFY(panel != nullptr);
+
+    const QRect page = viewer->visiblePageRect();
+    dragOnViewer(viewer,
+                 QPoint(page.x() + page.width() / 4, page.y() + page.height() / 4),
+                 QPoint(page.x() + page.width() * 3 / 4, page.y() + page.height() * 3 / 4));
+    QTRY_VERIFY_WITH_TIMEOUT(!panel->isBusy(), 60000);
+
+    const QString recognized = QStringLiteral("识别出来的文字应当完整地留在文件名里面");
+    panel->setText(recognized);
+    auto *preview = panel->findChild<QPlainTextEdit *>(QStringLiteral("ocrFilenamePreview"));
+    auto *warning = panel->findChild<QLabel *>(QStringLiteral("ocrFilenameWarning"));
+    QVERIFY(preview != nullptr);
+    QVERIFY(warning != nullptr);
+    QTRY_VERIFY_WITH_TIMEOUT(preview->toPlainText().endsWith(QStringLiteral("_p001_") + recognized), 5000);
+    QVERIFY(preview->toolTip().size() <= 240);
+    QVERIFY(preview->toolTip().startsWith(dir.path()));
+    QVERIFY(!warning->isHidden());
+    QVERIFY(warning->text().contains(QStringLiteral("shortened")));
+    QVERIFY(warning->text().contains(QStringLiteral("240")));
+
+    QAction *saveAction = actionWithId(window, QStringLiteral(SAVE_ACTION_Y));
+    QVERIFY(saveAction != nullptr);
+    QVERIFY(saveAction->isEnabled());
+    saveAction->trigger();
+
+    QTRY_VERIFY_WITH_TIMEOUT(!QDir(dir.path()).entryList(QDir::Files).isEmpty(), 10000);
+    const QStringList written = QDir(dir.path()).entryList(QDir::Files);
+    bool found = false;
+    for (const QString &name : written) {
+        if (name.endsWith(QStringLiteral("_p001_") + recognized + QStringLiteral(".png"))) {
+            found = true;
+            break;
+        }
+    }
+    QVERIFY2(found, qPrintable(written.join(QStringLiteral(", "))));
+
+    settings.remove(QStringLiteral("ocr/outputDirectory"));
+    settings.remove(QStringLiteral("ocr/fileNameTemplate"));
+    settings.remove(QStringLiteral("ocr/conflictPolicy"));
+    settings.remove(QStringLiteral("ocr/balanceFileName"));
+    settings.remove(QStringLiteral("ocr/pathLengthLimit"));
+}
+
 void OcrWindowTest::aShrunkSelectionKeepsTheAnswerWithoutTheWorker()
 {
     const QString appDir = QCoreApplication::applicationDirPath();
@@ -1579,6 +1674,92 @@ void OcrWindowTest::ocrSaveOnANewPageRecognizesFirstAndAsks()
     auto *savedName = toast->findChild<QLabel *>(QStringLiteral("ocrSaveResultName"));
     QVERIFY(savedName != nullptr);
     QTRY_COMPARE_WITH_TIMEOUT(savedName->text(), QStringLiteral("ocr-stale_p003.png"), 5000);
+
+    settings.remove(QStringLiteral("ocr/outputDirectory"));
+    settings.remove(QStringLiteral("ocr/fileNameTemplate"));
+    settings.remove(QStringLiteral("ocr/conflictPolicy"));
+}
+
+void OcrWindowTest::aLateRecognitionForThePreviousPageIsDropped()
+{
+    const QString appDir = QCoreApplication::applicationDirPath();
+    if (!QFileInfo::exists(appDir + QStringLiteral("/ocr/RapidOCR.dll")) || !QFileInfo::exists(appDir + QStringLiteral("/ocr/models/ch_PP-OCRv5_rec_server.onnx"))) {
+        QSKIP("the OCR runtime was not built next to the test");
+    }
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString comic = makeZipComic(dir.filePath(QStringLiteral("ocr-late.cbz")), 200, 200, 3, Qt::white);
+    QVERIFY(!comic.isEmpty());
+
+    QSettings settings(YACReader::getSettingsPath() + "/YACReader.ini", QSettings::IniFormat);
+    settings.setValue(QStringLiteral("ocr/outputDirectory"), dir.path());
+    settings.setValue(QStringLiteral("ocr/fileNameTemplate"), QStringLiteral("{comic}_p{page}.png"));
+    settings.setValue(QStringLiteral("ocr/conflictPolicy"), QStringLiteral("rename"));
+    settings.sync();
+
+    MainWindowViewer window;
+    window.resize(900, 700);
+    window.show();
+    QApplication::setActiveWindow(&window);
+
+    auto *viewer = window.findChild<Viewer *>(QStringLiteral("mainViewer"));
+    auto *action = actionWithId(window, QStringLiteral(OCR_CAPTURE_ACTION_Y));
+    QVERIFY(viewer != nullptr);
+    QVERIFY(action != nullptr);
+
+    QSignalSpy loaded(viewer, &Viewer::comicLoaded);
+    window.openComicFromPath(comic);
+    QTRY_VERIFY_WITH_TIMEOUT(viewer->numPages() == 3 && !loaded.isEmpty(), 15000);
+    QTRY_VERIFY_WITH_TIMEOUT(!viewer->visiblePageRect().isEmpty(), 10000);
+
+    action->trigger();
+    QVERIFY(viewer->isOcrMode());
+    auto *panel = window.findChild<Ocr::Panel *>(QStringLiteral("ocrPanel"));
+    QVERIFY(panel != nullptr);
+    auto *status = panel->findChild<QLabel *>(QStringLiteral("ocrStatus"));
+    QVERIFY(status != nullptr);
+
+    QAction *saveAction = actionWithId(window, QStringLiteral(SAVE_ACTION_Y));
+    QVERIFY(saveAction != nullptr);
+
+    // A rectangle on page 1 starts a recognition; the page turns before the
+    // answer arrives. The answer belongs to the page that left and must not
+    // mark the page on screen as recognized.
+    const QRect page = viewer->visiblePageRect();
+    dragOnViewer(viewer, QPoint(page.x() + page.width() / 4, page.y() + page.height() / 4),
+                 QPoint(page.x() + page.width() * 3 / 4, page.y() + page.height() * 3 / 4));
+    viewer->next();
+    QTRY_COMPARE_WITH_TIMEOUT(viewer->ocrSelectionPages(), QList<int> { 1 }, 5000);
+    QVERIFY(!viewer->ocrSelection().isEmpty());
+    QTRY_VERIFY_WITH_TIMEOUT(!panel->isBusy(), 60000);
+    QTRY_VERIFY_WITH_TIMEOUT(status->text().contains(QStringLiteral("has not been recognized yet")), 5000);
+
+    // Saving page 2 starts a recognition with a pending save; turning to page 3
+    // drops that answer too, so no dialog or file may appear for the old page.
+    QTRY_VERIFY_WITH_TIMEOUT(!viewer->ocrSelectionImage().isNull(), 15000);
+    saveAction->trigger();
+    QTRY_VERIFY_WITH_TIMEOUT(panel->isBusy(), 5000);
+    viewer->next();
+    QTRY_COMPARE_WITH_TIMEOUT(viewer->ocrSelectionPages(), QList<int> { 2 }, 5000);
+    QTRY_VERIFY_WITH_TIMEOUT(!panel->isBusy(), 60000);
+    QVERIFY(window.findChild<Ocr::SaveConfirmDialog *>() == nullptr);
+    QVERIFY(!QFileInfo::exists(dir.filePath(QStringLiteral("ocr-late_p002.png"))));
+    QVERIFY(!QFileInfo::exists(dir.filePath(QStringLiteral("ocr-late_p003.png"))));
+    QTRY_VERIFY_WITH_TIMEOUT(status->text().contains(QStringLiteral("has not been recognized yet")), 5000);
+
+    // Page 3 still has not been recognized: saving it asks after recognizing it.
+    QTRY_VERIFY_WITH_TIMEOUT(!viewer->ocrSelectionImage().isNull(), 15000);
+    saveAction->trigger();
+    QTRY_VERIFY_WITH_TIMEOUT(window.findChild<Ocr::SaveConfirmDialog *>() != nullptr, 90000);
+    auto *dialog = window.findChild<Ocr::SaveConfirmDialog *>();
+    QVERIFY(dialog != nullptr);
+    auto *message = dialog->findChild<QLabel *>(QStringLiteral("ocrSaveConfirmMessage"));
+    QVERIFY(message != nullptr);
+    QVERIFY(message->text().contains(QStringLiteral("ocr-late_p003.png")));
+    QApplication::setActiveWindow(dialog);
+    QTest::keyClick(dialog, Qt::Key_Escape);
+    QTRY_VERIFY_WITH_TIMEOUT(window.findChild<Ocr::SaveConfirmDialog *>() == nullptr, 10000);
 
     settings.remove(QStringLiteral("ocr/outputDirectory"));
     settings.remove(QStringLiteral("ocr/fileNameTemplate"));
@@ -1913,6 +2094,151 @@ void OcrWindowTest::aFailedSaveKeepsTheCaptureAndTheCard()
 
     exitAfterSave->setChecked(false);
     settings.remove(QStringLiteral("ocr/exitAfterSave"));
+}
+
+// ocr: the reader can turn automatic fitting of long names off and choose the
+// path limit; both are stored with the capture settings and refresh the name.
+void OcrWindowTest::theLongNameSettingsAreRemembered()
+{
+    QWidget host;
+    host.resize(1000, 800);
+    host.show();
+    QApplication::setActiveWindow(&host);
+
+    QSettings settings(YACReader::getSettingsPath() + "/YACReader.ini", QSettings::IniFormat);
+    settings.remove(QStringLiteral("ocr/balanceFileName"));
+    settings.remove(QStringLiteral("ocr/pathLengthLimit"));
+    settings.sync();
+
+    Ocr::Panel panel(&host);
+    auto *balance = panel.findChild<QCheckBox *>(QStringLiteral("ocrBalanceFileName"));
+    auto *limit = panel.findChild<QSpinBox *>(QStringLiteral("ocrPathLimit"));
+    QVERIFY(balance != nullptr);
+    QVERIFY(limit != nullptr);
+    // On and at 240 for a fresh profile: long names fit without being asked.
+    QVERIFY(balance->isChecked());
+    QVERIFY(panel.balanceFileNameLength());
+    QCOMPARE(limit->value(), 240);
+    QCOMPARE(panel.pathLengthLimit(), 240);
+
+    QSignalSpy changed(&panel, &Ocr::Panel::saveSettingsChanged);
+    balance->setChecked(false);
+    QVERIFY(!panel.balanceFileNameLength());
+    QVERIFY(changed.count() >= 1);
+    settings.sync();
+    QVERIFY(settings.contains(QStringLiteral("ocr/balanceFileName")));
+    QVERIFY(!settings.value(QStringLiteral("ocr/balanceFileName")).toBool());
+
+    const int before = changed.count();
+    limit->setValue(180);
+    QCOMPARE(panel.pathLengthLimit(), 180);
+    QVERIFY(changed.count() > before);
+    settings.sync();
+    QCOMPARE(settings.value(QStringLiteral("ocr/pathLengthLimit")).toInt(), 180);
+
+    settings.remove(QStringLiteral("ocr/balanceFileName"));
+    settings.remove(QStringLiteral("ocr/pathLengthLimit"));
+}
+
+// The library Options dialog edits the same reader settings while the reader
+// may already be running. The capture panel has to pick up those values when
+// it is shown again, not keep the ones it loaded when its process started.
+void OcrWindowTest::theCapturePanelReloadsSettingsChangedOutsideIt()
+{
+    QSettings settings(YACReader::getSettingsPath() + "/YACReader.ini", QSettings::IniFormat);
+    settings.remove(QStringLiteral("ocr/outputDirectory"));
+    settings.remove(QStringLiteral("ocr/fileNameTemplate"));
+    settings.remove(QStringLiteral("ocr/conflictPolicy"));
+    settings.remove(QStringLiteral("ocr/exitAfterSave"));
+    settings.sync();
+
+    QWidget host;
+    host.resize(1000, 800);
+    host.show();
+
+    Ocr::Panel panel(&host);
+    auto *output = panel.findChild<QLineEdit *>(QStringLiteral("ocrOutputEdit"));
+    auto *templateEdit = panel.findChild<QLineEdit *>(QStringLiteral("ocrTemplateEdit"));
+    auto *conflict = panel.findChild<QComboBox *>(QStringLiteral("ocrConflictCombo"));
+    auto *exitAfterSave = panel.findChild<QCheckBox *>(QStringLiteral("ocrExitAfterSave"));
+    QVERIFY(output != nullptr);
+    QVERIFY(templateEdit != nullptr);
+    QVERIFY(exitAfterSave != nullptr);
+    QVERIFY(conflict != nullptr);
+    QVERIFY(output->text().isEmpty());
+    QCOMPARE(templateEdit->text(), QStringLiteral("{comic}_p{page}_{text}.png"));
+    QVERIFY(!exitAfterSave->isChecked());
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    settings.setValue(QStringLiteral("ocr/outputDirectory"), dir.path());
+    settings.setValue(QStringLiteral("ocr/fileNameTemplate"), QStringLiteral("{title}_p{page}.png"));
+    settings.setValue(QStringLiteral("ocr/conflictPolicy"), QStringLiteral("overwrite"));
+    settings.setValue(QStringLiteral("ocr/exitAfterSave"), true);
+    settings.sync();
+
+    panel.show();
+    QTRY_COMPARE(output->text(), dir.path());
+    QCOMPARE(templateEdit->text(), QStringLiteral("{title}_p{page}.png"));
+    QCOMPARE(conflict->currentData().toString(), QStringLiteral("overwrite"));
+    QVERIFY(exitAfterSave->isChecked());
+
+    panel.hide();
+    settings.remove(QStringLiteral("ocr/outputDirectory"));
+    settings.remove(QStringLiteral("ocr/fileNameTemplate"));
+    settings.remove(QStringLiteral("ocr/conflictPolicy"));
+    settings.remove(QStringLiteral("ocr/exitAfterSave"));
+    settings.sync();
+}
+
+// The library Options dialog writes the same OCR settings while the capture panel may stay
+// visible. A change made in the panel has to write only that field, not replay the panel's
+// older copies of the settings the library changed.
+void OcrWindowTest::theCapturePanelSavesOnlyTheSettingChangedInIt()
+{
+    QSettings settings(YACReader::getSettingsPath() + "/YACReader.ini", QSettings::IniFormat);
+    settings.remove(QStringLiteral("ocr/conflictPolicy"));
+    settings.remove(QStringLiteral("ocr/pathLengthLimit"));
+    settings.sync();
+    const auto cleanup = qScopeGuard([&settings] {
+        settings.remove(QStringLiteral("ocr/conflictPolicy"));
+        settings.remove(QStringLiteral("ocr/pathLengthLimit"));
+        settings.sync();
+    });
+
+    QWidget host;
+    host.resize(1000, 800);
+    host.show();
+
+    Ocr::Panel panel(&host);
+    panel.show();
+    QApplication::processEvents();
+    auto *conflict = panel.findChild<QComboBox *>(QStringLiteral("ocrConflictCombo"));
+    auto *limit = panel.findChild<QSpinBox *>(QStringLiteral("ocrPathLimit"));
+    QVERIFY(conflict != nullptr);
+    QVERIFY(limit != nullptr);
+    QCOMPARE(conflict->currentData().toString(), QStringLiteral("rename"));
+    QCOMPARE(limit->value(), 240);
+
+    // The library writes while the panel stays open.
+    settings.setValue(QStringLiteral("ocr/conflictPolicy"), QStringLiteral("overwrite"));
+    settings.sync();
+
+    // A panel edit to another field must leave the library's conflict policy alone.
+    limit->setValue(180);
+    settings.sync();
+    QCOMPARE(settings.value(QStringLiteral("ocr/conflictPolicy")).toString(), QStringLiteral("overwrite"));
+    QCOMPARE(settings.value(QStringLiteral("ocr/pathLengthLimit")).toInt(), 180);
+    panel.hide();
+}
+
+void OcrWindowTest::theCaptureFolderPlaceholderNamesTheRealDefaults()
+{
+    Ocr::Panel panel;
+    auto *output = panel.findChild<QLineEdit *>(QStringLiteral("ocrOutputEdit"));
+    QVERIFY(output != nullptr);
+    QCOMPARE(output->placeholderText(),
+             QStringLiteral("Default: the library's hidden capture folder, or Pictures/YACReader OCR outside a library"));
 }
 
 void OcrWindowTest::ocrPanelDisablesActionsWithoutModels()

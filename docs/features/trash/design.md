@@ -16,6 +16,19 @@ its file still resolves inside that library's trash folder
 (`trashComicExists()`), so a file moved away by hand cannot be opened from a row
 that names it. `Manage trash…` still shows those rows so they can be cleaned up.
 
+Every operation here that moves a file or writes a row (the normal delete, a
+folder delete, a permanent delete, a recycle and a restore) takes the library
+`LibraryMaintenanceLock` first, the same lock a folder scan, a library update or
+a restore holds. The delete waits up to three seconds for it: the reader
+registers a new copy, which starts a folder scan, and deletes the original right
+after, so the short wait lets that scan finish before the original moves. If
+another maintenance operation still holds the lock after the wait, the deletion
+refuses with the lock error and leaves the file, the comic row and the Trash
+row untouched (`Z21`, `D:0007`). A batch restore, recycle or permanent delete
+groups the selection by library and takes the lock once for each library's
+batch, so a held lock costs one wait and one error per library rather than one
+per comic (`Z23`).
+
 ## Which table a page reads
 
 `Content::Comics` and `Content::Trash` are part of `LibraryRef`: the same library
@@ -52,6 +65,17 @@ stamp its result as current: the rows stay, `isOrderCurrent()` is false and the
 next build (the one the invalidation asked for) reads the files again.
 `revalidateOrder()` only accepts an order that still has stamps, so it cannot
 revive one that was invalidated.
+
+A deletion made by the reader only reports `comicDeleted`, not the library's
+`trashChanged`. In the unified list it takes the same refresh path: the order is
+invalidated and rebuilt, the Trash page is shown again unless a search owns it,
+and the directory panel is reloaded so the waiting comic is counted without
+reopening the window. A finished folder scan does the same panel refresh for
+any library: `folderUpdateFinished()` reloads `directoriesModel` whenever
+`panelListsDirectories()` is true (even when the scanned library is not the
+one whose folder model is loaded), rebuilds the unified order in unified mode
+and reloads the loaded folder model when a single-library Path tree shows that
+library, before restoring the library actions (`Z22`).
 
 A search page is the page of its text. Clearing the field cancels the search,
 and `cancelSearch()` moves the search generation, so a result the worker had
@@ -106,6 +130,23 @@ means every waiting comic of every library. The sidebar (a library, or All
 libraries) is the way back to a library. `contentMatchesPanelMode()` treats the
 Trash as matching every view.
 
+## The Trash page context menu
+
+`LibraryWindowMenus::createComicsContextMenu()` builds the comics context menu and
+`showComicsContextMenu()` pops it up. On the Trash page, when
+`ComicManagementCoordinator::canRecycleSelectedComics()` says the selection holds
+waiting rows, the menu adds two menu-local actions: **Delete to the computer recycle
+bin** (`recycleSelectedComics()`, which confirms and calls
+`recycleTrashComicFromLibrary()` on each row's own library) and **Delete permanently
+(cannot be recovered)** (`permanentlyDeleteSelectedComics()`). The warning-only
+`deleteComicsAction` and the shared `deleteComicsPermanentlyAction` are left out on
+this page; every other page keeps the usual menu. The local entries carry no
+shortcut: `Shift+Delete` stays on the window's existing action, and no shortcut is
+added. `ComicAction::Recycle` is supported only by Trash rows of
+`UnifiedComicModel`. A successful recycle emits `trashChanged()`, so the page and the
+directory rows are invalidated and read again; a cancelled or failed recycle leaves
+the row waiting.
+
 ## The pinned context menu
 
 `YACReaderLibraryListWidget` owns a `Qt::CustomContextMenu`. `contextActions(index)`
@@ -118,20 +159,27 @@ button build the menu, so the two cannot drift.
 
 ## The confirmation
 
-Both dialogs in `common/delete_warning.cpp` are built from `QMessageBox`, and
-both are always shown: there is no stored preference that can silence them, and
-the delete options only choose the policy. `ConfirmOnDelete`, an event filter on
-the box, answers a `Delete` key press with **Yes**; an auto-repeated press is
-ignored, so holding the key does not confirm the dialog that the first press
+The deletion confirmations in `common/delete_warning.cpp` are built from
+`QMessageBox`, and all are always shown: there is no stored preference that can
+silence them, and the delete options only choose the policy. `ConfirmOnDelete`, an
+event filter on the box, answers a `Delete` key press with **Yes**; an auto-repeated
+press is ignored, so holding the key does not confirm the dialog that the first press
 opened.
 
 Nothing else is overridden. The box starts on its default button, the arrow keys
 move the focus between the buttons, and the focused auto-default button becomes
 the dialog's default, so Enter presses whichever answer has the focus. The
-normal confirmation defaults to **Yes**; the permanent one defaults to **No**.
+normal confirmation defaults to **Yes**; the permanent one and the two Trash page
+menu confirmations default to **No**.
 
 ## What stays out
 
-The system recycle bin is not a second store: with that policy the file leaves the
-library and no `trash_comic` row is written. The page cannot show, restore or
-delete such a file, and the delete options say so.
+The system recycle bin is not a second store: a file handed to it leaves the
+library and no `trash_comic` row stays. The reader's save panel names this
+destination in its option that removes the original when that policy is selected
+(`docs/features/page-cut` S13). With the system recycle bin as the delete
+policy, `deleteComicFromLibrary()` writes no trash row; the Trash page's menu action
+uses `recycleTrashComicFromLibrary()`, which moves the waiting file to the computer
+recycle bin and drops its row. The Trash page cannot show, restore or delete such a
+file afterwards, and the delete options say so. `Manage trash…` keeps its own
+unchanged dialog and wording.

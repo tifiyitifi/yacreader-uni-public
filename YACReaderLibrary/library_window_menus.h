@@ -67,6 +67,9 @@ public:
     // written to its own library, while the page's own type is only a view override.
     static QString typesHelpText(bool unified = false);
 
+    // Builds the comics context menu without showing it; the caller owns the returned menu.
+    QMenu *createComicsContextMenu(bool showFullScreenAction = false);
+
     // unified-library: the checked type of the unified page, which is not stored anywhere
     void setUnifiedTypeProvider(UnifiedTypeProvider provider);
     void setUnifiedModeProvider(UnifiedModeProvider provider);

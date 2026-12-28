@@ -2,6 +2,72 @@
 
 Version counting is based on semantic versioning (Major.Feature.Patch)
 
+## 10.7.2
+
+### YACReader Uni
+
+1. Check for updates from the About dialog and from Options, General: it asks the public release
+   feed whether a newer version exists and opens its release page in the browser; it never
+   downloads or installs anything. The startup check runs at most once a day, can be turned off,
+   and can skip a version.
+2. Scrolling with the wheel over an unfocused spin box, combo box or slider now scrolls the
+   surrounding page instead of changing its value; a focused control still takes the wheel.
+3. The portable zip now extracts into a single `YACReader Uni` folder instead of placing its
+   files directly in the chosen folder.
+
+### YACReaderLibrary
+
+4. The Options dialog gains OCR and Reader pages that edit the reader's settings without opening
+   the reader: OCR (including the OCR model manager), random comic and basic display, automatic
+   spread joining, webtoon processing with Clear slice cache, and the remaining general reader
+   preferences. Only changed values are written, and open reader panels reload settings changed
+   elsewhere instead of overwriting them.
+5. The Trash page's context menu can delete the selected waiting comics to the computer recycle
+   bin or permanently, each with its own confirmation. Deletions, permanent deletes, recycling
+   and restores now wait for a running scan and fail safely without moving a file or dropping its
+   row; deletions made in the reader refresh the Trash page and folder views, and a save panel
+   that removes the original follows the delete policy and names the destination.
+
+### YACReader
+
+6. The OCR save panel fits long file names automatically to the path limit (240 by default,
+   adjustable), shortening the comic name in the middle while keeping the recognized text, page
+   numbers and extension. A late OCR answer for a page or rectangle that has already left the
+   screen is dropped instead of being shown or saved under another page, and the capture folder
+   placeholder names the real default folders.
+7. Both automatic join switches (paged and continuous scroll) are shown on the cross-page block
+   in every reading mode, and the background scan follows the switch of the mode on screen. Manual
+   joins work without a scan and stay when an automatic switch is turned off. Page turns no longer
+   wait for classification or spread background work, and a page manga keeps its stored webtoon
+   position.
+8. Duplicate comparison marks pages with three rows of keys: 1/2/3 delete, 4/5/6 keep, and 7/8/9
+   keep whole books; the right-click menu marks the clicked pane's page and book, and marks are
+   saved before the first analysis. A Merge preview tab beside Pairs shares its model with the
+   export dialog: mirrored columns with configurable order and thumbnail size, drag or row-menu
+   reordering, content filtering, undo/redo, and distinct green keep and red delete toggle icons.
+9. Export marked pages works from the marks without an analysed run: one merged archive or two
+   separate archives, kept-only or every page not deleted, following the preview order or a
+   default page-number interleave. Each archive is staged and read back before renaming, existing
+   files are never replaced, and originals are deleted only after every archive succeeds.
+
+### YACReader Uni（中文）
+
+1. 在「关于」对话框和「选项 → 通用」里检查更新：只查询公开发布源是否有新版本，并在浏览器打开发布页面，不自动下载或安装。启动检查每天最多一次，可关闭，也可跳过某个版本。
+2. 鼠标滚轮停在未获得焦点的数值框、下拉框或滑块上时会滚动周围页面，不再改动数值；控件获得焦点后仍由滚轮调整。
+3. 便携包现在会解压到一个 `YACReader Uni` 文件夹，不再把文件直接散放在所选目录里。
+
+### YACReaderLibrary（中文）
+
+4. 「选项」新增 OCR 和阅读器页面，无需打开阅读器即可修改其设置：OCR（含 OCR 模型管理）、随机漫画与基础显示、自动跨页拼接、条漫处理（含清除切分缓存），以及其余通用阅读器偏好。只写入改动过的值；在别处修改设置后，已打开的阅读器面板会重新读取，不再用旧值覆盖。
+5. 回收站页面的右键菜单可以把选中的待处理漫画移到系统回收站或永久删除，各自有确认提示。删除、永久删除、移入回收站和还原现在会先等待正在进行的扫描，无法获得锁时安全失败，不会移动文件或丢失记录；阅读器触发的删除会刷新回收站页面和文件夹视图；保存面板里“删除原文件”的选项跟随删除策略，并写明文件去向。
+
+### YACReader（中文）
+
+6. OCR 保存面板会自动按路径上限适配长文件名（默认 240，可调整），从中间缩短漫画名，保留识别文本、页码和扩展名。已离开屏幕的页面或选区晚到的 OCR 结果会被丢弃，不再显示到新页面，也不会以新页面名称保存旧内容；截图文件夹的占位提示改为真实的默认文件夹。
+7. 页面切分和连续滚动两个自动拼接开关会在所有阅读模式下显示在跨页区块里，后台扫描跟随当前屏幕阅读模式的开关。关闭自动拼接后手动拼接仍可使用，也不会拆开已手动合并的跨页。翻页不再等待页面分类或跨页后台处理，普通页面漫画也不会清掉已保存的条漫阅读位置。
+8. 重复页对比支持三组按键标记：1/2/3 删除页面、4/5/6 保留页面、7/8/9 保留整本；右键菜单会标记所点那一栏的页面和整本，标记在首次分析前也会保存。「合并预览」标签页与导出对话框共用同一个模型：两侧镜像列、可配置列顺序和缩略图大小、拖动或行菜单排序、内容筛选、撤销/重做，以及独立的绿色保留和红色删除圆形开关。
+9. 「导出已标记页面」不需要先分析，直接按标记导出：可合并为一个压缩包或导出两个独立压缩包，只导出保留页或所有未删除页，按预览顺序或默认的按页码交错顺序排列。每个压缩包会先写入暂存文件并回读校验后再改名，不覆盖已有文件，只有全部压缩包都成功后才删除原文件。
+
 ## 10.7.1
 
 ### YACReader Uni

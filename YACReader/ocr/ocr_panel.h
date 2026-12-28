@@ -1,6 +1,7 @@
 #ifndef OCR_PANEL_H
 #define OCR_PANEL_H
 
+#include "ocr/ocr_capture_settings.h"
 #include "ocr_chinese_converter.h"
 #include "ocr_types.h"
 #include "panels/floating_panel.h"
@@ -21,6 +22,7 @@ class QMenu;
 class QPlainTextEdit;
 class QProgressBar;
 class QPushButton;
+class QSpinBox;
 class QSplitter;
 class QToolButton;
 
@@ -105,6 +107,11 @@ public:
     // A written capture closes the workspace by itself instead of showing the
     // result card. A failure never does: the reason is shown where it happened.
     bool exitAfterSave() const;
+    // Long names are fitted by shortening the comic name and keeping the
+    // recognized text, unless the reader turns the switch off. The limit is the
+    // full path in characters; it also applies to a hand-typed name.
+    bool balanceFileNameLength() const;
+    int pathLengthLimit() const;
 
     // The note that tells the user which keys and mouse actions capture mode has
     // taken over. The reader builds it - it owns the configuration - and the panel
@@ -156,6 +163,7 @@ private:
     // the old key is marked as read and never changes the place again.
     bool adoptLegacyGeometry();
     void saveCaptureSettings();
+    void loadCaptureSettings();
     void restoreCaptureSettings();
     void browseOutputDirectory();
     // The recognized text and the filename rows share one size.
@@ -194,6 +202,8 @@ private:
     QPushButton *copyButton = nullptr;
     QPushButton *saveButton = nullptr;
     QCheckBox *exitAfterSaveBox = nullptr;
+    QCheckBox *balanceFileNameBox = nullptr;
+    QSpinBox *pathLengthSpin = nullptr;
     QPushButton *modelButton = nullptr;
     QLineEdit *outputEdit = nullptr;
     QPushButton *outputBrowseButton = nullptr;
@@ -215,6 +225,10 @@ private:
 
     QImage previewImage;
     QString originalText;
+    // What the controls were last loaded with: a save writes only fields that
+    // differ from this baseline, so an edit made by the library while the panel
+    // stayed visible is not rewritten from the panel's older values.
+    YACReader::OcrCapture::Settings loadedCaptureSettings;
     int textFontSize = 0;
     bool busy = false;
     bool drawing = false;

@@ -19,6 +19,16 @@ bool confirmComicDeletion(QWidget *parent, const DeletePreferences &preferences)
 // lets the user open that folder first. Returns true when the deletion should go ahead.
 bool confirmPermanentComicDeletion(QWidget *parent, const QStringList &comicPaths = { });
 
+// Shows the confirmation for the Trash page's action that sends waiting comics to the
+// computer's recycle bin. It always asks and opens with the focus on No; `comicPaths` are
+// the absolute paths of the stored files. Returns true when the move should go ahead.
+bool confirmRecycleTrashComic(QWidget *parent, const QStringList &comicPaths = { });
+
+// Shows the confirmation for the Trash page's action that permanently deletes waiting
+// comics and states that the files cannot be recovered. It always asks and opens with the
+// focus on No. Returns true when the deletion should go ahead.
+bool confirmPermanentTrashComic(QWidget *parent, const QStringList &comicPaths = { });
+
 // Delete does nothing in the Trash page: there is only a permanent deletion left.
 void showTrashComicWarning(QWidget *parent, const QStringList &comicPaths = { });
 
@@ -27,8 +37,13 @@ void showTrashComicWarning(QWidget *parent, const QStringList &comicPaths = { })
 // nothing. Returns whether anything was opened.
 bool revealInFileManager(const QString &filePath);
 
-// Deduplicates `filePaths` and reveals each one, in order. An empty result after
-// deduplication counts as "nothing opened".
+// The paths a list reveal asks the file manager for: one per folder, in the order
+// the folders first appear, so opening a selection of many files does not open a
+// window per file. A missing first file yields to an existing file of its folder.
+QStringList fileManagerRevealTargets(const QStringList &filePaths);
+
+// Deduplicates `filePaths`, opens each folder once (see fileManagerRevealTargets)
+// and reveals its file there, in order. An empty result counts as "nothing opened".
 bool revealInFileManagerList(const QStringList &filePaths);
 
 }

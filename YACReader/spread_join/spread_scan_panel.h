@@ -32,10 +32,13 @@ public:
     // does not emit sensitivityChanged().
     void setSensitivity(int level);
     int sensitivity() const;
-    // The automatic join of the reading mode on screen. Setting it does not
-    // emit autoJoinChanged(). It stays usable even when the join is off: it is
-    // the way back on.
-    void setAutoJoin(bool enabled);
+    // Both automatic switches are on the block whatever the reading mode on
+    // screen is. Setting them does not emit the changed signals. They stay
+    // usable even when the join is off: they are the way back on. The cut mode
+    // turns joining off for the view, so the switches are locked there.
+    void setAutoJoinPaged(bool enabled);
+    void setAutoJoinContinuous(bool enabled);
+    void setAutoJoinSwitchesEnabled(bool enabled);
     // What the pair on screen is judged as: automatic, manually joined, or
     // manually split.
     void setPairStatus(const QString &text);
@@ -51,9 +54,12 @@ signals:
     void progressChanged(int percent);
     // The sensitivity combo changed; the viewer stores it and rescans.
     void sensitivityChanged(int level);
-    // The reader turned the automatic join of the reading mode on screen on or
-    // off; the viewer stores it, rescans and tells the menu and the options.
-    void autoJoinChanged(bool enabled);
+    // The reader turned the paged automatic join on or off; the viewer stores
+    // it, rescans and tells the menu and the options.
+    void autoJoinPagedChanged(bool enabled);
+    // The reader turned the continuous automatic join on or off; the viewer
+    // stores it, rescans and tells the options.
+    void autoJoinContinuousChanged(bool enabled);
     // The reader marked the pair on screen as not a spread. Again undoes it.
     void notSpreadRequested();
     // The reader joined the pair with the next page by hand, choosing where the
@@ -70,6 +76,7 @@ private:
     QProgressBar *progressBar = nullptr;
     QLabel *pairLabel = nullptr;
     QCheckBox *autoJoinCheckBox = nullptr;
+    QCheckBox *autoJoinContinuousCheckBox = nullptr;
     QComboBox *sensitivityCombo = nullptr;
     QPushButton *notSpreadButton = nullptr;
     QPushButton *leftButton = nullptr;
@@ -77,6 +84,7 @@ private:
     QPushButton *rescanButton = nullptr;
     QPushButton *clearButton = nullptr;
     int percent = 0;
+    bool autoJoinSwitchesEnabled = true;
 };
 
 #endif

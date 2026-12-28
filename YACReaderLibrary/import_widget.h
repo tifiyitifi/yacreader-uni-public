@@ -31,7 +31,6 @@ public slots:
     void newComic(const QString &path, const QString &coverPath);
     void newCover(const QPixmap &image);
     void clear();
-    void addCoverTest();
     void clearScene();
     void setImportLook();
     void setUpdateLook();

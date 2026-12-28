@@ -55,6 +55,7 @@
 #include "unified_library_session.h"
 #include "unified_library_timing.h"
 #include "unified_panel_plan.h"
+#include "update_check_ui.h"
 #include "whats_new_controller.h"
 #include "yacreader_content_views_manager.h"
 #include "yacreader_folders_view.h"
@@ -186,6 +187,11 @@ void LibraryWindow::afterLaunchTasks()
         WhatsNewController whatsNewController;
         whatsNewController.showWhatsNewIfNeeded(this);
     }
+
+    // app-update: independent of the library list and deferred with the launch
+    // tasks when the window starts hidden in the tray.
+    auto *updateCheck = new UpdateCheckController(this);
+    updateCheck->scheduleStartupCheck();
 }
 
 bool LibraryWindow::startsHiddenInTray() const
@@ -570,6 +576,7 @@ void LibraryWindow::doDialogs()
     importComicsInfoDialog = new ImportComicsInfoDialog(this);
     addLibraryDialog = new AddLibraryDialog(this);
     optionsDialog = new OptionsDialog(this);
+    optionsDialog->setOcrLibraryRootProvider([this] { return currentOcrLibraryRoot(); });
     optionsDialog->restoreOptions(settings);
 
     editShortcutsDialog = new EditShortcutsDialog(this);
@@ -1012,12 +1019,37 @@ void LibraryWindow::setupCoordinators()
         // The page may have left the folder while the update ran: the all-items list is not a
         // folder, and another library can be loaded by the time the update ends. Reloading it
         // as a folder is what replaced the list with the root of the wrong library.
+        // A directory panel lists folders from every library, so its rows do not belong
+        // to the loaded library's folder model: refresh them for whichever library was
+        // scanned. The unified page has no loaded folder model of its own either.
+        if (panelListsDirectories()) {
+            reloadDirectoryRows();
+        }
         if (unifiedMode) {
             reloadCurrentLibrary();
+            // A single-library path tree in the unified page reads the loaded folder
+            // model of that library; reload it when the scan was for that library.
+            if (folderPanelPlan().kind == UnifiedLibrary::PanelPlan::Kind::FolderTree && hasLoadedLibraryModels() &&
+                QDir::cleanPath(foldersModel->getDatabase()) == QDir::cleanPath(libraryDataPath)) {
+                foldersModel->reload();
+            }
+            // The scan went through the importing page, which disabled every action: the
+            // unified reload does not pass through applyLoadedLibrary, so restore them here.
+            enableNeededActions();
+            if (importedCovers)
+                applyLibraryReadOnly(true);
             return;
         }
-        if (!hasLoadedLibraryModels() || QDir::cleanPath(foldersModel->getDatabase()) != QDir::cleanPath(libraryDataPath))
+        if (!hasLoadedLibraryModels() || QDir::cleanPath(foldersModel->getDatabase()) != QDir::cleanPath(libraryDataPath)) {
+            // A copy scan of another library still ran through the importing page,
+            // which disabled every action of this window even though this library
+            // did not reload. Restore them here too instead of leaving the window
+            // greyed out until the next library reload.
+            enableNeededActions();
+            if (importedCovers)
+                applyLibraryReadOnly(true);
             return;
+        }
 
         reloadAfterCopyMove(foldersModel->getIndexFromFolderId(folderId));
     });
@@ -4678,6 +4710,37 @@ QString LibraryWindow::currentRowLibraryPath() const
     return unifiedComicsModel->libraryPathForRow(current.row());
 }
 
+QString LibraryWindow::currentOcrLibraryRoot() const
+{
+    if (unifiedMode) {
+        if (contentViewsManager != nullptr && contentViewsManager->comicsView != nullptr) {
+            const QString rowPath = currentRowLibraryPath();
+            if (!rowPath.isEmpty())
+                return rowPath;
+        }
+        if (!libraryScopePath.isEmpty())
+            return libraryScopePath;
+        if (hasLoadedLibraryModels()) {
+            const QString databasePath = foldersModel->getDatabase();
+            if (!databasePath.isEmpty())
+                return LibraryPaths::libraryRootFromPath(databasePath);
+        }
+        return { };
+    }
+
+    if (!panelLibrary.isEmpty()) {
+        const QString path = libraries.getPath(panelLibrary);
+        if (!path.isEmpty())
+            return path;
+    }
+    if (hasLoadedLibraryModels()) {
+        const QString databasePath = foldersModel->getDatabase();
+        if (!databasePath.isEmpty())
+            return LibraryPaths::libraryRootFromPath(databasePath);
+    }
+    return { };
+}
+
 bool LibraryWindow::allLibrariesScope() const
 {
     // The library panel names the scope, whatever the folder panel lists: every library, or
@@ -4888,10 +4951,21 @@ void LibraryWindow::updateViewsOnComicRemoved(quint64 libraryId, quint64 comicId
     Q_UNUSED(comicId)
 
     if (unifiedMode) {
-        // any library can have lost the comic while the unified list is showing
+        // any library can have lost the comic while the unified list is showing. The write
+        // calls for a rebuild of the order and a fresh directory panel, like trashChanged.
+        unifiedSession->invalidateOrder();
         unifiedSession->rebuild();
+        if (trashScope && !unifiedSearchActive)
+            showUnifiedPage();
+        if (panelListsDirectories())
+            reloadDirectoryRows();
         return;
     }
+
+    // The All directories page lists counts from every library, so a comic removed by
+    // the reader changes its cards even when the loaded library is another one.
+    if (panelListsDirectories())
+        reloadDirectoryRows();
 
     if (libraryId != (quint64)libraries.getId(loadedLibraryName())) {
         QLOG_DEBUG() << "[deleted] nothing to reload: the comic is not in the library on screen";

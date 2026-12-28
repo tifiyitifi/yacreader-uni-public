@@ -1,18 +1,36 @@
 # Joining manga spreads
 
 A page manga is often scanned one half of a spread at a time. Turn on **Join
-manga spreads** and the reader joins the two halves that are one picture, so the
-spread is shown whole — in double page mode and in single page mode alike. The
-switch is a setting: the View menu, the Options dialog and the cross-page block
-of the tool window all show the same one, and the menu entry has no key of its
-own.
+page manga spreads** for paged reading or **Join spreads in continuous scroll**
+for continuous scroll, and the reader joins the two halves that are one picture,
+so the spread is shown whole — in double page mode, single page mode and
+continuous scroll alike. The two switches are settings: the cross-page block of
+the tool window shows both in every reading mode, the Options dialog shows both,
+and the View menu carries the paged one with no key of its own.
+
+The same four settings are also on the library's **Options > Reader** page,
+under **Automatic joining**. That page edits the reader's own `YACReader.ini`;
+it saves only the values that changed and reads the file again whenever it is
+shown. The reader's Options page, the cross-page block and the View menu keep
+their own controls and keys.
+
+The automatic switches only control the automatic scan and its verdicts. The
+scan belongs to the switch of the reading mode on screen: with paged auto join
+off, paged reading does not scan or show progress even while the continuous
+switch is on, and switching to continuous scroll with its switch on adopts the
+stored scan or starts it. The manual joins keep working with the automatic
+switches off: open the cross-page block with **K** or
+**View > Cross-page panel**, press *this page on the left* or *right*, and the
+pair is joined and measured without a scan. Turning an automatic switch off
+separates the automatic pairs, never the pairs joined by hand.
 
 The scan runs in the background while the book can still be read. Its progress,
 its sensitivity and the corrections are in the cross-page block, which appears
 with the scan. Sensitivity is **Strict** (misses more spreads), **Balanced** (the
-default) or **Loose** (joins doubtful pages). The auto-join switch in the block
-turns joining off and on without leaving the page, and stays usable while the
-join is off.
+default) or **Loose** (joins doubtful pages). Both auto-join switches in the
+block turn their joining off and on without leaving the page, stay usable while
+their join is off, and are locked while cut mode is showing, where joining is
+off for the single page.
 
 The scan is remembered with the book, in the library database for a comic that
 belongs to one and in the reader's cache for a comic opened on its own. Opening

@@ -28,12 +28,18 @@ using FileNameResult = YACReader::FileNameResult;
 class FileNameTemplate
 {
 public:
-    explicit FileNameTemplate(QString pattern = defaultPattern());
+    // `balanceLength` fits an over-long path by shortening the comic and
+    // metadata values while keeping `{text}`, instead of refusing to save; the
+    // path limit is the full path in characters, 240 by default (N36, N37).
+    explicit FileNameTemplate(QString pattern = defaultPattern(), bool balanceLength = true,
+                              int maxPathLength = YACReader::FileNameTemplate::maxPathLength());
 
     static QString defaultPattern();
     static int maxPathLength();
     QString pattern() const;
     void setPattern(const QString &pattern);
+    bool balanceLength() const { return balance; }
+    int pathLengthLimit() const { return pathLimit; }
 
     FileNameResult render(const FileNameContext &context, const QString &outputDirectory) const;
 
@@ -46,6 +52,8 @@ public:
 
 private:
     YACReader::FileNameTemplate engine;
+    bool balance = true;
+    int pathLimit = YACReader::FileNameTemplate::maxPathLength();
 };
 
 } // namespace Ocr

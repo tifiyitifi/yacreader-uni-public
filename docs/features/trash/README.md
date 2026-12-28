@@ -18,15 +18,17 @@ sidebar is the way back to a library.
 
 A trashed comic can still be opened and read. **Restore** puts it back in the
 folder it came from: a folder renamed or moved while it waited is followed, and
-one that is gone is created again. **Shift+Delete** erases its file for good.
-**Move to the recycle bin** hands the file to the system instead and the library
-keeps no record of it.
+one that is gone is created again. Right-clicking a waiting comic offers
+**Delete to the computer recycle bin**, which hands its file to the computer's
+recycle bin and removes it from the Trash, and **Delete permanently (cannot be
+recovered)**, which erases its file for good. **Shift+Delete** asks the same
+permanent question.
 
 Deleting asks every time: neither confirmation has a "do not show this again".
 The question opens with one answer in focus, so **Delete** answers it with
 **Yes** without reaching for the mouse, and the arrow keys move the focus to the
 other answer. The focus also decides what Enter presses: the normal deletion
-opens on **Yes**, the permanent one from the Trash opens on **No**.
+opens on **Yes**, the Trash page deletions open on **No**.
 
 Right-clicking the pinned **Trash** entry offers **Manage trash…**, and
 right-clicking **All libraries** offers the actions of that page; neither shows

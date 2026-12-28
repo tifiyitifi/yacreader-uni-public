@@ -18,7 +18,8 @@ ctest --test-dir build-debug -R "page_edit_test|main_window_viewer_test|library_
 - `page_edit_test` holds the model and the writer: marks, ranges, rules, the
   plan store, naming, the writer and the verifier.
 - `main_window_viewer_test` holds the reader contract: cut mode and its keys,
-  the save panel, the copy record choices, the pair window, the summary and the
+  the save panel, the saved-copy list that scrolls instead of changing choice
+  while unfocused, the copy record choices, the pair window, the summary and the
   two jumps, the rail sync, and the plan's undo history with its list.
 - `library_maintenance_test` holds `DBHelper::inheritComicMetadata` directly:
   every field, the lists, the idempotence and the identity that must not move.

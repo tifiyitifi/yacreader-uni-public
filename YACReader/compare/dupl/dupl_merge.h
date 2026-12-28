@@ -1,6 +1,7 @@
 #ifndef YACREADER_COMPARE_DUPL_MERGE_H
 #define YACREADER_COMPARE_DUPL_MERGE_H
 
+#include "dupl_export_settings.h"
 #include "dupl_session.h"
 
 #include <QByteArray>
@@ -27,6 +28,23 @@ namespace Dupl {
 // pairs the user called not a duplicate cut out, so a verdict really does separate two pages in
 // the output instead of only greying a row.
 QVector<PageRef> mergedPageOrder(const Session &session, Book leftBook);
+
+// The pages of one book in reading order that an export keeps: every page not marked for
+// deletion, or only the pages marked to keep.
+QVector<PageRef> selectedBookPages(const Session &session, Book book, ExportContent content);
+
+// The merged order for an export. The explicit order edited in the preview is filtered by the
+// marks and the content rule; with no explicit order yet, the default interleave by page number
+// is used. The duplicate analysis plays no part in it.
+QVector<PageRef> exportedMergedPageOrder(const Session &session, Book leftBook, ExportContent content);
+
+// The default order of a merged comic: the pages of the two books interleaved by page number,
+// the left book first when both have that page. The analysis plays no part in it.
+QVector<PageRef> defaultMergedPageOrder(const Session &session, Book leftBook);
+
+// Keep `session`'s explicit order if it still covers both books exactly once; otherwise build
+// the default for the current left book. Returns the order that will be exported.
+QVector<PageRef> ensuredMergedPageOrder(Session &session, Book leftBook);
 
 // The path of the new comic: next to A, named after both books, with the extension the reader
 // uses for its archives. An existing file is never overwritten: the first free " (N)" is used.

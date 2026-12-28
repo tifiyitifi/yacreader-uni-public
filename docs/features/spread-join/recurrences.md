@@ -22,6 +22,8 @@ The symptoms that have come back and the couplings that let them back in. The
 | Continuous scroll draws the spread differently from the paged view | The two pipelines compose the pair separately instead of through the shared geometry | J9, J13 |
 | The cross-page block cannot be brought back, or K does nothing | The panel visibility is a window state and not the same preference the menu and the key read | J14 |
 | A webtoon or a landscape book is scanned page by page | The scan does not ask whether a page can be a half before decoding it | J7 |
+| Turning the automatic join off locks the manual joins, or splits a pair joined by hand | The automatic switch and the manual verdicts share one "active" gate, and turning the switch off also clears the grouping of the manual verdicts | J24 |
+| Unchecking auto join in paged reading still shows "Finding page spreads..." and reads the book | The scan is gated by either automatic switch, while the panel only shows and writes the switch of the mode on screen | J27, J28 |
 
 ## C - the couplings
 
@@ -30,7 +32,7 @@ The symptoms that have come back and the couplings that let them back in. The
 | `PairState::Unknown` and `PairState::NotSpread` | The scan, the grouping and the stored verdicts all read them; collapsing the two makes unscanned pages group differently from rejected ones | J4, J8, J10 |
 | The reader rotation | `PageShape` is stored orientation, the grouping follows it, and only the composition swaps the axes; a rotation that reaches the detector changes the verdict | J8, J9 |
 | The scan prefix | The grouping, the finality of a unit and the progress all read it; a result that is applied out of order moves the pages already on screen | J8, J11, J15 |
-| The auto-join setting | The View menu, the Options dialog, the cross-page block and continuous scroll all read it; one writer has to keep the other three in step | J14 |
+| The auto-join setting | The View menu, the Options dialog, the cross-page block and continuous scroll all read it; one writer has to keep the other three in step. It gates the automatic scan and its verdicts only, never the manual verdicts | J14, J24 |
 | The file identity | The verdict store and the session key both name a comic; a change to the size, date or folder is a different book for both | J10 |
 | The manual verdicts | The grouping, the pair status and the composed geometry all read them; a verdict must carry its own trims, not borrow the scan's | J2, J9, J12 |
 | The stored scan's validity | The page count, the detector version, the sensitivity and the overlap limit all decide whether the row is the same measurement; dropping one lets another rule's verdict through | J17 |

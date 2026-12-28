@@ -50,6 +50,9 @@ explained by the decision that replaced it.
 - **Where a panel was is where it comes back.** A window of another size keeps a
   panel in the same relative place, and a panel is never left out of the reader's
   reach.
+- **The window scrolls its sections, not their fields.** A wheel over an unfocused
+  spin box, combo box or slider inside a section scrolls the window and leaves
+  the value alone. Click into the field and the wheel changes it as usual.
 - **The window follows the reader theme.** A light theme gives it a light sheet
   with dark text, a dark theme the other way round, and the page still shows
   faintly through the glass. The system's own palette does not leak into it.

@@ -184,15 +184,59 @@ jobs:
 
           Remove-Item -Recurse -Force portable -ErrorAction SilentlyContinue
           Remove-Item -Force $zip -ErrorAction SilentlyContinue
-          New-Item -ItemType Directory portable | Out-Null
-          Copy-Item -Path "ci/win/installer_contents/*" -Destination portable -Recurse -Force
+          $bundle = Join-Path "portable" "YACReader Uni"
+          New-Item -ItemType Directory $bundle -Force | Out-Null
+          Copy-Item -Path "ci/win/installer_contents/*" -Destination $bundle -Recurse -Force
 
           # create_installer.cmd starts with "copy * installer_contents": drop the installer inputs
           # and the redistributable it copied there, keeping only what runs.
-          Remove-Item -Force portable/*.iss, portable/*.cmd, portable/*.ico, portable/*.bmp, portable/vc_redist*.exe -ErrorAction SilentlyContinue
+          Remove-Item -Force "$bundle/*.iss", "$bundle/*.cmd", "$bundle/*.ico", "$bundle/*.bmp", "$bundle/vc_redist*.exe" -ErrorAction SilentlyContinue
 
-          Compress-Archive -Path "portable/*" -DestinationPath $zip
+          # Compress the directory itself, not its contents, so extraction gives one
+          # top-level YACReader Uni folder instead of loose files.
+          Compress-Archive -Path $bundle -DestinationPath $zip
           Get-Item $zip | Format-List Name, Length
+
+      - name: Verify portable zip layout
+        shell: pwsh
+        run: |
+          $version = "${{ needs.check.outputs.version }}"
+          $upstream = "${{ needs.check.outputs.upstream }}"
+          $zip = "YACReaderUni-$version-upstream-$upstream-winx64-portable.zip"
+          $verifyRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("yacreader-portable-verify-" + [guid]::NewGuid().ToString("N"))
+          try {
+            Expand-Archive -LiteralPath $zip -DestinationPath $verifyRoot -Force
+            $top = @(Get-ChildItem -LiteralPath $verifyRoot -Force)
+            if ($top.Count -ne 1 -or -not $top[0].PSIsContainer -or $top[0].Name -ne "YACReader Uni") {
+              $names = ($top | ForEach-Object { $_.Name }) -join ", "
+              throw "portable zip must contain the single top-level folder 'YACReader Uni', found: $names"
+            }
+            $bundle = Join-Path $verifyRoot "YACReader Uni"
+            foreach ($relative in @(
+              "YACReader.exe",
+              "YACReaderLibrary.exe",
+              "YACReaderLibraryServer.exe",
+              "yacreader-ocr.exe",
+              "pdfium.dll",
+              "utils/7z.dll",
+              "ocr",
+              "languages",
+              "server",
+              "openssl",
+              "README.md",
+              "COPYING.txt"
+            )) {
+              if (-not (Test-Path -LiteralPath (Join-Path $bundle $relative))) {
+                throw "portable zip is missing YACReader Uni/$relative"
+              }
+            }
+            $loose = @(Get-ChildItem -LiteralPath $verifyRoot -File -Force)
+            if ($loose.Count -gt 0) {
+              throw "portable zip has files outside YACReader Uni: $(($loose | ForEach-Object { $_.Name }) -join ', ')"
+            }
+          } finally {
+            Remove-Item -LiteralPath $verifyRoot -Recurse -Force -ErrorAction SilentlyContinue
+          }
 
       - name: Upload installer
         uses: actions/upload-artifact@v6
@@ -241,10 +285,14 @@ jobs:
 
             This build is based on upstream YACReader ${{ needs.check.outputs.upstream }}.
 
-            It installs next to an official YACReader and keeps its own configuration, logs and
-            library list in `%LOCALAPPDATA%\YACReader\YACReaderLibraryUni`. It does not register
-            `.cbz`/`.cbr`, so those keep opening with the official build, and both library windows
-            can run at the same time.
+            The installer installs next to an official YACReader and keeps its own configuration,
+            logs and library list in `%LOCALAPPDATA%\YACReader\YACReaderLibraryUni`. It does not
+            register `.cbz`/`.cbr`, so those keep opening with the official build, and both library
+            windows can run at the same time.
+
+            The portable zip extracts to a single `YACReader Uni` folder. Run
+            `YACReaderLibrary.exe` or `YACReader.exe` from inside that folder; replacing the folder
+            with a newer release keeps settings, logs and the library list in `%LOCALAPPDATA%`.
 
             A folder that already holds a library created by the official YACReader is offered as a
             copy: Uni copies its database, covers and deleted items into its own

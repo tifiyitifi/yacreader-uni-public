@@ -690,7 +690,7 @@ QVector<QVector<int>> buildUnits(const QVector<PageShape> &pages,
     const int count = pages.size();
     int index = 0;
     while (index < count) {
-        if (coverAlone && index == 0) {
+        if (coverAlone && index == 0 && !forcedPairs.contains(0)) {
             units.append(QVector<int> { 0 });
             index = 1;
             continue;

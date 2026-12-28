@@ -167,6 +167,10 @@ struct RandomComicPreferences {
 
 RandomComicPreferences randomComicPreferences();
 void saveRandomComicPreferences(const RandomComicPreferences &preferences);
+// Writes only the fields that differ from `baseline`, so a library Save does
+// not overwrite random settings another process changed while the dialog was open.
+void saveRandomComicPreferences(const RandomComicPreferences &preferences,
+                                const RandomComicPreferences &baseline);
 
 enum class LibrariesUpdateInterval : int {
     Minutes30 = 0,

@@ -111,6 +111,14 @@ can be right about *where* and still wrong about *when* — the defect that
 produced it was a blade at a file boundary that a later seam turned into a
 drawing.
 
+**Classification** decides for every book whether it is a page manga or a
+webtoon strip. That decision only changes how the page is drawn when the book
+actually becomes a sliced webtoon (`isWebtoonActive()`: detected, slicing on,
+paged reader). `decideWebtoon()` and `adoptWebtoonState()` therefore invalidate
+the decoded page buffer only in that case; a page manga (or a webtoon with
+slicing off) keeps the page on screen and the prefetched pages, and the
+classification is just an `update()`.
+
 ## 2. What counts as evidence
 
 | Question | Answered by | Notes |

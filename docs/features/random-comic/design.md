@@ -115,7 +115,12 @@ Options > General > Random comic creates the mode combo, the three reading-state
 weight spins, the recent-update checkbox/window spin/multiplier spin, the
 history size spin and the history minimum spin. In Uniform mode the controls
 are disabled; when recent updates are off its window and multiplier are also
-disabled. `saveOptions` writes `RANDOM_COMIC_MODE`,
+disabled. The library's Options > Reader page shows the same controls and
+edits the same keys in this shared file, without changing the reader's own
+Options page. The reader dialog saves all random keys at once; the library
+dialog saves only the keys that differ from the values it loaded, through
+`saveRandomComicPreferences(preferences, baseline)`, and reads the file again
+every time the dialog is shown. `saveOptions` writes `RANDOM_COMIC_MODE`,
 `RANDOM_COMIC_UNREAD_WEIGHT`, `RANDOM_COMIC_STARTED_WEIGHT`,
 `RANDOM_COMIC_READ_WEIGHT`, `RANDOM_COMIC_RECENT_ENABLED`,
 `RANDOM_COMIC_RECENT_DAYS`, `RANDOM_COMIC_RECENT_MULTIPLIER`,

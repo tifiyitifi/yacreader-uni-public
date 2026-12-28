@@ -137,8 +137,12 @@ QList<Section> sections()
                                                    "was stored as two pages, left to right or right to left. The scan runs in the "
                                                    "background with low priority; its progress, the sensitivity and the manual "
                                                    "corrections are in the cross-page block of the tool window, which the scan brings up over the page and keeps there for the corrections. "
-                                                   "Its auto-join switch turns the joining off and on "
-                                                   "without leaving the page, and the same switch is in the options. "
+                                                   "Its two automatic join switches, one for paged reading and one "
+                                                   "for continuous scroll, are both on the block whatever reading mode "
+                                                   "is showing and are also in the options. The scan follows the switch "
+                                                   "of the reading mode on screen: turning it off stops that mode's scan "
+                                                   "and automatic pairs but keeps the manual joins; open the block with "
+                                                   "its key or the View menu to join a pair by hand without a scan. "
                                                    "Sensitivity sets how eager the automatic joining is: "
                                                    "Strict misses more spreads, Loose joins doubtful pages, Balanced is the "
                                                    "default. The scan is stored with the book, so opening it again does "
@@ -150,7 +154,7 @@ QList<Section> sections()
                               gesture(GuideText::tr("the cross-page block"),
                                       GuideText::tr("<b>Correct a pair by hand</b><br/>The block joins the page on "
                                                     "screen with the next one, with this page on the left or on the right, and "
-                                                    "marks a pair as not a spread. Pressing the direction that is already "
+                                                    "marks a pair as not a spread. The corrections work with the automatic join off too, measuring the pair without a scan. Pressing the direction that is already "
                                                     "joined by hand drops the verdict and lets the scan decide again. A pair "
                                                     "the automatic check could not measure - its inner edges carry no artwork, "
                                                     "as when a scan lost the middle of a spread - is joined this way, and the "
@@ -237,13 +241,16 @@ QList<Section> sections()
                                                     "marks the page of the pane that has the keys. When both panes show "
                                                     "the same comic, one red frame encloses both pages and one title "
                                                     "spans the divider, naming the file between two same-comic marks.")),
-                              gesture(GuideText::tr("page > picture with a cross"),
-                                      GuideText::tr("<b>Mark the page of a pane for deletion</b><br/>Under the bulb "
-                                                    "and the link of each page, a small picture marks that page: the "
-                                                    "picture alone means the page stays, the same picture with a cross "
-                                                    "means it is marked for deletion while the duplicate panel is open. "
-                                                    "A second click takes the mark back. It is the same mark as the "
-                                                    "panel's 1 and 2, and it only covers the page it sits on.")),
+                              gesture(GuideText::tr("page > picture with a cross or a check"),
+                                      GuideText::tr("<b>Mark the page of a pane</b><br/>Under the bulb and the link of "
+                                                    "each page, a small picture marks that page: the picture with a "
+                                                    "cross means it is marked for deletion, the picture with a check "
+                                                    "means it is marked to keep. Clicking the crossed picture again "
+                                                    "takes the deletion mark back; clicking the check turns the kept "
+                                                    "page into a deleted one. The pictures are the same marks as the "
+                                                    "panel's 1/2 and 4/5, and one picture only covers the page it sits "
+                                                    "on. The right-click menu of each pane also marks that page or its "
+                                                    "whole comic to keep, or its current page for deletion.")),
                               gesture(GuideText::tr("panel > \u27f3"),
                                       GuideText::tr("<b>Find the pages the two comics share</b><br/>Compares every page "
                                                     "of one book with every page of the other and keeps the pairs that are "
@@ -296,15 +303,19 @@ QList<Section> sections()
                                                     "pair is not an order: its own title does nothing, and the "
                                                     "numbers stay with their pairs however the list is sorted, so "
                                                     "the pair the list called 5 is still 5.")),
-                              gesture(GuideText::tr("panel > 1 / 2 / 3"),
-                                      GuideText::tr("<b>Mark pages for deletion, and take the mark back</b><br/>"
-                                                    "\"1\" marks the left page, \"2\" the right one and \"3\" both. "
-                                                    "The marks act on the row selected in the results table; with no "
-                                                    "row selected they act on the pages on screen, so a page can be "
-                                                    "marked before any analysis. Each key is a toggle: the same key "
-                                                    "takes its mark away, and the tile stays pressed while the mark "
-                                                    "is there. A marked page is listed with a cross and counted next "
-                                                    "to the pairs.")),
+                              gesture(GuideText::tr("panel > 1-3 / 4-6 / 7-9"),
+                                      GuideText::tr("<b>Mark pages to delete or keep, and whole comics to keep</b><br/>"
+                                                    "The bottom row \"1\" / \"2\" / \"3\" marks the left page, the "
+                                                    "right page or both for deletion. The middle row \"4\" / \"5\" / "
+                                                    "\"6\" marks the left page, the right page or both to keep. "
+                                                    "The top row \"7\" / \"8\" / \"9\" keeps the whole left book, "
+                                                    "the whole right book or both books and clears their deletion "
+                                                    "marks. The page keys act on the row selected in the results table; "
+                                                    "with no row selected they act on the pages on screen. Every key is "
+                                                    "a toggle: pressing it again clears that mark, and a deleted page "
+                                                    "turns into a kept page when a keep key is pressed. One undo step "
+                                                    "takes back a whole press, including a whole-book press. A kept "
+                                                    "page is listed with a check and a deleted one with a cross.")),
                               gesture(GuideText::tr("panel > \u2191 / \u2193"),
                                       GuideText::tr("<b>Walk the results</b><br/>Up and Down choose the previous and "
                                                     "next pair of the results and move both panes to it. With no row "
@@ -325,23 +336,60 @@ QList<Section> sections()
                                                     "back button of the results returns each side to the page its "
                                                     "comic was last read at.")),
                               gesture(GuideText::tr("panel > \u21b6 / \u21b7"),
-                                      GuideText::tr("<b>Undo and redo a mark</b><br/>Walks the marks back and forward, "
-                                                    "one click at a time: the pages one click marked, or the pages it "
-                                                    "kept. The marks are saved with the pair of comics, so they are "
-                                                    "still there when the same two books are opened again.")),
-                              gesture(GuideText::tr("panel > Merge the pages that are left into a new archive"),
-                                      GuideText::tr("<b>Merge both comics into one</b><br/>Writes a new comic with every "
-                                                    "page of both, except the pages marked for deletion. The pages the "
-                                                    "detection joined are ordered around the pair it locked: earlier "
-                                                    "pages first, then later ones, and the page of the left pane before "
-                                                    "the right one, so swapping the two panes swaps that order too. The "
-                                                    "pages are copied as they are. The dialog says how many pages are "
-                                                    "kept and how many are discarded, names the file, and can put it in "
-                                                    "either comic's folder when the two comics live in different "
-                                                    "folders, even in different libraries; the first book's folder is "
-                                                    "where it starts. It can also delete the originals once the new file "
-                                                    "has been written, and an existing file is never replaced. The "
-                                                    "button under the merge opens the export folder, even before there "
+                                      GuideText::tr("<b>Undo and redo a mark or a row move</b><br/>Walks the marks and "
+                                                    "the preview row moves back and forward, one step at a time: the pages "
+                                                    "one click marked, or the pages it kept, or one moved row. Marks and "
+                                                    "the merged order live while the application runs: closing the "
+                                                    "comparison and opening the same pair again in the same run keeps "
+                                                    "them, while a full restart starts clean.")),
+                              gesture(GuideText::tr("panel > Merge preview"),
+                                      GuideText::tr("<b>Arrange the merged pages</b><br/>The Merge preview tab "
+                                                    "beside Pairs is the export plan and is independent of the "
+                                                    "duplicate analysis. By default the two books interleave by source "
+                                                    "page number with the left page first. Drag a row by its handle "
+                                                    "or body, dropping on a row edge or the empty area below the last "
+                                                    "row, or use its more menu to move it up, down, to the top or to "
+                                                    "the bottom; impossible moves are disabled and the moved page "
+                                                    "stays selected and visible. The reset button restores the "
+                                                    "default for the current left pane. Left rows read merged number, keep mark, "
+                                                    "delete mark, thumbnail and source page; right rows read merged "
+                                                    "number, keep mark, delete mark, source page and thumbnail, so "
+                                                    "both marks sit together right after the merged number and "
+                                                    "only the final outer column differs. The two marks are "
+                                                    "different toggle icons: a green filled check lights when a "
+                                                    "page is kept, a red filled cross lights when it is deleted, "
+                                                    "and each is a dim neutral outline when off; an active mark "
+                                                    "stays bright even when the rest of its excluded row is "
+                                                    "faded. Merged and source page numbers stay fully readable on "
+                                                    "excluded and selected rows and widen with the font. The reset "
+                                                    "and settings buttons and the row grip and more button are "
+                                                    "quiet rounded vector icons with clear hover and disabled "
+                                                    "states; the grip and more button stay at the row ends in a "
+                                                    "narrow panel, the thumbnail shrinks first and page numbers "
+                                                    "keep their digits. The preview settings choose the column "
+                                                    "order for each side and the thumbnail size. Clicking an icon "
+                                                    "marks or clears that page and its tooltip names the action. "
+                                                    "The same preview and marks appear in the export dialog.")),
+                              gesture(GuideText::tr("panel > Export marked pages"),
+                                      GuideText::tr("<b>Export the marked pages</b><br/>The dialog chooses one merged "
+                                                    "archive or two separate archives, and either only the pages marked "
+                                                    "to keep or every page not marked for deletion. A merged archive "
+                                                    "follows the order shown in the Merge preview and numbers its "
+                                                    "pages with enough digits for the exported count, at least two "
+                                                    "digits. Separate archives keep each comic's page order, source "
+                                                    "page names and skip a side with no selected page; a page without "
+                                                    "a source name (for example a PDF page) is numbered the same way. "
+                                                    "In separate layout the merged order cannot be dragged. The "
+                                                    "dialog shows one settings tab for a merged archive and two "
+                                                    "tabs, left and right, for separate archives; each archive has its "
+                                                    "own saved folder and file name, three independent sets kept for "
+                                                    "the next export. The file name field wraps long names over at "
+                                                    "least three lines and stays one legal name; under it the new-file "
+                                                    "preview shows the marker, folder, name stem and extension on "
+                                                    "separate selectable lines. The pages are copied as they are, an existing "
+                                                    "file is never replaced, and the dialog can delete the originals "
+                                                    "only after every archive was written and read back. The button "
+                                                    "under the export tile opens the export folder, even before there "
                                                     "is a file, and asks which folder to open when the two comics are "
                                                     "apart.")),
                       } });
@@ -401,7 +449,9 @@ QList<Section> sections()
                                                    "A thin bar under the panel shows how much of the recognition "
                                                    "is done, and each recognized line is outlined inside the "
                                                    "rectangle; shrinking it keeps the lines still inside without "
-                                                   "recognizing again. After a save, a card names the file and offers Open "
+                                                   "recognizing again. A long name is fitted to the path limit by "
+                                                   "shortening the comic name in the middle while keeping the "
+                                                   "recognized text, unless that switch is turned off. After a save, a card names the file and offers Open "
                                                    "file and Show in folder; Enter on its default button leaves the "
                                                    "capture, and Esc, any other key or a click elsewhere closes it. "
                                                    "A switch under the buttons can end the capture after every "
@@ -1138,7 +1188,9 @@ QList<Section> sections()
                       {
                               action({ OPTIONS_ACTION_Y },
                                      GuideText::tr("<b>Options</b><br/>Language, theme and background, page flow, image "
-                                                   "adjustment, mouse and scroll behaviour, webtoon pages.")),
+                                                   "adjustment, mouse and scroll behaviour, webtoon pages, and the "
+                                                   "Updates group, where the daily startup check can be turned off or "
+                                                   "a check run now.")),
                               gesture(GuideText::tr("Tab"),
                                       GuideText::tr("<b>Reach the toolbar from the keyboard</b><br/>Tab moves "
                                                     "the focus from the page to the tool buttons. There the arrow "
@@ -1150,7 +1202,9 @@ QList<Section> sections()
                                                    "default.")),
                               action({ HELP_ABOUT_ACTION_Y },
                                      GuideText::tr("<b>About, help and this guide</b><br/>The dialog this page belongs "
-                                                   "to.")),
+                                                   "to. Its Check for updates button asks the public fork release feed "
+                                                   "for a newer version and opens the release page in the browser; "
+                                                   "nothing is downloaded or installed.")),
                               action({ CLOSE_ACTION_Y },
                                      GuideText::tr("<b>Escape</b><br/>In the manual cut, leaves the cut and asks about "
                                                    "unsaved changes instead of closing the reader. Otherwise closes the "

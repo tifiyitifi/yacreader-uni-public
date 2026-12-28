@@ -14,6 +14,7 @@
 | `webtoon_position_test` | the reading position: the cut-version and virtual-page rule, the SQLite position store round trip, upsert, clear, and an old library without the position table |
 | `main_window_viewer_test` | the mode end to end: entry, borrowed slicing, strip and fit, the original-page strip, the manual cut surface, a draft edit that keeps the frozen page, the current cut region, line move/disable, a line that is reported a few rows off the row it is stored at (`aMovedLineLeavesOneLine`, `aMovedBoxDoesNotStackCuts`), a joined page split again from its own button (`aJoinCanBeSplitAgain`), a folded page taken apart and put back (`aFoldedPageOffersAWayBack`), a join that leaves the page above alone (`aJoinDoesNotDragThePageAbove`), a join across a file seam that keeps the reader's line below (`aJoinAcrossAFileBoundaryKeepsTheLinesBelow`), a seam join that leaves the page above alone and makes no cut pass (`aSeamJoinKeepsThePageAbove`), a dismantled fold joined again from either half (`aDismantledFoldIsJoinedAgain`), a line drawn in the fold's blank or on the strip's first row starting a page of its own (`aLineInAFoldedBlankStartsANewPage`), a dismantled seam joined again with the ordinary button (`aDismantledSeamIsJoinedAgainByTheButton`), the undo that needs no scroll (`theUndoButtonNeedsNoScroll`), compressed bands, the cut anchor, a saved top trim, the top edge and the box, page flow, save and stay, the save key's setting, escape, the unsaved prompt, closing the reader, discard, the frozen drag, the two histories, the peek, the whole page opening on the cut, the preview of the draft, a display key that rescales the frozen page instead of re-cutting it (`theDisplayKeysNeverRecutTheManualCut`), a background message that cannot take the frozen canvas (`aBackgroundMessageCannotReparentTheFrozenCutCanvas`), an undo that keeps it while the page count comes back (`undoingADraftLineKeepsTheFrozenCanvas`), the wheel and a rebound Up/Down that scroll instead of turning the cut (`theWheelScrollsTheSlicedCutWithoutTurningIt`, `theArrowKeyScrollsTheCutEvenWhenItIsThePageTurnKey`), the preview that the wheel still turns (`theWheelTurnsThePreview`), the page menu of each mode (`normalBrowsingKeepsTheWholePageMenu`, `cutModeOnlyOffersThePlanCommands`, `webtoonBrowsingKeepsTheStripCommandsFirst`, `aRightClickInTheManualCutOffersTheSessionCommands`, `aRightClickOnALineOffersThatLinesActions`, `ocrModeOnlyOffersTheCaptureCommands`, `comparisonMenusOfferTheTools`, `thePageMenuNeverOffersAnActionTwice`, `theJoinVerbsSitFlatBesideCancelTheJoin`, `theOldUndoSplitActionIsGone`), the layer's undo while browsing without the processing mode (`undoIsAvailableWhileBrowsingASlicedComic`), the paused sweep saying why and finishing (`thePausedSweepSaysWhyAndFinishes`), `thePanelExplainsTheFirstMeasurement`, the saved virtual page restored on reopen and the slice's file page saved as progress (`theReaderReturnsToTheSavedVirtualPage`), jump and its keyboard, the on-demand and undecodable page, and the re-measure keeping the layer |
 | `webtoon_slicer_test` | the row-to-slice lookup: the band that holds a row, the next band below a dropped range (a jump and the continuation of a trimmed top), and the last band above a row at or past the page's end |
+| `reader_preferences_test` | the shared reader settings helper: the Webtoon processing keys, defaults, clamping and unchanged answer flag, the changed-only save that preserves an external write, and the shared cache clear that removes only its own files and resolves the reader's cache folder from either application |
 | `ocr_note_test` | the turned-unit provider: the stored bands are composed upright, one request per slice, the cache, a late answer dropped, progress and failure, and the note's drag and double-click |
 | `ocr_note_layout_test` | the note's place: the gap above the page, the page centre, the pinned top when the gap is short, and the viewport clamp |
 | `ocr_worker_client_test` | the worker's tile progress, shared with the capture panel |
@@ -44,6 +45,34 @@ run the window suite alone before suspecting the mode.
 The suite turns `WEBTOON_PROCESSING_AUTO_ENTER` off in its setup, because most
 of its webtoon cases open a strip for another reason. The cases about the mode
 turn it on themselves.
+
+## The library Options page
+
+`library_window_test` holds the library Options Reader page: it shows the
+Webtoon processing defaults, writes the same `YACReader.ini` keys the reader
+reads while keeping unrelated keys, reloads values changed while the dialog was
+closed (including out-of-range values), and checks that Restore waits for Save
+and Clear slice cache removes only cache files.
+
+```
+ctest --test-dir <build> -R library_window_test --output-on-failure
+```
+
+Use the release library launcher for this machine (the local build knowledge
+names it), open a library and go to **Options > Reader**. Under **Webtoon
+processing**:
+
+1. Change the switches, Ctrl+S choice, overhang and cutting fields, click Save,
+   then open the reader's Options and the webtoon panel: the reader must show
+   the same values and keep its own controls and behaviour.
+2. Change a value in the reader, close and reopen the library Options: the page
+   must show the new value. Cancel after editing and confirm the file is
+   unchanged.
+3. Click **Restore the recommended values**: the cutting fields reset in the
+   dialog; Cancel must leave the file alone, while Save writes the recommended
+   values without changing the cut-save, overhang, jump or margin-share fields.
+4. Click **Clear slice cache**: cached `.bin`, `.cuts.txt` and `.measure` files
+   of webtoons disappear; unrelated files and all settings stay.
 
 ## The manual check
 

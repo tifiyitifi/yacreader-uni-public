@@ -111,6 +111,7 @@ bool supportsAction(const ComicItem &item, ComicAction action)
         case ComicAction::ShowInLibrary:
         case ComicAction::Restore:
         case ComicAction::DeletePermanently:
+        case ComicAction::Recycle:
             return false;
         }
         return false;
@@ -141,6 +142,7 @@ bool supportsAction(const ComicItem &item, ComicAction action)
                                   case ComicAction::RemoveFromFolder:
                                   case ComicAction::Restore:
                                   case ComicAction::DeletePermanently:
+                                  case ComicAction::Recycle:
                                       return false;
                                   }
                                   return false;
@@ -168,6 +170,7 @@ bool supportsAction(const ComicItem &item, ComicAction action)
                                   case ComicAction::RemoveFromFolder:
                                   case ComicAction::Restore:
                                   case ComicAction::DeletePermanently:
+                                  case ComicAction::Recycle:
                                       return false;
                                   }
                                   return false;
@@ -194,6 +197,7 @@ bool supportsAction(const ComicItem &item, ComicAction action)
                                   case ComicAction::RemoveFromList:
                                   case ComicAction::Restore:
                                   case ComicAction::DeletePermanently:
+                                  case ComicAction::Recycle:
                                       return false;
                                   }
                                   return false;

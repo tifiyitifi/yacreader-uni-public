@@ -27,6 +27,7 @@ with rule groups of the same name.
 | R10 | The split and remove buttons stay off while the page moves inside one segment | `setCurrentPage` only recomputed them when the row changed, and the page can move within a row | `cutSegmentListShowsAndEditsThePlan` | The page and the row are folded into one state again |
 | R11 | A row acts on another row than the one the reader pointed at | The tiles read the row of the page on screen, so a reader who wants to remove the row under the pointer has to jump into it first | `createRowMenu`, `cutSegmentRowMenuOffersTheRowActions` | The row menu is wired to `currentRowIndex` instead of the row it was opened on |
 | R12 | The removal badge jumps away as soon as it is dragged, and the corner sizes it to the maximum | The drag mixed the disc's centre in the viewport's coordinates with the pointer's screen position, so the badge moved by the viewport's place on screen; in cut mode the rail sits left of the viewport, so the jump was the rail's width | `cutModeBadgeFloatsInTheReaderWindow` (the drag must move the disc by exactly the pointer's delta) | A drag or the corner reads `globalPosition()` and combines it with a point that is not in screen coordinates |
+| R13 | Scrolling the save panel changes the saved copy chosen in its list | The scrolling panel content has no wheel guard, so the unfocused combo box takes the wheel | `theCopyListWheelLeavesTheChoiceAlone` | A new scrolling part of the save panel is built without `WheelGuard::watch()` |
 
 ## C - the couplings
 

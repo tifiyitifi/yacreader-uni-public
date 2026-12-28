@@ -91,6 +91,9 @@ class MarkBadgeWidget;
 }
 }
 
+// The window tests, so they can read the render buffer and the parsed page state.
+class MainWindowViewerTest;
+
 // Which page set cut mode is editing. The normal comic uses its archive pages; a
 // sliced webtoon uses the virtual pages the reader is browsing, because those are
 // the pages the copy has to contain.
@@ -238,9 +241,10 @@ public slots:
     // spread-join: forget the stored automatic scan and measure the open comic
     // again. The manual verdicts are kept.
     void rescanSpreads();
-    // spread-join: the panel's auto-join switch, applied to the reading mode on
-    // screen (paged or continuous), with a rescan and the menu/options synced.
-    void setSpreadJoinForCurrentMode(bool enabled);
+    // spread-join: turn "join spreads in continuous scroll" on or off and store
+    // the choice. The panel's switch always writes this setting, whichever
+    // reading mode is on screen.
+    void setSpreadJoinContinuous(bool enabled);
     // webtoon: turn "slice webtoons into pages" on or off and store the choice.
     void setWebtoonSlicing(bool enabled);
     // webtoon: measure the open comic again, ignoring the cached table.
@@ -1433,6 +1437,7 @@ signals:
     void resetMagnifyingGlass();
 
     friend class YACReader::MouseHandler;
+    friend class ::MainWindowViewerTest;
 };
 
 #endif

@@ -11,6 +11,13 @@ the orientation of a page, and a history to walk it all back.
 - `View > Webtoon processing` opens the mode for the comic on screen.
 - `Options > Webtoon processing > Open webtoons in processing mode` (on by default) opens
   every webtoon in it. A page manga is left alone.
+- The library's **Options > Reader** page carries the same **Webtoon processing**
+  controls before a comic is opened. Both dialogs edit the reader's
+  `YACReader.ini`; the library saves only the values that changed, reads them
+  again whenever it opens and waits for Save after Restore the recommended
+  values. **Clear slice cache** removes the cached measurements and cut tables
+  from the reader's cache folder without touching settings; the library
+  resolves that same reader folder from its own process.
 - The mode reads pages: entering from continuous scroll turns it off for the
   visit and puts it back on the way out.
 - Slicing is turned on for this book even when its stored switch is off. The

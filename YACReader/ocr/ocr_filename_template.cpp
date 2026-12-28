@@ -26,18 +26,21 @@ QString leftCodePoints(const QString &value, int count)
     return result;
 }
 
-YACReader::FileNameTemplate::Options options()
+YACReader::FileNameTemplate::Options templateOptions(int maxPathLength)
 {
     YACReader::FileNameTemplate::Options options;
     options.extension = QStringLiteral(".png");
     options.fallbackStem = QStringLiteral("ocr");
+    options.maxPathLength = maxPathLength;
     return options;
 }
 
 } // namespace
 
-FileNameTemplate::FileNameTemplate(QString pattern)
-    : engine(pattern.trimmed().isEmpty() ? defaultPattern() : std::move(pattern), options())
+FileNameTemplate::FileNameTemplate(QString pattern, bool balanceLength, int maxPathLength)
+    : engine(pattern.trimmed().isEmpty() ? defaultPattern() : std::move(pattern), templateOptions(maxPathLength)),
+      balance(balanceLength),
+      pathLimit(maxPathLength)
 {
 }
 
@@ -88,7 +91,27 @@ FileNameResult FileNameTemplate::render(const FileNameContext &context, const QS
         values.insert(QStringLiteral("title"), values.value(QStringLiteral("comic")));
     }
 
-    return engine.render(values, outputDirectory);
+    YACReader::FileNameTemplate::Options renderOptions = templateOptions(pathLimit);
+    renderOptions.balanceLength = balance;
+    // The comic name and the metadata give way first; {text} is the part that
+    // tells one capture from another and is shortened only when nothing else is
+    // left (N36).
+    static const QStringList fixedTags = {
+        QStringLiteral("page"), QStringLiteral("p"), QStringLiteral("index"),
+        QStringLiteral("lang"), QStringLiteral("orientation"), QStringLiteral("date"),
+        QStringLiteral("time"), QStringLiteral("datetime"), QStringLiteral("text")
+    };
+    renderOptions.balanceTags = { QStringLiteral("comic"), QStringLiteral("title") };
+    for (auto it = context.metadata.cbegin(); it != context.metadata.cend(); ++it) {
+        const QString key = it.key().toLower();
+        if (!fixedTags.contains(key) && !renderOptions.balanceTags.contains(key)) {
+            renderOptions.balanceTags.append(key);
+        }
+    }
+    renderOptions.balanceFallbackTags = { QStringLiteral("text") };
+
+    const YACReader::FileNameTemplate renderer(engine.pattern(), renderOptions);
+    return renderer.render(values, outputDirectory);
 }
 
 QString FileNameTemplate::sanitizeComponent(const QString &value, bool keepExtension)

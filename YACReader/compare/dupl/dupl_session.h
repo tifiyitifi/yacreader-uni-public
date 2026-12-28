@@ -5,8 +5,10 @@
 #include "dupl_settings.h"
 
 #include <QHash>
+#include <QMetaType>
 #include <QSet>
 #include <QString>
+#include <QStringList>
 #include <QVector>
 
 namespace YACReader {
@@ -101,19 +103,43 @@ public:
     void setStale(bool stale);
     bool isStale() const { return stale; }
 
-    // The file the two books were last merged into, when the user merged them. It is the export
-    // the panel offers to show, not a result of the detection: it survives a load like the marks
-    // do, and it is forgotten with the pair.
+    // The files the two books were last exported to. The first one is kept under the old
+    // single-file accessors so an older session file and its tests keep reading the merged file.
+    // The export is not a result of the detection: it survives a load like the marks do, and it
+    // is forgotten with the pair.
     const QString &mergedFile() const { return mergedPath; }
-    void setMergedFile(const QString &path) { mergedPath = path; }
+    void setMergedFile(const QString &path);
+    const QStringList &exportedFiles() const { return exportedPaths; }
+    void setExportedFiles(const QStringList &paths);
+
+    // The explicit order of every page of both books for a merged export. It belongs to the
+    // running comparison only: the session store does not write it, and the runtime export
+    // store keeps it until the application exits. The marks and this order are independent of
+    // the analysis; the preview is the only thing that decides how a merged archive is built.
+    const QVector<PageRef> &exportOrder() const { return orderedPages; }
+    void setExportOrder(const QVector<PageRef> &pages);
+    bool hasExportOrder() const;
+    void resetExportOrder(Book leftBook);
+    void ensureExportOrder(Book leftBook);
 
     // The pages marked for deletion, by book. A mark survives a new run: it is about the page,
     // not about the pair that happened to point at it.
     void setDeleted(const PageRef &page, bool deleted);
     bool isDeleted(const PageRef &page) const { return deletedPages.contains(page); }
     const QSet<PageRef> &deleted() const { return deletedPages; }
-    void setDeletedPages(const QSet<PageRef> &pages) { deletedPages = pages; }
+    void setDeletedPages(const QSet<PageRef> &pages);
     int deletedCount() const { return int(deletedPages.size()); }
+
+    // The pages marked to keep for export. A page is either deleted, saved or has no mark: the
+    // two sets never contain the same page. A saved page is exported by "saved only" and by
+    // "not deleted"; an unmarked page only by "not deleted".
+    void setSaved(const PageRef &page, bool saved);
+    bool isSaved(const PageRef &page) const { return savedPages.contains(page); }
+    const QSet<PageRef> &saved() const { return savedPages; }
+    void setSavedPages(const QSet<PageRef> &pages);
+    int savedCount() const { return int(savedPages.size()); }
+    bool hasMarks() const { return !deletedPages.isEmpty() || !savedPages.isEmpty(); }
+    void setMark(const PageRef &page, bool deleted, bool saved);
 
     // A pair that is not a duplicate after all: it is left out of the counts and of the merged
     // comic, without touching the pages themselves.
@@ -147,11 +173,14 @@ private:
     bool analysed = false;
     int revision = 0;
     QSet<PageRef> deletedPages;
+    QSet<PageRef> savedPages;
     QSet<QPair<int, int>> mistakeRows;
     int ownPages[2] = { 0, 0 };
     bool browsing = false;
     int selectedRow = -1;
     QString mergedPath;
+    QStringList exportedPaths;
+    QVector<PageRef> orderedPages;
 };
 
 }

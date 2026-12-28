@@ -387,9 +387,10 @@ void LibraryWindowMenus::showComicsItemContextMenu(const QPoint &point)
     showComicsContextMenu(point, false);
 }
 
-void LibraryWindowMenus::showComicsContextMenu(const QPoint &point, bool showFullScreenAction)
+QMenu *LibraryWindowMenus::createComicsContextMenu(bool showFullScreenAction)
 {
     const auto selection = comicSelectionProvider();
+    const bool trashPage = comicManagementCoordinator->isTrashPage();
     auto menu = new QMenu(window);
     connect(menu, &QMenu::aboutToHide, menu, &QObject::deleteLater);
 
@@ -404,7 +405,7 @@ void LibraryWindowMenus::showComicsContextMenu(const QPoint &point, bool showFul
     }
 
     QMenu *typeMenu = nullptr;
-    if (!comicManagementCoordinator->isTrashPage()) {
+    if (!trashPage) {
         // The type of a row of the page is written to the library of that row, the same action
         // a folder uses. Only the "All libraries" entry of the sidebar keeps a type of its own,
         // and that one is a view override, so the row menu never offers it. A row of the trash
@@ -466,9 +467,22 @@ void LibraryWindowMenus::showComicsContextMenu(const QPoint &point, bool showFul
         connect(resetCustomCoverAction, &QAction::triggered, menu, [this] { comicManagementCoordinator->resetSelectedCustomCovers(); });
     }
     menu->addSeparator();
-    menu->addAction(actions.deleteComicsAction);
-    menu->addAction(actions.deleteComicsPermanentlyAction);
-    menu->addAction(actions.restoreComicsAction);
+    if (trashPage) {
+        // The Trash page has two deletions and no plain one: the warning-only Delete entry
+        // of the other pages would sit next to them with nothing to do. The two entries are
+        // built here so their wording stays local to this menu and no shortcut is registered.
+        if (comicManagementCoordinator->canRecycleSelectedComics()) {
+            auto *recycleAction = menu->addAction(tr("Delete to the computer recycle bin"));
+            connect(recycleAction, &QAction::triggered, comicManagementCoordinator, &ComicManagementCoordinator::recycleSelectedComics);
+            auto *permanentAction = menu->addAction(tr("Delete permanently (cannot be recovered)"));
+            connect(permanentAction, &QAction::triggered, comicManagementCoordinator, &ComicManagementCoordinator::permanentlyDeleteSelectedComics);
+        }
+        menu->addAction(actions.restoreComicsAction);
+    } else {
+        menu->addAction(actions.deleteComicsAction);
+        menu->addAction(actions.deleteComicsPermanentlyAction);
+        menu->addAction(actions.restoreComicsAction);
+    }
     menu->addSeparator();
     menu->addAction(actions.addToMenuAction);
     auto subMenu = new QMenu(menu);
@@ -483,6 +497,12 @@ void LibraryWindowMenus::showComicsContextMenu(const QPoint &point, bool showFul
     Q_UNUSED(showFullScreenAction);
 #endif
 
+    return menu;
+}
+
+void LibraryWindowMenus::showComicsContextMenu(const QPoint &point, bool showFullScreenAction)
+{
+    QMenu *menu = createComicsContextMenu(showFullScreenAction);
     menu->popup(contentViewsManager->comicsView->mapToGlobal(point));
 }
 

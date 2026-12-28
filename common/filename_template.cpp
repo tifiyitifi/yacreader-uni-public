@@ -89,6 +89,35 @@ QString shortenComponent(const QString &component, int maxLength, bool keepExten
     return component.left(stemLength) + QChar(0x2026) + suffix; // …
 }
 
+// Shortens a value in the middle so both its beginning and its end survive. A
+// comic name often ends with the volume number or the title's distinctive tail,
+// and the beginning is what a list of captures is scanned by (N36). The result
+// is never longer than maxLength UTF-16 units and never splits a surrogate pair.
+QString shortenMiddle(const QString &value, int maxLength)
+{
+    if (value.size() <= maxLength || maxLength <= 0) {
+        return maxLength <= 0 ? QString() : value;
+    }
+    if (maxLength == 1) {
+        return QString(QChar(0x2026));
+    }
+
+    const int available = maxLength - 1;
+    int prefixLength = (available + 1) / 2;
+    int suffixLength = available - prefixLength;
+
+    if (prefixLength > 0 && prefixLength < value.size() && value.at(prefixLength - 1).isHighSurrogate() && value.at(prefixLength).isLowSurrogate()) {
+        --prefixLength;
+    }
+    int suffixStart = value.size() - suffixLength;
+    if (suffixLength > 0 && suffixStart > 0 && suffixStart < value.size() && value.at(suffixStart - 1).isHighSurrogate() && value.at(suffixStart).isLowSurrogate()) {
+        ++suffixStart;
+    }
+    const int prefixEnd = qMax(0, prefixLength);
+    const int suffixLengthNow = qMax(0, value.size() - suffixStart);
+    return value.left(prefixEnd) + QChar(0x2026) + value.mid(suffixStart, suffixLengthNow);
+}
+
 bool isReservedName(const QString &component)
 {
     QString base = component;
@@ -272,66 +301,296 @@ FileNameResult FileNameTemplate::render(const QHash<QString, QString> &values, c
         return result;
     }
 
-    QStringList rawComponents = resolved.split(QLatin1Char('/'), Qt::KeepEmptyParts);
-    QStringList components;
-    components.reserve(rawComponents.size());
-    for (const QString &raw : rawComponents) {
-        QString component = raw.trimmed();
-        component = escapeForComponent(component);
-        // Only the extension survived (`{lang}.png` with an automatic language):
-        // there is no stem left, so fall through to the fallback stem below
-        // instead of creating a hidden file named `.png`.
-        if (!settings.extension.isEmpty() && component.compare(settings.extension, Qt::CaseInsensitive) == 0) {
-            continue;
+    const auto assemble = [&](const QHash<QString, QString> &valueSet) -> QStringList {
+        int pos = 0;
+        QStringList ignored;
+        const QString text = resolveRange(templateText, pos, valueSet, QChar(), ignored).text;
+        if (text.trimmed().isEmpty()) {
+            return { };
         }
-        component = stripEdgeDots(component);
-        if (component.isEmpty()) {
-            continue;
+
+        const QStringList rawComponents = text.split(QLatin1Char('/'), Qt::KeepEmptyParts);
+        QStringList components;
+        components.reserve(rawComponents.size());
+        for (const QString &raw : rawComponents) {
+            QString component = raw.trimmed();
+            component = escapeForComponent(component);
+            // Only the extension survived (`{lang}.png` with an automatic language):
+            // there is no stem left, so fall through to the fallback stem below
+            // instead of creating a hidden file named `.png`.
+            if (!settings.extension.isEmpty() && component.compare(settings.extension, Qt::CaseInsensitive) == 0) {
+                continue;
+            }
+            component = stripEdgeDots(component);
+            if (component.isEmpty()) {
+                continue;
+            }
+            if (isReservedName(component)) {
+                component.prepend(QLatin1Char('_'));
+            }
+            components.append(component);
         }
-        if (isReservedName(component)) {
-            component.prepend(QLatin1Char('_'));
+
+        if (components.isEmpty()) {
+            if (settings.fallbackStem.isEmpty()) {
+                return { };
+            }
+            components.append(settings.fallbackStem);
         }
-        components.append(component);
+
+        // An empty last value (or an empty optional tail) must not leave a dangling
+        // separator before the extension: comic_p001_.png becomes comic_p001.png.
+        components.last() = cleanTrailingSeparators(components.last(), settings.fallbackStem);
+        if (!settings.extension.isEmpty() && !components.last().endsWith(settings.extension, Qt::CaseInsensitive)) {
+            components.last() += settings.extension;
+        }
+        return components;
+    };
+
+    const auto renderLegacy = [&](QStringList components) -> FileNameResult {
+        FileNameResult legacy = result;
+        legacy.overPathLimit = false;
+        legacy.shortened = false;
+        for (int index = 0; index < components.size(); ++index) {
+            components[index] = shortenComponent(
+                    components.at(index), settings.maxComponentLength, index == components.size() - 1);
+        }
+
+        QString relative = components.join(QLatin1Char('/'));
+        const int directoryPrefix = outputDirectory.isEmpty() ? 0 : outputDirectory.size() + 1;
+        legacy.pathLength = directoryPrefix + relative.size();
+        legacy.overPathLimit = legacy.pathLength > settings.maxPathLength;
+        const int maxRelative = qMax(32, settings.maxPathLength - outputDirectory.size() - 1);
+        if (relative.size() > maxRelative) {
+            const int prefixLength = relative.size() - components.last().size();
+            const int roomForLast = qMax(12, maxRelative - prefixLength);
+            components.last() = shortenComponent(components.last(), roomForLast, true);
+            relative = components.join(QLatin1Char('/'));
+        }
+
+        legacy.relativePath = relative;
+        legacy.absolutePath = QDir(outputDirectory).filePath(relative);
+        legacy.valid = true;
+        return legacy;
+    };
+
+    const QStringList originalComponents = assemble(values);
+    if (originalComponents.isEmpty()) {
+        result.error = QStringLiteral("the filename template resolves to nothing");
+        return result;
     }
 
-    if (components.isEmpty()) {
-        if (settings.fallbackStem.isEmpty()) {
-            result.error = QStringLiteral("the filename template resolves to nothing");
+    if (!settings.balanceLength) {
+        return renderLegacy(originalComponents);
+    }
+
+    const int directoryPrefix = outputDirectory.isEmpty() ? 0 : outputDirectory.size() + 1;
+    const int budget = settings.maxPathLength - directoryPrefix;
+    const int hardComponentLength = 255; // NTFS component ceiling, in UTF-16 units
+    const auto fitsComponents = [&](const QStringList &components) {
+        if (components.isEmpty() || budget <= 0) {
+            return false;
+        }
+        const int relativeLength = components.join(QLatin1Char('/')).size();
+        if (relativeLength > budget) {
+            return false;
+        }
+        for (const QString &component : components) {
+            if (component.size() > hardComponentLength) {
+                return false;
+            }
+        }
+        return true;
+    };
+
+    const int originalRelativeLength = originalComponents.join(QLatin1Char('/')).size();
+    const int originalPathLength = directoryPrefix + originalRelativeLength;
+    if (fitsComponents(originalComponents)) {
+        result.pathLength = originalPathLength;
+        result.overPathLimit = false;
+        result.shortened = false;
+        result.relativePath = originalComponents.join(QLatin1Char('/'));
+        result.absolutePath = QDir(outputDirectory).filePath(result.relativePath);
+        result.valid = true;
+        return result;
+    }
+
+    if (budget > 0) {
+        QStringList allBalanceTags = settings.balanceTags;
+        for (const QString &tag : settings.balanceFallbackTags) {
+            if (!allBalanceTags.contains(tag)) {
+                allBalanceTags.append(tag);
+            }
+        }
+
+        const auto capValues = [&](const QHash<QString, QString> &base, const QStringList &tags, int cap) {
+            QHash<QString, QString> capped = base;
+            for (const QString &tag : tags) {
+                auto it = capped.find(tag);
+                if (it != capped.end()) {
+                    it.value() = shortenMiddle(it.value(), cap);
+                }
+            }
+            return capped;
+        };
+
+        const auto minimalCap = [&](const QHash<QString, QString> &base, const QStringList &tags, auto &&accept) -> int {
+            if (tags.isEmpty()) {
+                return -1;
+            }
+            int maxLength = 0;
+            for (const QString &tag : tags) {
+                maxLength = qMax(maxLength, base.value(tag).size());
+            }
+            if (maxLength <= 1) {
+                return -1;
+            }
+            if (!accept(capValues(base, tags, 1))) {
+                return -1;
+            }
+            // A larger cap keeps more of every value. Find the largest cap
+            // whose result still fits.
+            int low = 1;
+            int high = maxLength;
+            while (low < high) {
+                const int middle = low + (high - low + 1) / 2;
+                if (accept(capValues(base, tags, middle))) {
+                    low = middle;
+                } else {
+                    high = middle - 1;
+                }
+            }
+            return low;
+        };
+
+        // A tag counts as being in a component when clearing its value changes
+        // that component. Comparing directories and the leaf separately keeps a
+        // leaf tag out of the directory budget and vice versa.
+        const auto tagsUsedInDirectories = [&](const QHash<QString, QString> &base, const QStringList &candidates) {
+            const QStringList baseComponents = assemble(base);
+            const int dirCount = baseComponents.size() - 1;
+            QStringList used;
+            if (dirCount <= 0) {
+                return used;
+            }
+            for (const QString &tag : candidates) {
+                if (!base.contains(tag) || base.value(tag).isEmpty()) {
+                    continue;
+                }
+                QHash<QString, QString> cleared = base;
+                cleared[tag].clear();
+                const QStringList components = assemble(cleared);
+                bool differs = components.size() != baseComponents.size();
+                if (!differs) {
+                    for (int index = 0; index < dirCount; ++index) {
+                        if (components.at(index) != baseComponents.at(index)) {
+                            differs = true;
+                            break;
+                        }
+                    }
+                }
+                if (differs) {
+                    used.append(tag);
+                }
+            }
+            return used;
+        };
+
+        const auto tagsUsedInLeaf = [&](const QHash<QString, QString> &base, const QStringList &candidates) {
+            const QStringList baseComponents = assemble(base);
+            const QString baseLeaf = baseComponents.isEmpty() ? QString() : baseComponents.last();
+            QStringList used;
+            for (const QString &tag : candidates) {
+                if (!base.contains(tag) || base.value(tag).isEmpty()) {
+                    continue;
+                }
+                QHash<QString, QString> cleared = base;
+                cleared[tag].clear();
+                const QStringList components = assemble(cleared);
+                const QString leaf = components.isEmpty() ? QString() : components.last();
+                if (leaf != baseLeaf) {
+                    used.append(tag);
+                }
+            }
+            return used;
+        };
+
+        QHash<QString, QString> current = values;
+        bool balancePossible = true;
+        const int dirCount = originalComponents.size() - 1;
+
+        if (dirCount > 0) {
+            // The directory gets a fixed share calculated from its own values,
+            // never from the leaf the current page happens to produce: one comic
+            // must always land in one directory even when captures differ in text
+            // or page number (N37). 100 leaves room for 50 code points of text,
+            // the page and the separators around them.
+            const int leafReserve = qMin(100, qMax(12, budget / 2));
+            const int dirBudget = budget - dirCount - leafReserve;
+            const auto directoriesFit = [&](const QHash<QString, QString> &candidate) {
+                const QStringList components = assemble(candidate);
+                if (components.size() != originalComponents.size()) {
+                    return false;
+                }
+                int total = 0;
+                for (int index = 0; index < dirCount; ++index) {
+                    if (components.at(index).size() > hardComponentLength) {
+                        return false;
+                    }
+                    total += components.at(index).size();
+                }
+                return total <= dirBudget;
+            };
+            if (dirBudget < 0 || !directoriesFit(current)) {
+                const QStringList dirTags = tagsUsedInDirectories(current, allBalanceTags);
+                const int cap = minimalCap(current, dirTags, directoriesFit);
+                if (cap >= 0) {
+                    current = capValues(current, dirTags, cap);
+                } else {
+                    balancePossible = false;
+                }
+            }
+        }
+
+        const auto wholeFits = [&](const QHash<QString, QString> &candidate) {
+            return fitsComponents(assemble(candidate));
+        };
+
+        if (balancePossible && !wholeFits(current)) {
+            const QStringList leafTags = tagsUsedInLeaf(current, settings.balanceTags);
+            const int cap = minimalCap(current, leafTags, wholeFits);
+            if (cap >= 0) {
+                current = capValues(current, leafTags, cap);
+            } else if (!leafTags.isEmpty()) {
+                current = capValues(current, leafTags, 1);
+            }
+        }
+
+        if (balancePossible && !wholeFits(current)) {
+            const QStringList fallbackTags = tagsUsedInLeaf(current, settings.balanceFallbackTags);
+            const int cap = minimalCap(current, fallbackTags, wholeFits);
+            if (cap >= 0) {
+                current = capValues(current, fallbackTags, cap);
+            } else if (!fallbackTags.isEmpty()) {
+                current = capValues(current, fallbackTags, 1);
+            }
+        }
+
+        if (balancePossible && wholeFits(current)) {
+            const QStringList components = assemble(current);
+            result.relativePath = components.join(QLatin1Char('/'));
+            result.absolutePath = QDir(outputDirectory).filePath(result.relativePath);
+            result.pathLength = originalPathLength;
+            result.overPathLimit = false;
+            result.shortened = true;
+            result.valid = true;
             return result;
         }
-        components.append(settings.fallbackStem);
     }
 
-    // An empty last value (or an empty optional tail) must not leave a dangling
-    // separator before the extension: comic_p001_.png becomes comic_p001.png.
-    components.last() = cleanTrailingSeparators(components.last(), settings.fallbackStem);
-    if (!settings.extension.isEmpty() && !components.last().endsWith(settings.extension, Qt::CaseInsensitive)) {
-        components.last() += settings.extension;
-    }
-    for (int index = 0; index < components.size(); ++index) {
-        components[index] = shortenComponent(
-                components.at(index), settings.maxComponentLength, index == components.size() - 1);
-    }
-
-    QString relative = components.join(QLatin1Char('/'));
-    // Measure the path before the shortening below: the shortened name still
-    // renders, but the caller reports the real length and refuses to save so the
-    // user can fix the template instead of silently getting a cut name.
-    const int directoryPrefix = outputDirectory.isEmpty() ? 0 : outputDirectory.size() + 1;
-    result.pathLength = directoryPrefix + relative.size();
-    result.overPathLimit = result.pathLength > settings.maxPathLength;
-    const int maxRelative = qMax(32, settings.maxPathLength - outputDirectory.size() - 1);
-    if (relative.size() > maxRelative) {
-        const int prefixLength = relative.size() - components.last().size();
-        const int roomForLast = qMax(12, maxRelative - prefixLength);
-        components.last() = shortenComponent(components.last(), roomForLast, true);
-        relative = components.join(QLatin1Char('/'));
-    }
-
-    result.relativePath = relative;
-    result.absolutePath = QDir(outputDirectory).filePath(relative);
-    result.valid = true;
-    return result;
+    // The folder alone or a literal in the template leaves no room to fit:
+    // report it over the limit exactly like the switch-off path does.
+    return renderLegacy(originalComponents);
 }
 
 QString FileNameTemplate::sanitizeComponent(const QString &value, bool keepExtension, int maxLength)

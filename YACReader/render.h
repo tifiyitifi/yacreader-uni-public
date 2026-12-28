@@ -212,6 +212,11 @@ public slots:
     // option: the reader wants the artwork whole, not one half at a time.
     void setSpreadJoinEnabled(bool enabled);
     bool isSpreadJoinEnabled() const { return spreadJoinEnabled; }
+    // spread-join: a hard view constraint (the comparison panes, the page-mark
+    // mode) that takes both automatic and manual spreads off the screen without
+    // touching either setting.
+    void setSpreadJoinAllowed(bool allowed);
+    bool isSpreadJoinAllowed() const { return spreadJoinAllowed; }
     // spread-join: the last page whose shape the background scan has measured,
     // -1 before the first result. The scan stops early on a book with no
     // spreads, so this also tells how far it got before giving up.
@@ -262,7 +267,9 @@ public slots:
     // Whether the pair is judged at all: a verdict, or a scanned result.
     bool isSpreadPairKnown(int pair) const;
     // The scan results with the reader's verdicts laid over them, for the
-    // continuous pipeline which draws through ContinuousPageProvider.
+    // continuous pipeline which draws through ContinuousPageProvider. The
+    // reader's verdicts are always included; the scan results join only while
+    // the continuous automatic switch is on.
     QVector<SpreadJoin::SpreadAnalysis> effectiveSpreadAnalysisList() const;
     const QImage *bufferedImage(int absolutePageIndex) const;
 
@@ -822,6 +829,7 @@ private:
     // to the reader's own rule beyond it.
     bool spreadJoinEnabled = false;
     bool spreadJoinContinuousEnabled = false;
+    bool spreadJoinAllowed = true;
     bool continuousMode = false;
     bool spreadJoinSuspended = false;
     bool spreadCoverAlone = true;
@@ -858,11 +866,27 @@ private:
     // The page the last throttled write reached. A long scan writes its prefix
     // every few pages, so closing the reader does not lose the whole run.
     int spreadSavedThrough = -1;
+    // spread-join: the scan waits for the page being decoded or turned, and its
+    // throttled writes run on their own worker so the GUI thread never waits for
+    // an encode or a file commit. The forced save still waits for every queued
+    // snapshot before it writes.
+    QTimer *spreadScanDelayTimer = nullptr;
+    bool spreadScanDeferred = false;
+    QThreadPool spreadStatePool;
 
+    bool spreadPairingContext() const;
+    bool spreadAutomaticJoinActive() const;
+    bool hasManualSpreadJoin() const;
     bool spreadJoinActive() const;
+    // The automatic switch of the reading mode on screen is the one that asks
+    // for the background scan; the other mode's switch only applies there.
+    bool spreadAutomaticScanRequested() const;
     bool spreadScanActive() const;
+    void applySpreadScanSwitchChange(bool wasRequested);
+    bool anyPageRenderRunning() const;
     void resetSpreadData();
     void startSpreadAnalysis();
+    void scheduleSpreadScan(int delayMs);
     void requestSpreadScan();
     void loadStoredSpreadState();
     bool saveSpreadScanState(bool force = false);

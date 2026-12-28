@@ -46,6 +46,11 @@ private slots:
     void pageAliasMatchesThePaddedPage();
     void datetimeIsCompact();
     void unknownTagsStayLiteralAndAreReported();
+    void longComicNameKeepsTheRecognizedText();
+    void theComicNameIsShortenedInTheMiddle();
+    void aFittingNameIsNotShortenedByBalancing();
+    void capturesWithDifferentTextShareOneComicDirectory();
+    void theSwitchOffReportsAPathThatWasTooLong();
 };
 
 void OcrFilenameTemplateTest::defaultPatternRendersComicPageAndText()
@@ -267,6 +272,129 @@ void OcrFilenameTemplateTest::unknownTagsStayLiteralAndAreReported()
     FileNameContext noMetadata = baseContext();
     QCOMPARE(FileNameTemplate(QStringLiteral("{genre}.png")).render(noMetadata, QStringLiteral("C:/out")).relativePath,
              QStringLiteral("{genre}.png"));
+}
+
+void OcrFilenameTemplateTest::longComicNameKeepsTheRecognizedText()
+{
+    FileNameContext context = baseContext();
+    context.comic = QStringLiteral("长").repeated(300);
+    context.text = QStringLiteral("识别的文字内容用来验证不会被截断丢掉");
+
+    const FileNameResult result = FileNameTemplate().render(context, QStringLiteral("C:/out"));
+    QVERIFY(result.valid);
+    QVERIFY(!result.overPathLimit);
+    QVERIFY(result.shortened);
+    // The reported length is what the template produced before fitting, so the
+    // warning can tell the reader why the name changed.
+    QVERIFY(result.pathLength > result.maxPathLength);
+    QVERIFY(result.absolutePath.size() <= result.maxPathLength);
+    QVERIFY(result.relativePath.endsWith(QStringLiteral("_p012_") + context.text + QStringLiteral(".png")));
+    QVERIFY(result.relativePath.contains(QChar(0x2026)));
+}
+
+void OcrFilenameTemplateTest::theComicNameIsShortenedInTheMiddle()
+{
+    FileNameContext context = baseContext();
+    context.comic = QStringLiteral("AAAA") + QStringLiteral("中").repeated(250) + QStringLiteral("ZZZZ");
+    context.text = QStringLiteral("tail");
+
+    const FileNameResult result = FileNameTemplate().render(context, QStringLiteral("C:/out"));
+    QVERIFY(result.valid);
+    QVERIFY(!result.overPathLimit);
+    QVERIFY(result.shortened);
+    QVERIFY(result.absolutePath.size() <= result.maxPathLength);
+    // Both ends of the comic name survive; only the middle is given up.
+    QVERIFY(result.relativePath.startsWith(QStringLiteral("AAAA")));
+    QVERIFY(result.relativePath.contains(QStringLiteral("ZZZZ_p012_tail.png")));
+    QVERIFY(result.relativePath.contains(QChar(0x2026)));
+}
+
+void OcrFilenameTemplateTest::aFittingNameIsNotShortenedByBalancing()
+{
+    const FileNameResult base = FileNameTemplate().render(baseContext(), QStringLiteral("C:/out"));
+    QVERIFY(base.valid);
+    QVERIFY(!base.shortened);
+    QVERIFY(!base.overPathLimit);
+    QCOMPARE(base.relativePath, QStringLiteral("示例漫画_p012_示例文字.png"));
+
+    // A component longer than the old left-cut width still fits the path, so
+    // balancing leaves it whole instead of shortening it to 120 characters.
+    FileNameContext context = baseContext();
+    context.comic = QStringLiteral("漫").repeated(130);
+    context.text = QStringLiteral("短文本");
+    const FileNameResult longer = FileNameTemplate().render(context, QStringLiteral("C:/out"));
+    QVERIFY(longer.valid);
+    QVERIFY(!longer.shortened);
+    QVERIFY(!longer.overPathLimit);
+    QVERIFY(longer.relativePath.startsWith(QStringLiteral("漫").repeated(130) + QStringLiteral("_p012_短文本.png")));
+}
+
+void OcrFilenameTemplateTest::capturesWithDifferentTextShareOneComicDirectory()
+{
+    FileNameTemplate name(QStringLiteral("{comic}/p{page}_{text}.png"));
+    FileNameContext first = baseContext();
+    first.comic = QStringLiteral("书").repeated(250);
+    first.text = QStringLiteral("一");
+
+    const FileNameResult firstResult = name.render(first, QStringLiteral("C:/out"));
+    QVERIFY(firstResult.valid);
+    QVERIFY(!firstResult.overPathLimit);
+    QVERIFY(firstResult.shortened);
+    QVERIFY(firstResult.absolutePath.size() <= firstResult.maxPathLength);
+    QVERIFY(firstResult.relativePath.endsWith(QStringLiteral("/p012_一.png")));
+
+    FileNameContext second = first;
+    second.page = QStringLiteral("123");
+    second.text = QStringLiteral("另一段完全不同的长识别文字用来验证目录不会跟着变化");
+    const FileNameResult secondResult = name.render(second, QStringLiteral("C:/out"));
+    QVERIFY(secondResult.valid);
+    QVERIFY(!secondResult.overPathLimit);
+    QVERIFY(secondResult.absolutePath.size() <= secondResult.maxPathLength);
+    QVERIFY(secondResult.relativePath.endsWith(QStringLiteral("/p123_") + second.text + QStringLiteral(".png")));
+
+    const QString firstDirectory = firstResult.relativePath.section(QLatin1Char('/'), 0, 0);
+    const QString secondDirectory = secondResult.relativePath.section(QLatin1Char('/'), 0, 0);
+    QVERIFY(!firstDirectory.isEmpty());
+    QCOMPARE(secondDirectory, firstDirectory);
+    QVERIFY(firstDirectory.contains(QChar(0x2026)));
+}
+
+void OcrFilenameTemplateTest::theSwitchOffReportsAPathThatWasTooLong()
+{
+    FileNameContext context = baseContext();
+    context.comic = QStringLiteral("长").repeated(200);
+    context.text = QStringLiteral("识别文字十多个字");
+
+    // With the switch off the old rule is back: the component is cut from its
+    // left at 120 characters, the text at the end disappears, and the result is
+    // not marked as shortened by the balancing rule.
+    const FileNameResult legacy = FileNameTemplate(FileNameTemplate::defaultPattern(), false)
+                                          .render(context, QStringLiteral("C:/out"));
+    QVERIFY(legacy.valid);
+    QVERIFY(!legacy.overPathLimit);
+    QVERIFY(!legacy.shortened);
+    QVERIFY(!legacy.relativePath.contains(context.text));
+    QCOMPARE(legacy.relativePath.size(), 120);
+    QVERIFY(legacy.relativePath.endsWith(QStringLiteral(".png")));
+
+    // The path limit still applies when the switch is off.
+    const QString longDirectory = QStringLiteral("C:/") + QStringLiteral("a").repeated(300);
+    const FileNameResult refused = FileNameTemplate(FileNameTemplate::defaultPattern(), false)
+                                           .render(baseContext(), longDirectory);
+    QVERIFY(refused.valid);
+    QVERIFY(refused.overPathLimit);
+
+    // And a lower limit still fits by shortening the comic name; the text at
+    // the end survives.
+    FileNameContext longer = baseContext();
+    longer.comic = QStringLiteral("长").repeated(150);
+    const FileNameResult fitted = FileNameTemplate(FileNameTemplate::defaultPattern(), true, 120)
+                                          .render(longer, QStringLiteral("C:/out"));
+    QVERIFY(fitted.valid);
+    QVERIFY(!fitted.overPathLimit);
+    QVERIFY(fitted.shortened);
+    QVERIFY(fitted.absolutePath.size() <= 120);
+    QVERIFY(fitted.relativePath.endsWith(QStringLiteral("_p012_示例文字.png")));
 }
 
 QTEST_GUILESS_MAIN(OcrFilenameTemplateTest)

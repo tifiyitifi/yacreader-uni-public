@@ -21,6 +21,10 @@ struct FileNameResult {
     int pathLength = 0;
     int maxPathLength = 0;
     bool overPathLimit = false;
+    // Set when balanceLength fitted the path by shortening tag values (N36).
+    // overPathLimit stays false, so the caller saves the shortened name and
+    // can tell the reader what happened.
+    bool shortened = false;
 };
 
 // Renders a file name from a pattern and a table of tag values. The syntax and
@@ -43,6 +47,15 @@ public:
         QString fallbackStem;
         int maxComponentLength = 120;
         int maxPathLength = 240;
+        // When true, a path over maxPathLength is fitted by shortening the tag
+        // values instead of being reported over the limit. The tags in
+        // balanceTags are shortened together (the longest first, keeping both
+        // ends of each value); the tags in balanceFallbackTags are shortened
+        // only when those are not enough, so the recognized text survives a
+        // long comic name. A path that fits is never touched.
+        bool balanceLength = false;
+        QStringList balanceTags;
+        QStringList balanceFallbackTags;
     };
 
     FileNameTemplate(QString pattern, Options options);

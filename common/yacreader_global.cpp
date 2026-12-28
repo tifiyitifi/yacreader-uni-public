@@ -194,6 +194,55 @@ void YACReader::saveRandomComicPreferences(const RandomComicPreferences &prefere
     settings.sync();
 }
 
+void YACReader::saveRandomComicPreferences(const RandomComicPreferences &preferences,
+                                           const RandomComicPreferences &baseline)
+{
+    const bool modeChanged = preferences.mode != baseline.mode;
+    const bool unreadChanged = preferences.unreadWeight != baseline.unreadWeight;
+    const bool startedChanged = preferences.startedWeight != baseline.startedWeight;
+    const bool readChanged = preferences.readWeight != baseline.readWeight;
+    const bool recentEnabledChanged = preferences.recentUpdateEnabled != baseline.recentUpdateEnabled;
+    const bool recentDaysChanged = preferences.recentUpdateDays != baseline.recentUpdateDays;
+    const bool recentMultiplierChanged = preferences.recentUpdateMultiplier != baseline.recentUpdateMultiplier;
+    const bool historyLimitChanged = preferences.historyLimit != baseline.historyLimit;
+    const bool historyMinChanged = preferences.historyMinMultiplier != baseline.historyMinMultiplier;
+
+    if (!modeChanged && !unreadChanged && !startedChanged && !readChanged && !recentEnabledChanged &&
+        !recentDaysChanged && !recentMultiplierChanged && !historyLimitChanged && !historyMinChanged) {
+        return;
+    }
+
+    QSettings settings(getCommonSettingsFilePath(), QSettings::IniFormat);
+    if (modeChanged) {
+        settings.setValue(RANDOM_COMIC_MODE, static_cast<int>(preferences.mode));
+    }
+    if (unreadChanged) {
+        settings.setValue(RANDOM_COMIC_UNREAD_WEIGHT, preferences.unreadWeight);
+    }
+    if (startedChanged) {
+        settings.setValue(RANDOM_COMIC_STARTED_WEIGHT, preferences.startedWeight);
+    }
+    if (readChanged) {
+        settings.setValue(RANDOM_COMIC_READ_WEIGHT, preferences.readWeight);
+    }
+    if (recentEnabledChanged) {
+        settings.setValue(RANDOM_COMIC_RECENT_ENABLED, preferences.recentUpdateEnabled);
+    }
+    if (recentDaysChanged) {
+        settings.setValue(RANDOM_COMIC_RECENT_DAYS, preferences.recentUpdateDays);
+    }
+    if (recentMultiplierChanged) {
+        settings.setValue(RANDOM_COMIC_RECENT_MULTIPLIER, preferences.recentUpdateMultiplier);
+    }
+    if (historyLimitChanged) {
+        settings.setValue(RANDOM_COMIC_HISTORY_LIMIT, preferences.historyLimit);
+    }
+    if (historyMinChanged) {
+        settings.setValue(RANDOM_COMIC_HISTORY_MIN_MULTIPLIER, preferences.historyMinMultiplier);
+    }
+    settings.sync();
+}
+
 QString YACReader::getPluginsPath()
 {
     return QDir(getCommonSettingsPath()).filePath("plugins");

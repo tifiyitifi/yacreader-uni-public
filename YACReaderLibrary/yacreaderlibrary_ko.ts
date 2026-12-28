@@ -896,36 +896,36 @@
 <context>
     <name>ComicManagementCoordinator</name>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="197"/>
-        <location filename="comic_management_coordinator.cpp" line="199"/>
-        <location filename="comic_management_coordinator.cpp" line="236"/>
-        <location filename="comic_management_coordinator.cpp" line="238"/>
-        <location filename="comic_management_coordinator.cpp" line="404"/>
-        <location filename="comic_management_coordinator.cpp" line="406"/>
+        <location filename="comic_management_coordinator.cpp" line="198"/>
+        <location filename="comic_management_coordinator.cpp" line="200"/>
+        <location filename="comic_management_coordinator.cpp" line="237"/>
+        <location filename="comic_management_coordinator.cpp" line="239"/>
+        <location filename="comic_management_coordinator.cpp" line="410"/>
+        <location filename="comic_management_coordinator.cpp" line="412"/>
         <source>YACReader not found</source>
         <translation>YACReader를 찾을 수 없음</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="197"/>
-        <location filename="comic_management_coordinator.cpp" line="236"/>
-        <location filename="comic_management_coordinator.cpp" line="404"/>
+        <location filename="comic_management_coordinator.cpp" line="198"/>
+        <location filename="comic_management_coordinator.cpp" line="237"/>
+        <location filename="comic_management_coordinator.cpp" line="410"/>
         <source>YACReader not found. YACReader should be installed in the same folder as YACReaderLibrary.</source>
         <translation>YACReader를 찾을 수 없습니다. YACReader는 YACReaderLibrary와 같은 폴더에 설치되어야 합니다.</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="199"/>
-        <location filename="comic_management_coordinator.cpp" line="238"/>
-        <location filename="comic_management_coordinator.cpp" line="406"/>
+        <location filename="comic_management_coordinator.cpp" line="200"/>
+        <location filename="comic_management_coordinator.cpp" line="239"/>
+        <location filename="comic_management_coordinator.cpp" line="412"/>
         <source>YACReader not found. There might be a problem with your YACReader installation.</source>
         <translation>YACReader를 찾을 수 없습니다. YACReader 설치에 문제가 있을 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="420"/>
+        <location filename="comic_management_coordinator.cpp" line="426"/>
         <source>Error</source>
         <translation>오류</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="420"/>
+        <location filename="comic_management_coordinator.cpp" line="426"/>
         <source>Error opening comic with third party reader.</source>
         <translation>타사 뷰어로 만화를 여는 중 오류가 발생했습니다.</translation>
     </message>
@@ -933,72 +933,72 @@
 <context>
     <name>ComicModel</name>
     <message>
-        <location filename="db/comic_model.cpp" line="754"/>
+        <location filename="db/comic_model.cpp" line="758"/>
         <source>yes</source>
         <translation>예</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="754"/>
+        <location filename="db/comic_model.cpp" line="758"/>
         <source>no</source>
         <translation>아니오</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="785"/>
+        <location filename="db/comic_model.cpp" line="789"/>
         <source>Title</source>
         <translation>제목</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="787"/>
+        <location filename="db/comic_model.cpp" line="791"/>
         <source>File Name</source>
         <translation>파일 이름</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="789"/>
+        <location filename="db/comic_model.cpp" line="793"/>
         <source>Pages</source>
         <translation>페이지</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="791"/>
+        <location filename="db/comic_model.cpp" line="795"/>
         <source>Size</source>
         <translation>크기</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="793"/>
+        <location filename="db/comic_model.cpp" line="797"/>
         <source>Read</source>
         <translation>읽음</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="795"/>
+        <location filename="db/comic_model.cpp" line="799"/>
         <source>Current Page</source>
         <translation>현재 페이지</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="797"/>
+        <location filename="db/comic_model.cpp" line="801"/>
         <source>Publication Date</source>
         <translation>출판일</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="799"/>
+        <location filename="db/comic_model.cpp" line="803"/>
         <source>Rating</source>
         <translation>평점</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="801"/>
+        <location filename="db/comic_model.cpp" line="805"/>
         <source>Series</source>
         <translation>시리즈</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="803"/>
+        <location filename="db/comic_model.cpp" line="807"/>
         <source>Volume</source>
         <translation>볼륨</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="805"/>
+        <location filename="db/comic_model.cpp" line="809"/>
         <source>Story Arc</source>
         <translation>스토리 아크</translation>
     </message>
     <message>
-        <location filename="db/comic_model.cpp" line="808"/>
+        <location filename="db/comic_model.cpp" line="812"/>
         <source>Library</source>
         <translation type="unfinished">라이브러리</translation>
     </message>
@@ -1534,38 +1534,43 @@
 <context>
     <name>HelpAboutDialog</name>
     <message>
-        <location filename="../custom_widgets/help_about_dialog.cpp" line="26"/>
+        <location filename="../custom_widgets/help_about_dialog.cpp" line="28"/>
         <source>About</source>
         <translation>정보</translation>
     </message>
     <message>
-        <location filename="../custom_widgets/help_about_dialog.cpp" line="29"/>
+        <location filename="../custom_widgets/help_about_dialog.cpp" line="31"/>
         <source>Help</source>
         <translation>도움말</translation>
     </message>
     <message>
-        <location filename="../custom_widgets/help_about_dialog.cpp" line="36"/>
-        <location filename="../custom_widgets/help_about_dialog.cpp" line="132"/>
+        <location filename="../custom_widgets/help_about_dialog.cpp" line="38"/>
+        <location filename="../custom_widgets/help_about_dialog.cpp" line="150"/>
         <source>Known issues</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../custom_widgets/help_about_dialog.cpp" line="39"/>
+        <location filename="../custom_widgets/help_about_dialog.cpp" line="41"/>
         <source>System info</source>
         <translation>시스템 정보</translation>
     </message>
     <message>
-        <location filename="../custom_widgets/help_about_dialog.cpp" line="48"/>
+        <location filename="../custom_widgets/help_about_dialog.cpp" line="50"/>
         <source>Changelog</source>
         <translation>변경 로그</translation>
     </message>
     <message>
-        <location filename="../custom_widgets/help_about_dialog.cpp" line="114"/>
+        <location filename="../custom_widgets/help_about_dialog.cpp" line="57"/>
+        <source>Check for updates</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../custom_widgets/help_about_dialog.cpp" line="132"/>
         <source>A hung OCR worker can freeze the reader for up to three seconds when it is stopped (timeout, model switch or exit). The recognition request has already failed before the wait, so this is a responsiveness limit, not a wrong result or data loss.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../custom_widgets/help_about_dialog.cpp" line="156"/>
+        <location filename="../custom_widgets/help_about_dialog.cpp" line="174"/>
         <source>Features</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1639,57 +1644,57 @@
 <context>
     <name>ImportWidget</name>
     <message>
-        <location filename="import_widget.cpp" line="129"/>
+        <location filename="import_widget.cpp" line="127"/>
         <source>stop</source>
         <translation>중지</translation>
     </message>
     <message>
-        <location filename="import_widget.cpp" line="169"/>
+        <location filename="import_widget.cpp" line="167"/>
         <source>Some of the comics being added...</source>
         <translation>일부 만화를 추가하는 중...</translation>
     </message>
     <message>
-        <location filename="import_widget.cpp" line="318"/>
+        <location filename="import_widget.cpp" line="274"/>
         <source>Importing comics</source>
         <translation>만화 가져오는 중</translation>
     </message>
     <message>
-        <location filename="import_widget.cpp" line="319"/>
+        <location filename="import_widget.cpp" line="275"/>
         <source>&lt;p&gt;YACReaderLibrary is now creating a new library.&lt;/p&gt;&lt;p&gt;Creating a library could take several minutes. You can stop the process and update the library later to complete the task.&lt;/p&gt;</source>
         <translation>&lt;p&gt;YACReaderLibrary가 새 라이브러리를 만들고 있습니다.&lt;/p&gt;&lt;p&gt;라이브러리 생성은 몇 분 걸릴 수 있습니다. 작업을 중지하고 나중에 라이브러리를 업데이트하여 작업을 완료할 수 있습니다.&lt;/p&gt;</translation>
     </message>
     <message>
-        <location filename="import_widget.cpp" line="330"/>
+        <location filename="import_widget.cpp" line="286"/>
         <source>Updating the library</source>
         <translation>라이브러리 업데이트 중</translation>
     </message>
     <message>
-        <location filename="import_widget.cpp" line="331"/>
+        <location filename="import_widget.cpp" line="287"/>
         <source>&lt;p&gt;The current library is being updated. For faster updates, please update your libraries frequently.&lt;/p&gt;&lt;p&gt;You can stop the process and continue updating this library later.&lt;/p&gt;</source>
         <translation>&lt;p&gt;현재 라이브러리를 업데이트하고 있습니다. 더 빠른 업데이트를 위해 라이브러리를 자주 업데이트하세요.&lt;/p&gt;&lt;p&gt;작업을 중지하고 나중에 이 라이브러리 업데이트를 계속할 수 있습니다.&lt;/p&gt;</translation>
     </message>
     <message>
-        <location filename="import_widget.cpp" line="342"/>
+        <location filename="import_widget.cpp" line="298"/>
         <source>Upgrading the library</source>
         <translation>라이브러리 업그레이드 중</translation>
     </message>
     <message>
-        <location filename="import_widget.cpp" line="343"/>
+        <location filename="import_widget.cpp" line="299"/>
         <source>&lt;p&gt;The current library is being upgraded, please wait.&lt;/p&gt;</source>
         <translation>&lt;p&gt;현재 라이브러리를 업그레이드하고 있습니다. 잠시만 기다려주세요.&lt;/p&gt;</translation>
     </message>
     <message>
-        <location filename="import_widget.cpp" line="354"/>
+        <location filename="import_widget.cpp" line="310"/>
         <source>Scanning the library</source>
         <translation>라이브러리 스캔 중</translation>
     </message>
     <message>
-        <location filename="import_widget.cpp" line="355"/>
+        <location filename="import_widget.cpp" line="311"/>
         <source>&lt;p&gt;The current library is being scanned for legacy XML metadata information.&lt;/p&gt;&lt;p&gt;This is only needed once, and only if the library was created with YACReaderLibrary 9.8.2 or earlier.&lt;/p&gt;</source>
         <translation>&lt;p&gt;현재 라이브러리에서 레거시 XML 메타데이터 정보를 스캔하고 있습니다.&lt;/p&gt;&lt;p&gt;이 작업은 한 번만 필요하며, 라이브러리가 YACReaderLibrary 9.8.2 또는 이전 버전으로 만들어진 경우에만 해당됩니다.&lt;/p&gt;</translation>
     </message>
     <message>
-        <location filename="import_widget.cpp" line="367"/>
+        <location filename="import_widget.cpp" line="323"/>
         <source>&lt;p&gt;The current library is being checked for missing covers and incomplete comic information.&lt;/p&gt;&lt;p&gt;This can take several minutes. You can stop the process and run it again later.&lt;/p&gt;</source>
         <translation>&lt;p&gt;현재 라이브러리에서 누락된 표지와 불완전한 만화 정보를 확인하고 있습니다.&lt;/p&gt;&lt;p&gt;몇 분 정도 걸릴 수 있습니다. 작업을 중지하고 나중에 다시 실행할 수 있습니다.&lt;/p&gt;</translation>
     </message>
@@ -1778,42 +1783,42 @@
 <context>
     <name>LibraryMaintenanceLock</name>
     <message>
-        <location filename="db/data_base_management.cpp" line="488"/>
+        <location filename="db/data_base_management.cpp" line="489"/>
         <source>The library lock owner changed. Retry the operation and review the new owner before recovering it.</source>
         <translation>라이브러리 잠금 소유자가 변경되었습니다. 작업을 다시 시도하고 새 소유자를 확인한 후 접근 권한을 복구하세요.</translation>
     </message>
     <message>
-        <location filename="db/data_base_management.cpp" line="492"/>
+        <location filename="db/data_base_management.cpp" line="493"/>
         <source>Unable to remove the maintenance lock: %1. Make sure the file is not read-only and that you can write to the library data folder, then retry.</source>
         <translation>유지 관리 잠금을 제거할 수 없습니다: %1. 파일이 읽기 전용이 아니며 라이브러리 데이터 폴더에 쓰기 권한이 있는지 확인한 후 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="db/data_base_management.cpp" line="548"/>
+        <location filename="db/data_base_management.cpp" line="567"/>
         <source>A folder is occupying the maintenance lock file path: %1. Rename or move that folder before retrying.</source>
         <translation>유지 관리 잠금 파일 경로를 폴더가 차지하고 있습니다: %1. 폴더 이름을 바꾸거나 이동한 후 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="db/data_base_management.cpp" line="550"/>
+        <location filename="db/data_base_management.cpp" line="569"/>
         <source>Unable to create the library lock file: %1. Check write permissions for the library data folder.</source>
         <translation>라이브러리 잠금 파일을 만들 수 없습니다: %1. 라이브러리 데이터 폴더의 쓰기 권한을 확인하세요.</translation>
     </message>
     <message>
-        <location filename="db/data_base_management.cpp" line="552"/>
+        <location filename="db/data_base_management.cpp" line="571"/>
         <source>The library data folder is missing: %1. Restore the folder or recreate the library before updating it.</source>
         <translation>라이브러리 데이터 폴더가 없습니다: %1. 폴더를 복원하거나 라이브러리를 다시 만든 후 업데이트하세요.</translation>
     </message>
     <message>
-        <location filename="db/data_base_management.cpp" line="558"/>
+        <location filename="db/data_base_management.cpp" line="577"/>
         <source>The library has a maintenance lock whose owner could not be verified (%1)%2</source>
         <translation>이 라이브러리의 유지 관리 잠금 소유자를 확인할 수 없습니다(%1)%2</translation>
     </message>
     <message>
-        <location filename="db/data_base_management.cpp" line="559"/>
+        <location filename="db/data_base_management.cpp" line="578"/>
         <source>Another maintenance operation is using this library (%1)%2</source>
         <translation>다른 유지 관리 작업에서 이 라이브러리를 사용 중입니다(%1)%2</translation>
     </message>
     <message>
-        <location filename="db/data_base_management.cpp" line="555"/>
+        <location filename="db/data_base_management.cpp" line="574"/>
         <source>Unable to create the library lock file: %1. Check available disk space and access to the library data folder.</source>
         <translation>라이브러리 잠금 파일을 만들 수 없습니다: %1. 디스크 여유 공간과 라이브러리 데이터 폴더 접근 권한을 확인하세요.</translation>
     </message>
@@ -1920,7 +1925,7 @@ Without the metadata, ratings, progress, cut plans and covers stay: the library 
         <translation>&apos;%1&apos; 라이브러리를 제거하시겠습니까?</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="362"/>
+        <location filename="library_window.cpp" line="368"/>
         <source>YACReader Library</source>
         <translation>YACReader Library</translation>
     </message>
@@ -1930,7 +1935,7 @@ Without the metadata, ratings, progress, cut plans and covers stay: the library 
         <translation>확실합니까?</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="816"/>
+        <location filename="library_window.cpp" line="823"/>
         <location filename="folder_management_coordinator.cpp" line="223"/>
         <source>Delete folder</source>
         <translation>폴더 삭제</translation>
@@ -2001,12 +2006,12 @@ Without the metadata, ratings, progress, cut plans and covers stay: the library 
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="474"/>
+        <location filename="comic_management_coordinator.cpp" line="480"/>
         <source>Copying comics...</source>
         <translation>만화 복사 중...</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="490"/>
+        <location filename="comic_management_coordinator.cpp" line="496"/>
         <source>Moving comics...</source>
         <translation>만화 이동 중...</translation>
     </message>
@@ -2040,8 +2045,8 @@ Without the metadata, ratings, progress, cut plans and covers stay: the library 
         <translation>폴더 경로에 접근하는 중 오류가 발생했습니다</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="880"/>
-        <location filename="comic_management_coordinator.cpp" line="1365"/>
+        <location filename="comic_management_coordinator.cpp" line="931"/>
+        <location filename="comic_management_coordinator.cpp" line="1416"/>
         <location filename="folder_management_coordinator.cpp" line="258"/>
         <source>Unable to delete</source>
         <translation>삭제할 수 없음</translation>
@@ -2053,378 +2058,378 @@ Without the metadata, ratings, progress, cut plans and covers stay: the library 
         <translation>선택한 폴더를 삭제하는 중 문제가 발생했습니다. 쓰기 권한을 확인하고, 다른 응용 프로그램이 이 폴더나 안의 파일을 사용하고 있지 않은지 확인하세요.</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="454"/>
+        <location filename="library_window.cpp" line="460"/>
         <source>Open log file</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="460"/>
+        <location filename="library_window.cpp" line="466"/>
         <source>Copy log path</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="622"/>
+        <location filename="library_window.cpp" line="629"/>
         <source>LIBRARY STORAGE</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="634"/>
+        <location filename="library_window.cpp" line="641"/>
         <source>%1 (%2): database not available</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="647"/>
+        <location filename="library_window.cpp" line="654"/>
         <source>%1 (%2): %3 comics, database %4, covers about %5</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="658"/>
+        <location filename="library_window.cpp" line="665"/>
         <source>Total: %1 libraries, %2 comics, database %3, covers about %4</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="664"/>
+        <location filename="library_window.cpp" line="671"/>
         <source>Reference, at 50 MB per comic (a comic_info row is about 0.5 KB and a cover about 65 KB):</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="670"/>
+        <location filename="library_window.cpp" line="677"/>
         <source>%1: about %2 comics, database about %3, covers about %4</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="678"/>
+        <location filename="library_window.cpp" line="685"/>
         <source>Comics that average 100 MB instead of 50 MB halve these figures; comics of 20 MB double them.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="679"/>
+        <location filename="library_window.cpp" line="686"/>
         <source>Covers are 480px-wide JPEGs by default; webtoon covers are taller and can take two to three times more.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="805"/>
+        <location filename="library_window.cpp" line="812"/>
         <source>Edit smart list...</source>
         <translation>스마트 목록 편집...</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="806"/>
+        <location filename="library_window.cpp" line="813"/>
         <source>Delete smart list</source>
         <translation>스마트 목록 삭제</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="808"/>
-        <location filename="library_window.cpp" line="813"/>
-        <location filename="library_window.cpp" line="828"/>
+        <location filename="library_window.cpp" line="815"/>
+        <location filename="library_window.cpp" line="820"/>
+        <location filename="library_window.cpp" line="835"/>
         <source>New folder...</source>
         <translation>새 폴더...</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="809"/>
-        <location filename="library_window.cpp" line="815"/>
-        <location filename="library_window.cpp" line="830"/>
+        <location filename="library_window.cpp" line="816"/>
+        <location filename="library_window.cpp" line="822"/>
+        <location filename="library_window.cpp" line="837"/>
         <source>Move to folder...</source>
         <translation>폴더로 이동...</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="814"/>
+        <location filename="library_window.cpp" line="821"/>
         <source>Rename folder...</source>
         <translation>폴더 이름 바꾸기...</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="823"/>
+        <location filename="library_window.cpp" line="830"/>
         <source>Match to library comics...</source>
         <translation>라이브러리 만화와 연결...</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="825"/>
+        <location filename="library_window.cpp" line="832"/>
         <source>Track missing issues...</source>
         <translation>누락된 호 추적...</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="826"/>
+        <location filename="library_window.cpp" line="833"/>
         <source>Export reading list...</source>
         <translation>읽기 목록 내보내기...</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="933"/>
-        <location filename="library_window.cpp" line="938"/>
-        <location filename="library_window.cpp" line="946"/>
+        <location filename="library_window.cpp" line="940"/>
+        <location filename="library_window.cpp" line="945"/>
+        <location filename="library_window.cpp" line="953"/>
         <source>Library update</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="933"/>
-        <location filename="library_window.cpp" line="938"/>
-        <location filename="library_window.cpp" line="946"/>
+        <location filename="library_window.cpp" line="940"/>
+        <location filename="library_window.cpp" line="945"/>
+        <location filename="library_window.cpp" line="953"/>
         <source>Another library update is already running. Try again when it finishes.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="1055"/>
+        <location filename="library_window.cpp" line="1087"/>
         <source>Libraries could not be updated</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="1056"/>
+        <location filename="library_window.cpp" line="1088"/>
         <source>These libraries could not be updated:
 
 %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="1122"/>
+        <location filename="library_window.cpp" line="1154"/>
         <source>Rename or organize files</source>
         <translation>파일 이름 변경 또는 정리</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="1144"/>
+        <location filename="library_window.cpp" line="1176"/>
         <source>Set the type of the selected comics</source>
         <translation>선택한 만화의 유형 설정</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="1170"/>
+        <location filename="library_window.cpp" line="1202"/>
         <source>Go to page</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="1200"/>
+        <location filename="library_window.cpp" line="1232"/>
         <source>Save as smart list…</source>
         <translation>스마트 목록으로 저장…</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="1319"/>
+        <location filename="library_window.cpp" line="1351"/>
         <source>&lt;p&gt;The folder panel answers where the comics are; the content area answers which comics they are. The three views are three ways to answer the first question, from the folder on disk to the comic itself. The library panel chooses the scope, and the three views follow it.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Path tree&lt;/b&gt; lists the folders exactly as they are on disk. With &lt;b&gt;All libraries&lt;/b&gt;, each library is the root of its own tree; with one library, it is that library&apos;s tree. Folders that only lead to other folders are kept, because this is the browsing that matches the file manager.&lt;/p&gt;&lt;p&gt;&lt;b&gt;All directories&lt;/b&gt; lists only the folders that hold comics themselves. A folder that only leads to another folder is a step of the path, not a place to browse, so it is left out. The folders are listed flat under their library. The library keeps its own row as the group header on purpose: the same folder name can exist in two libraries, and that row is what tells them apart; it also keeps the root of a library whose comics sit directly in it reachable. This is why it is not one single list over every library.&lt;/p&gt;&lt;p&gt;&lt;b&gt;All items&lt;/b&gt; lists the comics themselves, page by page, in the content area. The panel only names the page; there are no folder rows, because the comics are the destination.&lt;/p&gt;&lt;p&gt;At the root of the view, Path tree shows the libraries as cards, All directories shows the folders as cards, and All items shows the comics. Opening a row or a card puts the panel and the content on the same place. The chosen view is remembered across restarts.&lt;/p&gt;&lt;p&gt;&lt;b&gt;These three modes are not the comics views.&lt;/b&gt; This button only chooses what the folder panel lists. How the content area draws the comics is a separate control, the button at the top right of the window, and it is YACReader&apos;s own: it cycles the grid of covers, the 3D cover flow and the cover flow with the details of the selected comic. As in YACReader, its icon shows the view it will switch to, not the one on screen. This fork keeps that behavior unchanged, so the two stay compatible.&lt;/p&gt;&lt;p&gt;The two controls are independent: each of the three panel modes can be shown in each of the three comics views. Only the grid of covers, and the table under the 3D cover flow, select several comics with Ctrl and Shift; the 3D flow itself and the cover flow with details show one comic at a time.&lt;/p&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="1502"/>
+        <location filename="library_window.cpp" line="1534"/>
         <source>Libraries</source>
         <translation type="unfinished">라이브러리</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="1503"/>
+        <location filename="library_window.cpp" line="1535"/>
         <source>&lt;p&gt;A library is a folder of comics with its own database, covers and reading lists. Adding one here indexes its comics, and every library keeps its own data.&lt;/p&gt;&lt;p&gt;&lt;b&gt;All libraries&lt;/b&gt; puts every library in the folder panel, each one a folder of its own, and lists the comics of all of them in one list. Choosing one library limits the panel to it. Everything that belongs to one library (reading lists, editing the database, backing it up) works on the library that is open.&lt;/p&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="1513"/>
+        <location filename="library_window.cpp" line="1545"/>
         <source>Folders</source>
         <translation type="unfinished">폴더</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="1514"/>
+        <location filename="library_window.cpp" line="1546"/>
         <source>&lt;p&gt;The folder panel is where the comics are. The button at the left of the title bar chooses what it lists:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;b&gt;Path tree&lt;/b&gt;: the folders as they are on disk. With &lt;b&gt;All libraries&lt;/b&gt; chosen in the library panel, every library is a folder of its own here.&lt;/li&gt;&lt;li&gt;&lt;b&gt;All directories&lt;/b&gt;: only the folders that hold comics, in the same libraries. With one library chosen, its own row is only listed when the comic files of the root folder are comics too.&lt;/li&gt;&lt;li&gt;&lt;b&gt;All items&lt;/b&gt;: the comics themselves, page by page. The panel only names the page; the list is the grid.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The choice is remembered. Choosing a library in the library panel limits all three to that library.&lt;/p&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="1529"/>
+        <location filename="library_window.cpp" line="1561"/>
         <source>Folder panel modes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="1534"/>
+        <location filename="library_window.cpp" line="1566"/>
         <source>Reading lists</source>
         <translation type="unfinished">읽기 목록</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="1535"/>
+        <location filename="library_window.cpp" line="1567"/>
         <source>&lt;p&gt;The reading lists of the library on screen:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;b&gt;Favorites&lt;/b&gt;, &lt;b&gt;Reading&lt;/b&gt;, &lt;b&gt;Recent&lt;/b&gt; and the &lt;b&gt;history&lt;/b&gt; of what you opened.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Labels&lt;/b&gt;, which you can put on comics and browse here.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Smart lists&lt;/b&gt;, which pick their comics with a query.&lt;/li&gt;&lt;li&gt;The lists you make yourself, which can be nested in folders.&lt;/li&gt;&lt;/ul&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="1544"/>
-        <location filename="library_window.cpp" line="2644"/>
+        <location filename="library_window.cpp" line="1576"/>
+        <location filename="library_window.cpp" line="2676"/>
         <source>Reading history</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="1545"/>
+        <location filename="library_window.cpp" line="1577"/>
         <source>&lt;p&gt;The comics you opened, the most recent first. Opening a comic again moves it back to the top.&lt;/p&gt;&lt;p&gt;A page holds up to a thousand rows and the list stops at ten pages; a comic past that is still in the database and comes back when it is read again.&lt;/p&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="1679"/>
+        <location filename="library_window.cpp" line="1711"/>
         <source>Library type</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="1680"/>
-        <location filename="library_window.cpp" line="1736"/>
+        <location filename="library_window.cpp" line="1712"/>
+        <location filename="library_window.cpp" line="1768"/>
         <location filename="folder_management_coordinator.cpp" line="314"/>
         <source>The type could not be written to %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="1718"/>
+        <location filename="library_window.cpp" line="1750"/>
         <source>The type &quot;%1&quot; will be written to every comic and folder of all %2 libraries.
 
 This changes the libraries permanently. Continue?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="1722"/>
-        <location filename="library_window.cpp" line="1734"/>
+        <location filename="library_window.cpp" line="1754"/>
+        <location filename="library_window.cpp" line="1766"/>
         <source>Apply type to all libraries</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="1737"/>
+        <location filename="library_window.cpp" line="1769"/>
         <source>The type could not be written to:
 %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="2344"/>
+        <location filename="library_window.cpp" line="2376"/>
         <source>The library does not know this comic.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="2348"/>
+        <location filename="library_window.cpp" line="2380"/>
         <source>The comic does not belong to a library of this window.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="2353"/>
+        <location filename="library_window.cpp" line="2385"/>
         <source>The comic is no longer in this library.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="2443"/>
+        <location filename="library_window.cpp" line="2475"/>
         <source>Locate in library</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="2444"/>
+        <location filename="library_window.cpp" line="2476"/>
         <source>The comic is not in this folder any more.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="2818"/>
-        <location filename="library_window.cpp" line="2916"/>
-        <location filename="library_window.cpp" line="3507"/>
-        <location filename="library_window.cpp" line="3694"/>
-        <location filename="library_window.cpp" line="4462"/>
+        <location filename="library_window.cpp" line="2850"/>
+        <location filename="library_window.cpp" line="2948"/>
+        <location filename="library_window.cpp" line="3539"/>
+        <location filename="library_window.cpp" line="3726"/>
+        <location filename="library_window.cpp" line="4494"/>
         <source>All libraries</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="3446"/>
+        <location filename="library_window.cpp" line="3478"/>
         <source>Trash - indexing %1/%2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="3447"/>
+        <location filename="library_window.cpp" line="3479"/>
         <source>All libraries - indexing %1/%2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="3476"/>
+        <location filename="library_window.cpp" line="3508"/>
         <source>All libraries - search expression is not complete</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="3507"/>
-        <location filename="library_window.cpp" line="3694"/>
-        <location filename="library_window.cpp" line="3699"/>
-        <location filename="library_window.cpp" line="4473"/>
+        <location filename="library_window.cpp" line="3539"/>
+        <location filename="library_window.cpp" line="3726"/>
+        <location filename="library_window.cpp" line="3731"/>
+        <location filename="library_window.cpp" line="4505"/>
         <source>Trash</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="3507"/>
+        <location filename="library_window.cpp" line="3539"/>
         <source> - %1 results</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="3509"/>
+        <location filename="library_window.cpp" line="3541"/>
         <source> (first %1 per library)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="3548"/>
-        <location filename="library_window.cpp" line="3648"/>
+        <location filename="library_window.cpp" line="3580"/>
+        <location filename="library_window.cpp" line="3680"/>
         <source>All libraries - indexing...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="3547"/>
-        <location filename="library_window.cpp" line="3647"/>
+        <location filename="library_window.cpp" line="3579"/>
+        <location filename="library_window.cpp" line="3679"/>
         <source>Trash - indexing...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="3705"/>
+        <location filename="library_window.cpp" line="3737"/>
         <source>%1 - page %2 of %3 (%4 comics)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="3712"/>
+        <location filename="library_window.cpp" line="3744"/>
         <source> - one library could not be read</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="3713"/>
+        <location filename="library_window.cpp" line="3745"/>
         <source> - %1 libraries could not be read</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="3777"/>
+        <location filename="library_window.cpp" line="3809"/>
         <source>Page %1 of %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="4040"/>
+        <location filename="library_window.cpp" line="4072"/>
         <source>All libraries - history - page %1 of %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="4047"/>
+        <location filename="library_window.cpp" line="4079"/>
         <source>%1 - history - page %2 of %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="4049"/>
+        <location filename="library_window.cpp" line="4081"/>
         <source>History - page %1 of %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="4131"/>
+        <location filename="library_window.cpp" line="4163"/>
         <source>All libraries - searching...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="4477"/>
+        <location filename="library_window.cpp" line="4509"/>
         <source>Manage trash…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="4691"/>
+        <location filename="library_window.cpp" line="4754"/>
         <source>Update all libraries</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="4691"/>
+        <location filename="library_window.cpp" line="4754"/>
         <source>Update library</source>
         <translation type="unfinished">라이브러리 업데이트</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="4692"/>
+        <location filename="library_window.cpp" line="4755"/>
         <source>Update every library, one after another</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="4693"/>
+        <location filename="library_window.cpp" line="4756"/>
         <source>Update current library</source>
         <translation type="unfinished">현재 라이브러리 업데이트</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="4807"/>
+        <location filename="library_window.cpp" line="4870"/>
         <source>Restart</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="4807"/>
+        <location filename="library_window.cpp" line="4870"/>
         <source>YACReader Library could not be started again.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2439,12 +2444,12 @@ This changes the libraries permanently. Continue?</source>
         <translation>검색 구문…</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="1031"/>
+        <location filename="library_window.cpp" line="1063"/>
         <source>Package operation failed</source>
         <translation>패키지 작업 실패</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="1031"/>
+        <location filename="library_window.cpp" line="1063"/>
         <source>The covers package operation could not be completed.</source>
         <translation>표지 패키지 작업을 완료할 수 없습니다.</translation>
     </message>
@@ -2510,7 +2515,7 @@ Folder: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="892"/>
+        <location filename="comic_management_coordinator.cpp" line="943"/>
         <source>Save covers</source>
         <translation>표지 저장</translation>
     </message>
@@ -2725,101 +2730,106 @@ You can restore a backup from the Library menu or recreate the library.</source>
         <translation>메타데이터 및 백업 제거 후 삭제</translation>
     </message>
     <message>
-        <location filename="library_window.cpp" line="916"/>
+        <location filename="library_window.cpp" line="923"/>
         <source>Library info</source>
         <translation>라이브러리 정보</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="1366"/>
+        <location filename="comic_management_coordinator.cpp" line="1417"/>
         <source>There was an issue trying to delete the selected comics. Please check for write permissions in the selected files or containing folder.</source>
         <translation>선택한 만화를 삭제하는 중 문제가 발생했습니다. 선택한 파일이나 포함된 폴더의 쓰기 권한을 확인하세요.</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="652"/>
+        <location filename="comic_management_coordinator.cpp" line="658"/>
         <source>Assign comics numbers</source>
         <translation>만화에 번호 부여</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="653"/>
+        <location filename="comic_management_coordinator.cpp" line="659"/>
         <source>Assign numbers starting at:</source>
         <translation>다음 번호부터 부여:</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="836"/>
+        <location filename="comic_management_coordinator.cpp" line="845"/>
         <source>Unable to restore</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="926"/>
+        <location filename="comic_management_coordinator.cpp" line="886"/>
+        <source>Unable to move to the computer recycle bin</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="comic_management_coordinator.cpp" line="977"/>
         <location filename="folder_management_coordinator.cpp" line="395"/>
         <source>Invalid image</source>
         <translation>잘못된 이미지</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="927"/>
+        <location filename="comic_management_coordinator.cpp" line="978"/>
         <location filename="folder_management_coordinator.cpp" line="396"/>
         <source>The selected file is not a valid image.</source>
         <translation>선택한 파일이 유효한 이미지가 아닙니다.</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="939"/>
-        <location filename="comic_management_coordinator.cpp" line="972"/>
+        <location filename="comic_management_coordinator.cpp" line="990"/>
+        <location filename="comic_management_coordinator.cpp" line="1023"/>
         <location filename="folder_management_coordinator.cpp" line="403"/>
         <source>Error saving cover</source>
         <translation>표지 저장 오류</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="940"/>
-        <location filename="comic_management_coordinator.cpp" line="973"/>
+        <location filename="comic_management_coordinator.cpp" line="991"/>
+        <location filename="comic_management_coordinator.cpp" line="1024"/>
         <location filename="folder_management_coordinator.cpp" line="404"/>
         <source>There was an error saving the cover image.</source>
         <translation>표지 이미지를 저장하는 중 오류가 발생했습니다.</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="1054"/>
-        <location filename="comic_management_coordinator.cpp" line="1087"/>
+        <location filename="comic_management_coordinator.cpp" line="1105"/>
+        <location filename="comic_management_coordinator.cpp" line="1138"/>
         <source>Match to library comic</source>
         <translation>라이브러리 만화와 연결</translation>
     </message>
     <message numerus="yes">
-        <location filename="comic_management_coordinator.cpp" line="1055"/>
+        <location filename="comic_management_coordinator.cpp" line="1106"/>
         <source>This also gives the comic to entries in %n other list(s): %1</source>
         <translation>
             <numerusform>다른 목록 %n개의 항목에도 이 만화가 연결됩니다: %1</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="1088"/>
+        <location filename="comic_management_coordinator.cpp" line="1139"/>
         <source>The comic could not be matched. Nothing was changed.</source>
         <translation>만화를 연결하지 못했습니다. 아무것도 변경되지 않았습니다.</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="799"/>
+        <location filename="comic_management_coordinator.cpp" line="805"/>
         <source>The selected missing comics will be removed from this folder. Are you sure?</source>
         <translation>선택한 누락된 만화가 이 폴더에서 제거됩니다. 계속할까요?</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="801"/>
+        <location filename="comic_management_coordinator.cpp" line="807"/>
         <source>Delete comics</source>
         <translation>만화 삭제</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="1319"/>
+        <location filename="comic_management_coordinator.cpp" line="1370"/>
         <source>Remove the comics from Reading? Their reading progress will be reset.</source>
         <translation>읽는 중에서 만화를 제거할까요? 읽기 진행 상황이 초기화됩니다.</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="1322"/>
+        <location filename="comic_management_coordinator.cpp" line="1373"/>
         <source>The comics will be removed from Favorites. Are you sure?</source>
         <translation>만화가 즐겨찾기에서 제거됩니다. 계속할까요?</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="1329"/>
+        <location filename="comic_management_coordinator.cpp" line="1380"/>
         <source>Remove comics</source>
         <translation>만화 제거</translation>
     </message>
     <message>
-        <location filename="comic_management_coordinator.cpp" line="1315"/>
+        <location filename="comic_management_coordinator.cpp" line="1366"/>
         <source>Comics will only be deleted from the current label/list. Are you sure?</source>
         <translation>만화가 현재 라벨/목록에서만 삭제됩니다. 확실합니까?</translation>
     </message>
@@ -2949,7 +2959,7 @@ Missing files: %3</source>
     </message>
     <message>
         <location filename="library_window_actions.cpp" line="107"/>
-        <location filename="import_widget.cpp" line="366"/>
+        <location filename="import_widget.cpp" line="322"/>
         <source>Repair covers and comic info</source>
         <translation>표지 및 만화 정보 복구</translation>
     </message>
@@ -3686,10 +3696,10 @@ When a comic is opened from a library its type decides the mode and hides the re
     </message>
     <message>
         <location filename="library_window_menus.cpp" line="237"/>
-        <location filename="library_window_menus.cpp" line="412"/>
-        <location filename="library_window_menus.cpp" line="536"/>
-        <location filename="library_window_menus.cpp" line="616"/>
-        <location filename="library_window_menus.cpp" line="656"/>
+        <location filename="library_window_menus.cpp" line="413"/>
+        <location filename="library_window_menus.cpp" line="556"/>
+        <location filename="library_window_menus.cpp" line="636"/>
+        <location filename="library_window_menus.cpp" line="676"/>
         <source>Set type</source>
         <translation>유형 설정</translation>
     </message>
@@ -3714,83 +3724,93 @@ When a comic is opened from a library its type decides the mode and hides the re
         <translation>만화</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="432"/>
+        <location filename="library_window_menus.cpp" line="433"/>
         <source>Match to library comic...</source>
         <translation>라이브러리 만화와 연결...</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="439"/>
-        <location filename="library_window_menus.cpp" line="443"/>
-        <location filename="library_window_menus.cpp" line="513"/>
-        <location filename="library_window_menus.cpp" line="639"/>
+        <location filename="library_window_menus.cpp" line="440"/>
+        <location filename="library_window_menus.cpp" line="444"/>
+        <location filename="library_window_menus.cpp" line="533"/>
+        <location filename="library_window_menus.cpp" line="659"/>
         <source>Track missing issues...</source>
         <translation>누락된 호 추적...</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="498"/>
+        <location filename="library_window_menus.cpp" line="475"/>
+        <source>Delete to the computer recycle bin</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_menus.cpp" line="477"/>
+        <source>Delete permanently (cannot be recovered)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="library_window_menus.cpp" line="518"/>
         <source>Open folder...</source>
         <translation>폴더 열기...</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="500"/>
+        <location filename="library_window_menus.cpp" line="520"/>
         <source>Update folder</source>
         <translation>폴더 업데이트</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="502"/>
+        <location filename="library_window_menus.cpp" line="522"/>
         <source>Rename folder</source>
         <translation>폴더 이름 바꾸기</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="504"/>
+        <location filename="library_window_menus.cpp" line="524"/>
         <source>Rename files...</source>
         <translation>파일 이름 변경...</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="505"/>
+        <location filename="library_window_menus.cpp" line="525"/>
         <source>Organize into folders...</source>
         <translation>폴더로 정리...</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="506"/>
+        <location filename="library_window_menus.cpp" line="526"/>
         <source>Rescan library for XML info</source>
         <translation>라이브러리에서 XML 정보 다시 검색</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="507"/>
+        <location filename="library_window_menus.cpp" line="527"/>
         <source>Set as uncompleted</source>
         <translation>미완료로 표시</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="508"/>
+        <location filename="library_window_menus.cpp" line="528"/>
         <source>Set as completed</source>
         <translation>완료로 표시</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="509"/>
-        <location filename="library_window_menus.cpp" line="569"/>
+        <location filename="library_window_menus.cpp" line="529"/>
+        <location filename="library_window_menus.cpp" line="589"/>
         <source>Set as read</source>
         <translation>읽음으로 표시</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="510"/>
-        <location filename="library_window_menus.cpp" line="572"/>
+        <location filename="library_window_menus.cpp" line="530"/>
+        <location filename="library_window_menus.cpp" line="592"/>
         <source>Set as unread</source>
         <translation>읽지 않음으로 표시</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="511"/>
+        <location filename="library_window_menus.cpp" line="531"/>
         <source>Set custom cover</source>
         <translation>사용자 지정 표지 설정</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="567"/>
+        <location filename="library_window_menus.cpp" line="587"/>
         <source>Go to location</source>
         <translation>위치로 이동</translation>
     </message>
     <message>
-        <location filename="library_window_menus.cpp" line="465"/>
-        <location filename="library_window_menus.cpp" line="512"/>
+        <location filename="library_window_menus.cpp" line="466"/>
+        <location filename="library_window_menus.cpp" line="532"/>
         <source>Delete custom cover</source>
         <translation>사용자 지정 표지 삭제</translation>
     </message>
@@ -3999,175 +4019,403 @@ When a comic is opened from a library its type decides the mode and hides the re
     </message>
 </context>
 <context>
+    <name>Ocr::ModelManagerDialog</name>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="46"/>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="190"/>
+        <source>Text detection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="49"/>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="191"/>
+        <source>Orientation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="52"/>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="189"/>
+        <source>Text recognition</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="60"/>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="195"/>
+        <source>Chinese</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="63"/>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="196"/>
+        <source>Japanese</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="66"/>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="197"/>
+        <source>English</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="69"/>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="198"/>
+        <source>Traditional Chinese</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="72"/>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="199"/>
+        <source>Multilingual</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="91"/>
+        <source>Bundled</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="94"/>
+        <source>Downloadable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="97"/>
+        <source>Imported</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="99"/>
+        <source>Downloaded</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="141"/>
+        <source>Install the detection and recognition models before importing this file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="148"/>
+        <source>Could not create a temporary folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="158"/>
+        <source>Could not create the probe image</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="183"/>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="523"/>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="538"/>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="544"/>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="595"/>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="613"/>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="629"/>
+        <source>Import OCR model</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="185"/>
+        <source>Model file: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="192"/>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="239"/>
+        <source>Role</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="208"/>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="239"/>
+        <source>Language</source>
+        <translation type="unfinished">언어</translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="229"/>
+        <source>OCR models</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="233"/>
+        <source>The bundled models are listed even after they are deleted: use Download to restore a model, or Import to add your own ONNX file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="239"/>
+        <source>Model</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="239"/>
+        <source>Source</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="239"/>
+        <source>Size</source>
+        <translation type="unfinished">크기</translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="239"/>
+        <source>Status</source>
+        <translation type="unfinished">상태</translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="253"/>
+        <source>Download</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="258"/>
+        <source>Import...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="263"/>
+        <source>Delete</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="268"/>
+        <source>Use as default</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="272"/>
+        <source>Open folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="277"/>
+        <source>Close</source>
+        <translation type="unfinished">닫기</translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="321"/>
+        <source>Ready</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="396"/>
+        <source>Downloading %1...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="396"/>
+        <source>Cancel</source>
+        <translation type="unfinished">취소</translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="473"/>
+        <source>Download cancelled</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="480"/>
+        <source>The model disappeared from the catalog</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="512"/>
+        <source>OCR model download</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="523"/>
+        <source>ONNX models (*.onnx)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="576"/>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="596"/>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="614"/>
+        <source>The model could not be loaded</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="661"/>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="672"/>
+        <source>Delete OCR model</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/ocr/ocr_model_manager_dialog.cpp" line="662"/>
+        <source>Delete %1?
+You can download it again later from this window.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>OptionsDialog</name>
     <message>
-        <location filename="options_dialog.cpp" line="253"/>
+        <location filename="options_dialog.cpp" line="291"/>
         <source>Language</source>
         <translation>언어</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="255"/>
+        <location filename="options_dialog.cpp" line="293"/>
         <source>Application language</source>
         <translation>응용 프로그램 언어</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="257"/>
+        <location filename="options_dialog.cpp" line="295"/>
         <source>System default</source>
         <translation>시스템 기본값</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="268"/>
+        <location filename="options_dialog.cpp" line="306"/>
         <source>Tray icon settings (experimental)</source>
         <translation>트레이 아이콘 설정 (실험적)</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="271"/>
+        <location filename="options_dialog.cpp" line="309"/>
         <source>Close to tray</source>
         <translation>닫기 시 트레이로 이동</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="272"/>
+        <location filename="options_dialog.cpp" line="310"/>
         <source>Start in the system tray</source>
         <translation>시스템 트레이에서 시작</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="290"/>
+        <location filename="options_dialog.cpp" line="328"/>
         <source>Edit Comic Vine API key</source>
         <translation>Comic Vine API 키 편집</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="293"/>
+        <location filename="options_dialog.cpp" line="331"/>
         <source>Comic Vine API key</source>
         <translation>Comic Vine API 키</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="298"/>
+        <location filename="options_dialog.cpp" line="336"/>
         <source>ComicInfo.xml legacy support</source>
         <translation>ComicInfo.xml 레거시 지원</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="300"/>
+        <location filename="options_dialog.cpp" line="338"/>
         <source>Import metadata from ComicInfo.xml when adding new comics</source>
         <oldsource>Import metada from ComicInfo.xml when adding new comics</oldsource>
         <translation>새 만화 추가 시 ComicInfo.xml에서 메타데이터 가져오기</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="310"/>
+        <location filename="options_dialog.cpp" line="348"/>
         <source>Consider &apos;recent&apos; items added or updated since X days ago</source>
         <translation>X일 전부터 추가되거나 업데이트된 항목을 &apos;최근&apos;으로 간주</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="322"/>
+        <location filename="options_dialog.cpp" line="360"/>
         <source>Third party reader</source>
         <translation>타사 뷰어</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="324"/>
+        <location filename="options_dialog.cpp" line="362"/>
         <source>Write {comic_file_path} where the path should go in the command</source>
         <translation>명령어에서 경로가 들어갈 자리에 {comic_file_path}를 입력하세요</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="325"/>
+        <location filename="options_dialog.cpp" line="363"/>
         <source>Clear</source>
         <translation>지우기</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="333"/>
+        <location filename="options_dialog.cpp" line="371"/>
         <source>Search history</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="334"/>
+        <location filename="options_dialog.cpp" line="372"/>
         <source>Keep the search history</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="335"/>
+        <location filename="options_dialog.cpp" line="373"/>
         <source>Show it when the search box is empty; turning this off restores the plain search menu.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="339"/>
+        <location filename="options_dialog.cpp" line="377"/>
         <source>Clear history</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="342"/>
+        <location filename="options_dialog.cpp" line="380"/>
         <source>Keep at most</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="344"/>
+        <location filename="options_dialog.cpp" line="382"/>
         <source>searches</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="390"/>
+        <location filename="options_dialog.cpp" line="430"/>
         <source>Update libraries at startup</source>
         <translation>시작 시 라이브러리 업데이트</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="395"/>
+        <location filename="options_dialog.cpp" line="435"/>
         <source>Try to detect changes automatically</source>
         <translation>변경 사항 자동 감지 시도</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="400"/>
+        <location filename="options_dialog.cpp" line="440"/>
         <source>Update libraries periodically</source>
         <translation>라이브러리 주기적으로 업데이트</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="406"/>
+        <location filename="options_dialog.cpp" line="446"/>
         <source>Interval:</source>
         <translation>간격:</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="408"/>
+        <location filename="options_dialog.cpp" line="448"/>
         <source>30 minutes</source>
         <translation>30분</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="409"/>
+        <location filename="options_dialog.cpp" line="449"/>
         <source>1 hour</source>
         <translation>1시간</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="410"/>
+        <location filename="options_dialog.cpp" line="450"/>
         <source>2 hours</source>
         <translation>2시간</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="411"/>
+        <location filename="options_dialog.cpp" line="451"/>
         <source>4 hours</source>
         <translation>4시간</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="412"/>
+        <location filename="options_dialog.cpp" line="452"/>
         <source>8 hours</source>
         <translation>8시간</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="413"/>
+        <location filename="options_dialog.cpp" line="453"/>
         <source>12 hours</source>
         <translation>12시간</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="414"/>
+        <location filename="options_dialog.cpp" line="454"/>
         <source>daily</source>
         <translation>매일</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="421"/>
+        <location filename="options_dialog.cpp" line="461"/>
         <source>Update libraries at certain time</source>
         <translation>특정 시간에 라이브러리 업데이트</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="427"/>
+        <location filename="options_dialog.cpp" line="467"/>
         <source>Time:</source>
         <translation>시간:</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="456"/>
+        <location filename="options_dialog.cpp" line="496"/>
         <source>WARNING! During library updates, writes to the database are disabled!
 Don&apos;t schedule updates while you may be actively using the app.
 During automatic updates, the app will block some of the actions until the update is finished.
@@ -4181,168 +4429,1009 @@ To stop an automatic update tap on the loading indicator next to the Libraries t
 자동 업데이트를 중단하려면 라이브러리 제목 옆에 표시되는 로딩 아이콘을 눌러주세요.</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="466"/>
+        <location filename="options_dialog.cpp" line="506"/>
         <source>Modifications detection</source>
         <translation>수정 감지</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="468"/>
+        <location filename="options_dialog.cpp" line="508"/>
         <source>Compare the modified date of files when updating a library (not recommended)</source>
         <translation>라이브러리 업데이트 시 파일 수정 날짜 비교 (권장하지 않음)</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="489"/>
+        <location filename="options_dialog.cpp" line="529"/>
         <source>Comics per page:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="502"/>
+        <location filename="options_dialog.cpp" line="542"/>
         <source>History pages at most:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="510"/>
+        <location filename="options_dialog.cpp" line="550"/>
         <source>Paged lists</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="513"/>
+        <location filename="options_dialog.cpp" line="553"/>
         <source>Open &quot;All libraries&quot; at startup</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="521"/>
+        <location filename="options_dialog.cpp" line="561"/>
         <source>All libraries</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="526"/>
+        <location filename="options_dialog.cpp" line="566"/>
         <source>Move to Trash (recommended)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="527"/>
+        <location filename="options_dialog.cpp" line="567"/>
         <source>Move to the recycle bin</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="531"/>
+        <location filename="options_dialog.cpp" line="571"/>
         <source>Manage trash…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="544"/>
+        <location filename="options_dialog.cpp" line="584"/>
         <source>Why a Trash folder?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="547"/>
+        <location filename="options_dialog.cpp" line="587"/>
         <source>The recycle bin keeps the file outside the library and gives no easy way back. The Trash keeps deleted comics inside their library: they stay readable, can be restored, and are only erased when you delete them permanently. Comics moved to the recycle bin do not appear in the Trash.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="560"/>
+        <location filename="options_dialog.cpp" line="600"/>
         <source>Deleting comics</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="595"/>
+        <location filename="options_dialog.cpp" line="635"/>
         <source>Enable background image</source>
         <translation>배경 이미지 사용</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="597"/>
+        <location filename="options_dialog.cpp" line="637"/>
         <source>Opacity level</source>
         <translation>불투명도</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="602"/>
+        <location filename="options_dialog.cpp" line="642"/>
         <source>Blur level</source>
         <translation>흐림 정도</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="607"/>
+        <location filename="options_dialog.cpp" line="647"/>
         <source>Use selected comic cover as background</source>
         <translation>선택한 만화 표지를 배경으로 사용</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="609"/>
+        <location filename="options_dialog.cpp" line="649"/>
         <source>Restore defaults</source>
         <translation>기본값으로 복원</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="620"/>
+        <location filename="options_dialog.cpp" line="660"/>
         <source>Background</source>
         <translation>배경</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="623"/>
+        <location filename="options_dialog.cpp" line="663"/>
         <source>Display continue reading banner</source>
         <translation>이어 읽기 배너 표시</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="624"/>
+        <location filename="options_dialog.cpp" line="664"/>
         <source>Display current comic banner</source>
         <translation>현재 만화 배너 표시</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="630"/>
+        <location filename="options_dialog.cpp" line="670"/>
         <source>Continue reading</source>
         <translation>이어 읽기</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="633"/>
+        <location filename="options_dialog.cpp" line="673"/>
         <source>Mix folders and comics</source>
         <translation>폴더와 만화 함께 표시</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="634"/>
+        <location filename="options_dialog.cpp" line="674"/>
         <source>Start comics on a new row</source>
         <translation>만화를 새 행에서 시작</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="640"/>
+        <location filename="options_dialog.cpp" line="680"/>
         <source>Content</source>
         <translation>콘텐츠</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="54"/>
+        <location filename="options_dialog.cpp" line="751"/>
+        <source>Capture folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="753"/>
+        <source>Capture images are written to this folder. Leave it empty to use each library&apos;s hidden capture folder; a folder set here is shared by every library.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="762"/>
+        <source>Default: the library&apos;s hidden capture folder, or Pictures/YACReader OCR outside a library</source>
+        <oldsource>Default: the library&apos;s .yacreaderunilibrary/img</oldsource>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="763"/>
+        <source>Folder where the PNG captures are written</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="768"/>
+        <location filename="options_dialog.cpp" line="1788"/>
+        <source>Choose the capture folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="772"/>
+        <source>Open folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="774"/>
+        <source>Open the folder where captures are saved</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="778"/>
+        <source>Use default</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="780"/>
+        <source>Clear the folder so each library uses its own hidden capture folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="792"/>
+        <source>File name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="796"/>
+        <source>Template</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="800"/>
+        <source>Tags: {comic} {page} {text} {series} {title} and other metadata; [optional] segments disappear when empty.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="806"/>
+        <source>When the file exists</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="809"/>
+        <source>Rename</source>
+        <translation type="unfinished">이름 변경</translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="810"/>
+        <source>Overwrite</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="811"/>
+        <source>Cancel</source>
+        <translation type="unfinished">취소</translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="812"/>
+        <source>What to do when the file already exists</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="817"/>
+        <source>Auto conversion</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="820"/>
+        <source>Off</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="821"/>
+        <source>Simplified Chinese</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="822"/>
+        <source>Traditional Chinese</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="823"/>
+        <source>Runs after every recognition. Japanese and English text is left alone.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="828"/>
+        <source>Saving and text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="832"/>
+        <source>Recognized text size</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="837"/>
+        <source> pt</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="838"/>
+        <source>Point size of the recognized text and file name preview</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="843"/>
+        <source>Leave capture mode after saving</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="845"/>
+        <source>A written capture closes the workspace instead of showing the file card</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="848"/>
+        <source>Fit long file names automatically</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="850"/>
+        <source>When the full path is too long, shorten the comic name in the middle so the recognized text stays; a name that fits is left alone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="855"/>
+        <source>Path limit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="862"/>
+        <source>Maximum length of the full saved path in characters; a name over it is shortened when fitting is on, or refused when it is off</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="869"/>
+        <source>Dialogue note</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="871"/>
+        <source>Note on a turned page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="873"/>
+        <source>Recognise the dialogue of a page you turned and show it above the page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="875"/>
+        <source>The View menu has the same switch while a comic is open.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="880"/>
+        <source>OCR models</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="882"/>
+        <source>Download, import, replace or delete the models used by Capture image (OCR).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="886"/>
+        <source>OCR models...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="908"/>
+        <source>Random comic</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="911"/>
+        <source>Pick by</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="914"/>
+        <source>Reading state (weighted)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="915"/>
+        <source>Uniform (every comic the same chance)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="916"/>
+        <source>Weighted favours unread comics and still keeps finished ones reachable; uniform gives every comic the same chance.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="927"/>
+        <source>Higher weights are picked more often; 0 never picks that group</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="942"/>
+        <source>Unread weight</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="943"/>
+        <source>Opened, not finished weight</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="944"/>
+        <source>Finished weight</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="946"/>
+        <source>A finished comic is one that reached its last page or was marked as read. The comic on screen is never picked. Weight 0 excludes that group; if every weight is 0, the random pick is uniform.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="953"/>
+        <source>Favour recently updated comics</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="956"/>
+        <source>Comics whose stored update time is inside the window get the multiplier below</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="960"/>
+        <source>Recently updated within</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="964"/>
+        <source> days</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="966"/>
+        <source>How many days after its stored update time a comic still counts as recently updated</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="971"/>
+        <source>Recently updated multiplier</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="975"/>
+        <source>The reading-state weight of a recently updated comic is multiplied by this value</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="980"/>
+        <source>Random history size</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="986"/>
+        <source>How many recent random picks are remembered for the reduced weight; 0 turns the history off</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="991"/>
+        <source>Random history minimum multiplier</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="998"/>
+        <source>Multiplier for the most recently picked comic; older records move linearly back to 1.00</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1002"/>
+        <source>Recently updated means the stored update time is inside the window. Randomly picked comics are remembered in the history: the newest pick gets the minimum multiplier and older records move linearly back to 1.00; a history size of 0 turns it off.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1010"/>
+        <location filename="options_dialog.cpp" line="1279"/>
+        <source>Restore the recommended values</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1034"/>
+        <source>Image options</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1037"/>
+        <source>Enlarge images to fit width/height</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1041"/>
+        <source>Show covers as single page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1045"/>
+        <source>Show book fold shadow</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1050"/>
+        <source>Scaling method</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1053"/>
+        <source>Nearest (fast, low quality)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1054"/>
+        <source>Bilinear</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1055"/>
+        <source>Lanczos (better quality)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1056"/>
+        <source>Bicubic</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1064"/>
+        <source>Automatic joining</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1067"/>
+        <source>Join page manga spreads</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1069"/>
+        <source>Show the two halves of a spread as one picture, in single and double page mode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1072"/>
+        <source>Join spreads in continuous scroll</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1074"/>
+        <source>Show the two halves of a spread as one picture while scrolling</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1078"/>
+        <source>Sensitivity</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1081"/>
+        <source>Strict</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1082"/>
+        <source>Balanced</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1083"/>
+        <source>Loose</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1084"/>
+        <source>How eager the automatic joining is. Balanced is the default: Strict misses more spreads, Loose joins doubtful pages.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1089"/>
+        <source>Largest overlap</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1095"/>
+        <source>Largest strip the two files may share. Typical scans share 4–8%; 0 turns the overlap search off.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1105"/>
+        <source>Typical scanned pages overlap by 4–8%, and the default 12% already leaves room for that. Raising the limit makes every book scan slower, and a real spread almost never overlaps more than 20%. 50% is not recommended: only raise it for a book that is known to be missed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1116"/>
+        <source>Webtoon processing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1119"/>
+        <source>Convert webtoons to pages</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1121"/>
+        <source>Read a long vertical strip as pages, one drawing at a time</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1124"/>
+        <source>Open webtoons in processing mode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1126"/>
+        <source>Show the cut lines and the source pages of a webtoon when it is opened</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1129"/>
+        <source>Ctrl+S in the manual cut</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1130"/>
+        <source>Save and stay</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1132"/>
+        <source>Write the reader&apos;s lines and stay in the manual cut</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1133"/>
+        <source>Save and exit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1135"/>
+        <source>Write the reader&apos;s lines and leave the manual cut</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1142"/>
+        <source>Ask before leaving the manual cut with unsaved changes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1144"/>
+        <source>Escape, the manual-cut switch and closing the reader ask whether to save, discard or stay when the manual cut has unsaved changes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1154"/>
+        <source>Cut line overhang</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1159"/>
+        <source> px</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1160"/>
+        <source>How far the cut lines stick out of the page on each side</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1165"/>
+        <source>Page aspect limit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1171"/>
+        <source>A page taller than this many times its width is cut where the artwork allows it: at an empty band, at a paper gutter the second measurement finds (even when a balloon sits in it), or at the white between two pictures. It never cuts through a drawing or a line of text; a page with no such boundary stays as tall as it is. 0 turns the rule off.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1181"/>
+        <source>Smallest drawing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1188"/>
+        <source>A drawing flatter than this, without the empty bands around it, is folded into the page next to it instead of becoming a page of its own; so is a drawing much smaller than both drawings beside it. 0 turns the rule off.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1196"/>
+        <source>Empty band drift</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1201"/>
+        <source>How much the brightness of a band may change from one end to the other and still count as empty. A bigger value cuts more pages and a smaller one cuts fewer; 0 accepts only a perfectly even band.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1208"/>
+        <source>Page width tolerance</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1215"/>
+        <source>Two pages only join when their widths are this close. A gap would show as a step in the artwork.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1221"/>
+        <source>Empty bands</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1224"/>
+        <source>Compress the empty bands</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1225"/>
+        <source>Keep the empty bands (cut through the middle)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1226"/>
+        <source>Compress drops the empty rows and keeps a small margin around each drawing. Keep shows the band and cuts through its middle, so each page keeps one half.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1232"/>
+        <source>Empty band margin</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1235"/>
+        <source>A fixed margin</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1236"/>
+        <source>A share of the page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1237"/>
+        <source>What the blank kept around a drawing is measured in.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1244"/>
+        <source>Fixed margin</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1251"/>
+        <source>Stored pixels of blank kept on each side of a drawing.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1256"/>
+        <source>Margin share</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1264"/>
+        <source>Share of the page width kept on each side of a drawing.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1268"/>
+        <source>A webtoon is recognised automatically: pages much taller than they are wide, with the bottom and the top of consecutive pages continuing each other. Each drawing becomes a page, and the bottom of one file page is joined with the top of the next when they are two halves of one drawing. Page manga is never cut. A drawing you would rather read in two steps is corrected in the reader&apos;s manual cut, by drawing the cut line yourself; the floating panel over the page carries the same settings while you read.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1281"/>
+        <source>The cutting values that work for most books</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1288"/>
+        <source>Clear slice cache</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1300"/>
+        <source>Display</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1302"/>
+        <source>Show time in current page information label</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1307"/>
+        <source>Reading history</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1309"/>
+        <source>Show the panel on the</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1312"/>
+        <source>Left</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1313"/>
+        <source>Right</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1318"/>
+        <source>Magnifying glass</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1320"/>
+        <source>Circular magnifying glass</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1322"/>
+        <source>Draw a ring around the circular magnifying glass</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1324"/>
+        <source>Ease cursor movement toward the edges</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1332"/>
+        <source>Scroll behavior</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1334"/>
+        <source>Disable scroll animations and smooth scrolling</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1336"/>
+        <source>Do not turn page using scroll</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1338"/>
+        <source>Use single scroll step to turn page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1345"/>
+        <source>Mouse mode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1347"/>
+        <source>Only Back/Forward buttons can turn pages</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1349"/>
+        <source>Use the Left/Right buttons to turn pages.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1351"/>
+        <source>Click the left or right half of the screen to turn pages.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1358"/>
+        <source>Escape key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1360"/>
+        <source>Quit the reader</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1362"/>
+        <source>Escape closes the reader, even while a mode is active.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1363"/>
+        <source>Cancel the active mode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1365"/>
+        <source>Escape cancels the first of these that is active:
+
+1. OCR capture
+2. Manual cut (asks about unsaved changes)
+3. Cut mode
+4. Magnifying glass
+5. Dictionary
+6. Go to page bar
+7. History
+8. Fullscreen
+
+If none is active, Escape does nothing.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1381"/>
+        <source>Go To</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1388"/>
+        <source>How many pages a relative jump moves by default</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1392"/>
+        <source>Default jump (webtoon)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1394"/>
+        <source>Default jump (reader)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1397"/>
+        <source>Go To window opens on</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1400"/>
+        <source>Page number</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1401"/>
+        <source>Relative jump</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1402"/>
+        <source>The field G opens on when the window does not remember the last one</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1439"/>
+        <source>%1% (not recommended)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1440"/>
+        <source>%1%</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1511"/>
+        <source>Without asking, unsaved changes are saved.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1512"/>
+        <source>Without asking, unsaved changes are discarded.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1770"/>
+        <source>No library is selected. A folder entered above is still used for every capture.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1772"/>
+        <source>Current library default: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1798"/>
+        <location filename="options_dialog.cpp" line="1802"/>
+        <location filename="options_dialog.cpp" line="1806"/>
+        <source>Open capture folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1798"/>
+        <source>Choose a folder first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1802"/>
+        <source>Could not create %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="1806"/>
+        <source>Could not open %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="74"/>
         <source>Comic Flow</source>
         <translation>Comic Flow</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="35"/>
+        <location filename="options_dialog.cpp" line="53"/>
         <source>Save and restart</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="53"/>
-        <location filename="options_dialog.cpp" line="463"/>
+        <location filename="options_dialog.cpp" line="73"/>
+        <location filename="options_dialog.cpp" line="503"/>
         <source>Libraries</source>
         <translation>라이브러리</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="55"/>
+        <location filename="options_dialog.cpp" line="75"/>
         <source>Grid view</source>
         <translation>격자 보기</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="52"/>
+        <location filename="options_dialog.cpp" line="72"/>
         <source>General</source>
         <translation>일반</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="56"/>
+        <location filename="options_dialog.cpp" line="76"/>
+        <source>OCR</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="77"/>
+        <source>Reader</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="options_dialog.cpp" line="78"/>
         <source>Appearance</source>
         <translation>외관</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="71"/>
+        <location filename="options_dialog.cpp" line="96"/>
         <source>Options</source>
         <translation>환경설정</translation>
     </message>
     <message>
-        <location filename="options_dialog.cpp" line="33"/>
+        <location filename="options_dialog.cpp" line="51"/>
         <source>Restart is needed</source>
         <translation>재시작이 필요합니다</translation>
     </message>
@@ -6940,6 +8029,64 @@ Use quotes to include spaces in a value.</source>
     </message>
 </context>
 <context>
+    <name>UpdateCheckController</name>
+    <message>
+        <location filename="../custom_widgets/update_check_ui.cpp" line="70"/>
+        <source>Checking for updates…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../custom_widgets/update_check_ui.cpp" line="123"/>
+        <source>No updates</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../custom_widgets/update_check_ui.cpp" line="124"/>
+        <source>You are using the latest version of YACReader Uni (%1).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../custom_widgets/update_check_ui.cpp" line="138"/>
+        <source>Update check failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../custom_widgets/update_check_ui.cpp" line="139"/>
+        <source>Could not check for updates.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../custom_widgets/update_check_ui.cpp" line="140"/>
+        <source>Check the network connection and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../custom_widgets/update_check_ui.cpp" line="175"/>
+        <source>Update available</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../custom_widgets/update_check_ui.cpp" line="177"/>
+        <source>A new version of YACReader Uni is available.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../custom_widgets/update_check_ui.cpp" line="179"/>
+        <source>Version %1 is available. You are using %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../custom_widgets/update_check_ui.cpp" line="180"/>
+        <source>Open download page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../custom_widgets/update_check_ui.cpp" line="181"/>
+        <source>Later</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>UpdateLibraryDialog</name>
     <message>
         <location filename="create_library_dialog.cpp" line="171"/>
@@ -6955,6 +8102,29 @@ Use quotes to include spaces in a value.</source>
         <location filename="create_library_dialog.cpp" line="190"/>
         <source>Update library</source>
         <translation>라이브러리 업데이트</translation>
+    </message>
+</context>
+<context>
+    <name>UpdateOptionsGroup</name>
+    <message>
+        <location filename="../custom_widgets/update_check_ui.cpp" line="219"/>
+        <source>Updates</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../custom_widgets/update_check_ui.cpp" line="221"/>
+        <source>Check for updates at startup</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../custom_widgets/update_check_ui.cpp" line="224"/>
+        <source>Checks the public release page at most once a day. It only notifies you; nothing is downloaded or installed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../custom_widgets/update_check_ui.cpp" line="228"/>
+        <source>Check for updates now</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -6994,215 +8164,239 @@ Use quotes to include spaces in a value.</source>
 <context>
     <name>YACReader</name>
     <message>
-        <location filename="yacreader_local_server.cpp" line="699"/>
-        <location filename="db/comic_deletion.cpp" line="326"/>
+        <location filename="yacreader_local_server.cpp" line="678"/>
+        <location filename="db/comic_deletion.cpp" line="328"/>
         <source>A comic can only be deleted permanently from the Trash.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="db/comic_deletion.cpp" line="180"/>
+        <location filename="db/comic_deletion.cpp" line="185"/>
         <source>The destination folder could not be created.</source>
         <translation type="unfinished">대상 폴더를 만들지 못했습니다.</translation>
     </message>
     <message>
-        <location filename="db/comic_deletion.cpp" line="183"/>
-        <location filename="db/comic_deletion.cpp" line="344"/>
-        <location filename="db/comic_deletion.cpp" line="487"/>
+        <location filename="db/comic_deletion.cpp" line="188"/>
+        <location filename="db/comic_deletion.cpp" line="346"/>
+        <location filename="db/comic_deletion.cpp" line="582"/>
         <source>The comic file could not be moved. Close any program using it and try again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="db/comic_deletion.cpp" line="266"/>
-        <location filename="db/comic_deletion.cpp" line="269"/>
-        <location filename="db/comic_deletion.cpp" line="275"/>
+        <location filename="db/comic_deletion.cpp" line="271"/>
+        <location filename="db/comic_deletion.cpp" line="274"/>
+        <location filename="db/comic_deletion.cpp" line="280"/>
         <source>The comic could not be removed from the trash.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="db/comic_deletion.cpp" line="307"/>
-        <location filename="db/comic_deletion.cpp" line="383"/>
-        <location filename="db/comic_deletion.cpp" line="424"/>
-        <location filename="db/comic_deletion.cpp" line="454"/>
-        <location filename="db/comic_deletion.cpp" line="530"/>
-        <location filename="db/comic_deletion.cpp" line="567"/>
+        <location filename="db/comic_deletion.cpp" line="377"/>
+        <location filename="db/comic_deletion.cpp" line="439"/>
+        <location filename="db/comic_deletion.cpp" line="452"/>
+        <location filename="db/comic_deletion.cpp" line="510"/>
+        <location filename="db/comic_deletion.cpp" line="523"/>
+        <location filename="db/comic_deletion.cpp" line="625"/>
+        <location filename="db/comic_deletion.cpp" line="638"/>
+        <location filename="db/comic_deletion.cpp" line="667"/>
+        <location filename="db/comic_deletion.cpp" line="704"/>
         <source>The library is not configured.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="db/comic_deletion.cpp" line="311"/>
-        <location filename="db/comic_deletion.cpp" line="387"/>
-        <location filename="db/comic_deletion.cpp" line="428"/>
-        <location filename="db/comic_deletion.cpp" line="458"/>
-        <location filename="db/comic_deletion.cpp" line="536"/>
-        <location filename="db/comic_deletion.cpp" line="573"/>
+        <location filename="db/comic_deletion.cpp" line="313"/>
+        <location filename="db/comic_deletion.cpp" line="397"/>
+        <location filename="db/comic_deletion.cpp" line="482"/>
+        <location filename="db/comic_deletion.cpp" line="553"/>
+        <location filename="db/comic_deletion.cpp" line="673"/>
+        <location filename="db/comic_deletion.cpp" line="714"/>
         <source>The library database could not be opened.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="db/comic_deletion.cpp" line="316"/>
+        <location filename="db/comic_deletion.cpp" line="318"/>
         <source>The comic is not part of this library any more.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="db/comic_deletion.cpp" line="320"/>
+        <location filename="db/comic_deletion.cpp" line="322"/>
         <source>The comic is not inside the library.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="db/comic_deletion.cpp" line="330"/>
-        <location filename="db/comic_deletion.cpp" line="438"/>
+        <location filename="db/comic_deletion.cpp" line="332"/>
+        <location filename="db/comic_deletion.cpp" line="492"/>
         <source>The comic file could not be moved to the recycle bin. Close any program using it and try again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="db/comic_deletion.cpp" line="334"/>
+        <location filename="db/comic_deletion.cpp" line="336"/>
         <source>The comic could not be removed from the library.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="db/comic_deletion.cpp" line="338"/>
+        <location filename="db/comic_deletion.cpp" line="340"/>
         <source>The file was deleted, but the library could not forget the comic.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="db/comic_deletion.cpp" line="348"/>
+        <location filename="db/comic_deletion.cpp" line="350"/>
         <source>deleted</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="db/comic_deletion.cpp" line="360"/>
-        <location filename="db/comic_deletion.cpp" line="366"/>
+        <location filename="db/comic_deletion.cpp" line="362"/>
+        <location filename="db/comic_deletion.cpp" line="368"/>
         <source>The comic could not be moved to the trash. The file was put back.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="db/comic_deletion.cpp" line="380"/>
+        <location filename="db/comic_deletion.cpp" line="436"/>
         <source>The comic is already in the trash. Delete it permanently with Shift+Delete.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="db/comic_deletion.cpp" line="391"/>
-        <location filename="db/comic_deletion.cpp" line="395"/>
-        <location filename="db/comic_deletion.cpp" line="432"/>
-        <location filename="db/comic_deletion.cpp" line="436"/>
-        <location filename="db/comic_deletion.cpp" line="462"/>
-        <source>The comic is not in the trash any more.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="db/comic_deletion.cpp" line="403"/>
-        <source>deleting</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="db/comic_deletion.cpp" line="405"/>
-        <source>The comic file could not be deleted. Close any program using it and try again.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="db/comic_deletion.cpp" line="443"/>
+        <location filename="db/comic_deletion.cpp" line="497"/>
         <source>The file was moved to the recycle bin, but the library could not forget the comic.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="db/comic_deletion.cpp" line="466"/>
+        <location filename="db/comic_deletion.cpp" line="561"/>
         <source>The metadata of this comic is not in the library any more.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="db/comic_deletion.cpp" line="483"/>
+        <location filename="db/comic_deletion.cpp" line="578"/>
         <source>The file of this comic is not in the trash any more.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="db/comic_deletion.cpp" line="488"/>
+        <location filename="db/comic_deletion.cpp" line="583"/>
         <source>restored</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="db/comic_deletion.cpp" line="492"/>
-        <location filename="db/comic_deletion.cpp" line="518"/>
+        <location filename="db/comic_deletion.cpp" line="587"/>
+        <location filename="db/comic_deletion.cpp" line="613"/>
         <source>The comic could not be restored. The file was left in the trash.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="db/comic_deletion.cpp" line="544"/>
+        <location filename="db/comic_deletion.cpp" line="681"/>
         <source>The trash could not be read.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="db/comic_deletion.cpp" line="587"/>
+        <location filename="db/comic_deletion.cpp" line="728"/>
         <source>The comics of this folder could not be read.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="db/comic_deletion.cpp" line="604"/>
+        <location filename="db/comic_deletion.cpp" line="745"/>
         <source>Some comics of this folder could not be deleted.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../common/delete_warning.cpp" line="58"/>
+        <location filename="db/comic_deletion.cpp" line="401"/>
+        <location filename="db/comic_deletion.cpp" line="405"/>
+        <location filename="db/comic_deletion.cpp" line="486"/>
+        <location filename="db/comic_deletion.cpp" line="490"/>
+        <location filename="db/comic_deletion.cpp" line="557"/>
+        <source>The comic is not in the trash any more.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="413"/>
+        <source>deleting</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="db/comic_deletion.cpp" line="415"/>
+        <source>The comic file could not be deleted. Close any program using it and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="59"/>
         <source>Location:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../common/delete_warning.cpp" line="68"/>
+        <location filename="../common/delete_warning.cpp" line="69"/>
         <source>... and %1 more</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../common/delete_warning.cpp" line="163"/>
+        <location filename="../common/delete_warning.cpp" line="215"/>
+        <source>Delete to the computer recycle bin</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="216"/>
+        <source>The selected comics will be moved to the computer recycle bin and removed from the Trash.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="224"/>
+        <source>Delete permanently (cannot be recovered)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="225"/>
+        <source>The selected comics will be permanently deleted from your disk. This cannot be recovered.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../common/delete_warning.cpp" line="233"/>
         <source>Delete comic</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../common/delete_warning.cpp" line="165"/>
+        <location filename="../common/delete_warning.cpp" line="235"/>
         <source>The comic will be moved to the trash of its library.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../common/delete_warning.cpp" line="166"/>
+        <location filename="../common/delete_warning.cpp" line="236"/>
         <source>It can still be read, restored, or deleted permanently from the Trash. The file stays in the library folder until you delete it for good.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../common/delete_warning.cpp" line="168"/>
+        <location filename="../common/delete_warning.cpp" line="238"/>
         <source>The comic will be moved to the recycle bin.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../common/delete_warning.cpp" line="169"/>
+        <location filename="../common/delete_warning.cpp" line="239"/>
         <source>The library will forget it, so it will not appear in the Trash. Restoring it is up to the recycle bin of your system.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../common/delete_warning.cpp" line="184"/>
+        <location filename="../common/delete_warning.cpp" line="254"/>
         <source>Delete comic permanently</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../common/delete_warning.cpp" line="185"/>
+        <location filename="../common/delete_warning.cpp" line="255"/>
         <source>The comic will be permanently deleted from your disk.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../common/delete_warning.cpp" line="186"/>
+        <location filename="../common/delete_warning.cpp" line="256"/>
         <source>This cannot be undone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../common/delete_warning.cpp" line="193"/>
-        <location filename="../common/delete_warning.cpp" line="219"/>
+        <location filename="../common/delete_warning.cpp" line="194"/>
+        <location filename="../common/delete_warning.cpp" line="263"/>
+        <location filename="../common/delete_warning.cpp" line="289"/>
         <source>Open containing folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../common/delete_warning.cpp" line="214"/>
+        <location filename="../common/delete_warning.cpp" line="284"/>
         <source>Comic already in the Trash</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../common/delete_warning.cpp" line="215"/>
+        <location filename="../common/delete_warning.cpp" line="285"/>
         <source>This comic is already in the Trash and only waits for a permanent deletion. Use Shift+Delete to delete it for good.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7442,7 +8636,7 @@ Use quotes to include spaces in a value.</source>
 <context>
     <name>YACReaderLibrary</name>
     <message>
-        <location filename="yacreader_local_server.cpp" line="506"/>
+        <location filename="yacreader_local_server.cpp" line="494"/>
         <source>YACReader Library is running without a window, so it cannot show comics.</source>
         <translation type="unfinished"></translation>
     </message>

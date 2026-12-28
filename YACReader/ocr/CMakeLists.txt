@@ -14,16 +14,12 @@ set(yacreader_ocr_sources
     ocr_result_layout.cpp
     ocr_tiling.h
     ocr_tiling.cpp
-    ocr_paths.h
-    ocr_paths.cpp
     ocr_pipeline.h
     ocr_pipeline.cpp
     ocr_filename_template.h
     ocr_filename_template.cpp
     ocr_chinese_converter.h
     ocr_chinese_converter.cpp
-    ocr_models.h
-    ocr_models.cpp
     ocr_recognizer.h
     ocr_service.h
     ocr_service.cpp
@@ -46,6 +42,7 @@ target_link_libraries(yacreader_ocr PUBLIC
     Qt6::Gui
     Qt6::Network
     filename_template
+    yacreader_ocr_models
 )
 
 # --- yacreader-ocr worker ---

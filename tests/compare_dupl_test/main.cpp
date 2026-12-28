@@ -1,6 +1,9 @@
 #include "compare/dupl/dupl_analyzer.h"
 #include "compare/dupl/dupl_comparer.h"
 #include "compare/dupl/dupl_difference.h"
+#include "compare/dupl/dupl_export.h"
+#include "compare/dupl/dupl_export_plan.h"
+#include "compare/dupl/dupl_export_settings.h"
 #include "compare/dupl/dupl_feature.h"
 #include "compare/dupl/dupl_matcher.h"
 #include "compare/dupl/dupl_merge.h"
@@ -24,6 +27,7 @@
 #include <QVector>
 #include <QtTest>
 
+#include <algorithm>
 #include <cstring>
 
 using namespace YACReader::Compare::Dupl;
@@ -164,6 +168,16 @@ private slots:
     void sessionGroupsAreNumberedInReadingOrder();
     void sessionPairsAreFoundInBookOrderOnly();
     void sessionMarksSurviveANewRun();
+    void sessionKeepsSaveAndDeleteMarksApart();
+    void selectedBookPagesFollowExportContent();
+    void exportedMergedOrderFallsBackWithoutCurrentRun();
+    void exportedOrderFollowsTheManualOrderNotTheAnalysis();
+    void defaultMergeOrderPrefersTheLeftPage();
+    void exportedPageNamesUseTheExportCountWidth();
+    void runtimeExportPlanSurvivesInProcessOnly();
+    void exportSettingsKeepThreeSetsApart();
+    void invalidExportSettingsFallBackToTheDeclaredDefaults();
+    void exportPathsFollowTheSlotAndNeverOverwrite();
     void sessionGroupsCanLeaveOutMistakes();
     void sessionStoreRoundTrip();
     void sessionStoreTurnsThePairAround();
@@ -1346,6 +1360,368 @@ void CompareDuplTest::sessionMarksSurviveANewRun()
     QCOMPARE(session.settings().thresholdSquaredSum, 2);
 }
 
+// compare-dupl: a page is deleted, saved or unmarked; saving a deleted page changes the mark
+// instead of keeping both, and clearing it leaves the page unmarked.
+void CompareDuplTest::sessionKeepsSaveAndDeleteMarksApart()
+{
+    QTemporaryDir directory;
+    Session session;
+    fillBooks(session, touchFile(directory, QStringLiteral("a.cbz")),
+              touchFile(directory, QStringLiteral("b.cbz")));
+
+    const PageRef page { Book::A, 5 };
+    session.setDeleted(page, true);
+    QVERIFY(session.isDeleted(page));
+    QVERIFY(!session.isSaved(page));
+
+    session.setSaved(page, true);
+    QVERIFY(!session.isDeleted(page));
+    QVERIFY(session.isSaved(page));
+    QCOMPARE(session.savedCount(), 1);
+
+    session.setSaved(page, false);
+    QVERIFY(!session.isDeleted(page));
+    QVERIFY(!session.isSaved(page));
+    QCOMPARE(session.savedCount(), 0);
+
+    session.setSaved(page, true);
+    session.setDeleted(page, true);
+    QVERIFY(session.isDeleted(page));
+    QVERIFY(!session.isSaved(page));
+
+    // A set of pages loaded as both keeps deletion and drops the conflicting save; the other
+    // saved page survives.
+    const PageRef other { Book::B, 2 };
+    session.setDeletedPages({ page });
+    session.setSavedPages({ page, other });
+    QVERIFY(session.isDeleted(page));
+    QVERIFY(!session.isSaved(page));
+    QVERIFY(session.isSaved(other));
+    QVERIFY(session.hasMarks());
+
+    session.clearBooks();
+    QVERIFY(!session.hasMarks());
+}
+
+// compare-dupl: the content rule decides separately which pages of one book an export keeps.
+void CompareDuplTest::selectedBookPagesFollowExportContent()
+{
+    QTemporaryDir directory;
+    Session session;
+    fillBooks(session, touchFile(directory, QStringLiteral("a.cbz")),
+              touchFile(directory, QStringLiteral("b.cbz")));
+
+    session.setSaved({ Book::A, 0 }, true);
+    session.setSaved({ Book::A, 2 }, true);
+    session.setDeleted({ Book::A, 1 }, true);
+    session.setSaved({ Book::B, 1 }, true);
+    session.setDeleted({ Book::B, 0 }, true);
+
+    const QVector<PageRef> savedA = selectedBookPages(session, Book::A, ExportContent::SavedOnly);
+    QCOMPARE(savedA.size(), 2);
+    QCOMPARE(savedA.at(0).page, 0);
+    QCOMPARE(savedA.at(1).page, 2);
+
+    const QVector<PageRef> keptA = selectedBookPages(session, Book::A, ExportContent::NotDeleted);
+    QCOMPARE(keptA.size(), 19);
+    QCOMPARE(keptA.at(0).page, 0);
+    QCOMPARE(keptA.at(1).page, 2);
+    QVERIFY(std::none_of(keptA.cbegin(), keptA.cend(), [](const PageRef &ref) { return ref.page == 1; }));
+
+    const QVector<PageRef> savedB = selectedBookPages(session, Book::B, ExportContent::SavedOnly);
+    QCOMPARE(savedB.size(), 1);
+    QCOMPARE(savedB.at(0).page, 1);
+    QCOMPARE(selectedBookPages(session, Book::B, ExportContent::NotDeleted).size(), 29);
+}
+
+// compare-dupl: a current analysis still orders a merged export around its groups; without a
+// current run the export keeps the left book then the right book, because the marks alone
+// decide what it contains.
+// compare-dupl: the merged export is independent of the analysis. With no manual order the
+// pages interleave by original page number, the left page first on a tie; an analysed pair,
+// a stale run and no run at all all produce the same sequence.
+void CompareDuplTest::exportedMergedOrderFallsBackWithoutCurrentRun()
+{
+    QTemporaryDir directory;
+    Session session;
+    fillBooks(session, touchFile(directory, QStringLiteral("a.cbz")),
+              touchFile(directory, QStringLiteral("b.cbz")));
+
+    session.setRows({ pair(2, 1) }, Settings(), 0);
+    session.setSaved({ Book::A, 3 }, true);
+    session.setSaved({ Book::B, 1 }, true);
+
+    QVector<PageRef> order = exportedMergedPageOrder(session, Book::A, ExportContent::SavedOnly);
+    QCOMPARE(order.size(), 2);
+    QCOMPARE(order.at(0).book, Book::B);
+    QCOMPARE(order.at(0).page, 1);
+    QCOMPARE(order.at(1).book, Book::A);
+    QCOMPARE(order.at(1).page, 3);
+
+    session.setStale(true);
+    order = exportedMergedPageOrder(session, Book::A, ExportContent::SavedOnly);
+    QCOMPARE(order.size(), 2);
+    QCOMPARE(order.at(0).book, Book::B);
+    QCOMPARE(order.at(0).page, 1);
+    QCOMPARE(order.at(1).book, Book::A);
+    QCOMPARE(order.at(1).page, 3);
+
+    Session fresh;
+    fresh.setBooks(session.bookPath(Book::A), 20, session.bookPath(Book::B), 30);
+    fresh.setSaved({ Book::A, 3 }, true);
+    fresh.setDeleted({ Book::A, 0 }, true);
+    const QVector<PageRef> kept = exportedMergedPageOrder(fresh, Book::A, ExportContent::NotDeleted);
+    QCOMPARE(kept.size(), 49);
+    QCOMPARE(kept.at(0).book, Book::B);
+    QCOMPARE(kept.at(0).page, 0);
+    QCOMPARE(kept.at(1).book, Book::A);
+    QCOMPARE(kept.at(1).page, 1);
+    QCOMPARE(kept.at(2).book, Book::B);
+    QCOMPARE(kept.at(2).page, 1);
+    QCOMPARE(kept.at(3).book, Book::A);
+    QCOMPARE(kept.at(3).page, 2);
+}
+
+// compare-dupl: a manual move replaces the default order, regardless of any analysis groups.
+void CompareDuplTest::exportedOrderFollowsTheManualOrderNotTheAnalysis()
+{
+    QTemporaryDir directory;
+    Session session;
+    fillBooks(session, touchFile(directory, QStringLiteral("a.cbz")),
+              touchFile(directory, QStringLiteral("b.cbz")));
+    session.setRows({ pair(0, 0), pair(1, 1) }, Settings(), 0);
+
+    QVector<PageRef> manual = session.exportOrder();
+    if (manual.isEmpty()) {
+        manual = defaultMergedPageOrder(session, Book::A);
+        session.setExportOrder(manual);
+    }
+    // Put B5 in front of A0 and drop both unselected pages through SavedOnly.
+    manual.removeAll({ Book::B, 5 });
+    manual.prepend({ Book::B, 5 });
+    session.setExportOrder(manual);
+    session.setSaved({ Book::A, 0 }, true);
+    session.setSaved({ Book::B, 5 }, true);
+
+    const QVector<PageRef> order = exportedMergedPageOrder(session, Book::A, ExportContent::SavedOnly);
+    QCOMPARE(order.size(), 2);
+    QCOMPARE(order.at(0).book, Book::B);
+    QCOMPARE(order.at(0).page, 5);
+    QCOMPARE(order.at(1).book, Book::A);
+    QCOMPARE(order.at(1).page, 0);
+}
+
+// compare-dupl: the default order interleaves the two books by page number and puts the left
+// book first when both have the same page; the longer book keeps going alone.
+void CompareDuplTest::defaultMergeOrderPrefersTheLeftPage()
+{
+    QTemporaryDir directory;
+    Session session;
+    Session leftSmaller;
+    const QString a = touchFile(directory, QStringLiteral("a.cbz"));
+    const QString b = touchFile(directory, QStringLiteral("b.cbz"));
+
+    session.setBooks(a, 3, b, 5);
+    QVector<PageRef> order = defaultMergedPageOrder(session, Book::A);
+    QCOMPARE(order.size(), 8);
+    QCOMPARE(order.at(0), (PageRef { Book::A, 0 }));
+    QCOMPARE(order.at(1), (PageRef { Book::B, 0 }));
+    QCOMPARE(order.at(2), (PageRef { Book::A, 1 }));
+    QCOMPARE(order.at(3), (PageRef { Book::B, 1 }));
+    QCOMPARE(order.at(4), (PageRef { Book::A, 2 }));
+    QCOMPARE(order.at(5), (PageRef { Book::B, 2 }));
+    QCOMPARE(order.at(6), (PageRef { Book::B, 3 }));
+    QCOMPARE(order.at(7), (PageRef { Book::B, 4 }));
+
+    leftSmaller.setBooks(a, 3, b, 5);
+    order = defaultMergedPageOrder(leftSmaller, Book::B);
+    QCOMPARE(order.at(0), (PageRef { Book::B, 0 }));
+    QCOMPARE(order.at(1), (PageRef { Book::A, 0 }));
+    QCOMPARE(order.at(4), (PageRef { Book::B, 2 }));
+    QCOMPARE(order.at(5), (PageRef { Book::A, 2 }));
+    QCOMPARE(order.at(6), (PageRef { Book::B, 3 }));
+}
+
+// compare-dupl: numbered export entries use exactly enough digits for the exported page count,
+// never fewer than two.
+void CompareDuplTest::exportedPageNamesUseTheExportCountWidth()
+{
+    QCOMPARE(exportedPageName(1, 9, QStringLiteral(".jpg")), QStringLiteral("01.jpg"));
+    QCOMPARE(exportedPageName(7, 10, QStringLiteral(".png")), QStringLiteral("07.png"));
+    QCOMPARE(exportedPageName(10, 10, QStringLiteral(".jpg")), QStringLiteral("10.jpg"));
+    QCOMPARE(exportedPageName(1, 100, QStringLiteral(".webp")), QStringLiteral("001.webp"));
+    QCOMPARE(exportedPageName(99, 100, QStringLiteral(".jpg")), QStringLiteral("099.jpg"));
+    QCOMPARE(exportedPageName(100, 100, QStringLiteral(".jpg")), QStringLiteral("100.jpg"));
+    QCOMPARE(exportedPageName(1, 1000, QStringLiteral(".jpg")), QStringLiteral("0001.jpg"));
+    QCOMPARE(exportedPageName(1200, 1200, QStringLiteral(".jpg")), QStringLiteral("1200.jpg"));
+}
+
+// compare-dupl: the export plan (marks, order, exported files) lives for the running application
+// only. Closing and reopening the same pair in the process finds it; a fresh session after the
+// runtime store is gone and the session file reloads gets no marks or order back.
+void CompareDuplTest::runtimeExportPlanSurvivesInProcessOnly()
+{
+    forgetRuntimeExportPlans();
+    QTemporaryDir directory;
+    const QString a = touchFile(directory, QStringLiteral("a.cbz"));
+    const QString b = touchFile(directory, QStringLiteral("b.cbz"));
+
+    Session session;
+    session.setBooks(a, 20, b, 30);
+    session.setDeleted({ Book::A, 5 }, true);
+    session.setSaved({ Book::B, 3 }, true);
+    QVector<PageRef> order = defaultMergedPageOrder(session, Book::A);
+    const int last = order.size() - 1;
+    std::swap(order[0], order[last]);
+    session.setExportOrder(order);
+    session.setExportedFiles({ directory.filePath(QStringLiteral("a + b.cbz")) });
+    saveRuntimeExportPlan(session);
+
+    Session reopened;
+    reopened.setBooks(a, 20, b, 30);
+    applyRuntimeExportPlan(reopened);
+    QVERIFY(reopened.isDeleted({ Book::A, 5 }));
+    QVERIFY(reopened.isSaved({ Book::B, 3 }));
+    QCOMPARE(reopened.exportOrder(), order);
+    QCOMPARE(reopened.exportedFiles().size(), 1);
+
+    // The same pair with the other book first keeps the marks on their books and the order
+    // turned to the new A/B numbering.
+    Session swapped;
+    swapped.setBooks(b, 30, a, 20);
+    applyRuntimeExportPlan(swapped);
+    QVERIFY(swapped.isDeleted({ Book::B, 5 }));
+    QVERIFY(swapped.isSaved({ Book::A, 3 }));
+    QCOMPARE(swapped.exportOrder().size(), order.size());
+    QCOMPARE(swapped.exportOrder().at(0).book, Book::A);
+
+    const QString file = sessionFilePath(directory.filePath(QStringLiteral("dupl")), a, b);
+    QVERIFY(saveSession(session, file));
+    forgetRuntimeExportPlans();
+    Session fresh;
+    fresh.setBooks(a, 20, b, 30);
+    QVERIFY(loadSession(fresh, file));
+    QVERIFY(!fresh.isDeleted({ Book::A, 5 }));
+    QVERIFY(!fresh.isSaved({ Book::B, 3 }));
+    QVERIFY(fresh.exportOrder().isEmpty());
+    QVERIFY(fresh.exportedFiles().isEmpty());
+}
+
+// compare-dupl: the three settings sets are loaded and saved independently, with the layout and
+// content choice kept beside them.
+void CompareDuplTest::exportSettingsKeepThreeSetsApart()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QString path = directory.filePath(QStringLiteral("YACReader.ini"));
+
+    ExportPreferences written;
+    written.layout = ExportLayout::Separate;
+    written.content = ExportContent::SavedOnly;
+    written.destination(ExportSlot::Left).directory = directory.filePath(QStringLiteral("left"));
+    written.destination(ExportSlot::Left).fileName = QStringLiteral("left export.cbz");
+    written.destination(ExportSlot::Right).directory = directory.filePath(QStringLiteral("right"));
+    written.destination(ExportSlot::Right).fileName = QStringLiteral("right export.cbz");
+    written.destination(ExportSlot::Merged).directory = directory.filePath(QStringLiteral("merged"));
+    written.destination(ExportSlot::Merged).fileName = QStringLiteral("both.cbz");
+    {
+        QSettings store(path, QSettings::IniFormat);
+        written.save(store);
+        store.sync();
+    }
+
+    ExportPreferences read;
+    {
+        QSettings store(path, QSettings::IniFormat);
+        read.load(store);
+    }
+    QCOMPARE(read.layout, ExportLayout::Separate);
+    QCOMPARE(read.content, ExportContent::SavedOnly);
+    QCOMPARE(read.destination(ExportSlot::Left).directory, written.destination(ExportSlot::Left).directory);
+    QCOMPARE(read.destination(ExportSlot::Left).fileName, written.destination(ExportSlot::Left).fileName);
+    QCOMPARE(read.destination(ExportSlot::Right).directory, written.destination(ExportSlot::Right).directory);
+    QCOMPARE(read.destination(ExportSlot::Right).fileName, written.destination(ExportSlot::Right).fileName);
+    QCOMPARE(read.destination(ExportSlot::Merged).directory, written.destination(ExportSlot::Merged).directory);
+    QCOMPARE(read.destination(ExportSlot::Merged).fileName, written.destination(ExportSlot::Merged).fileName);
+
+    // A fresh file is the old default: one merged archive of every page not deleted, all three
+    // destinations automatic.
+    ExportPreferences fresh;
+    QCOMPARE(fresh.layout, ExportLayout::Merged);
+    QCOMPARE(fresh.content, ExportContent::NotDeleted);
+    for (ExportSlot slot : { ExportSlot::Left, ExportSlot::Right, ExportSlot::Merged }) {
+        QVERIFY(fresh.destination(slot).directory.isEmpty());
+        QVERIFY(fresh.destination(slot).fileName.isEmpty());
+    }
+}
+
+void CompareDuplTest::invalidExportSettingsFallBackToTheDeclaredDefaults()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QString path = directory.filePath(QStringLiteral("YACReader.ini"));
+    {
+        QSettings store(path, QSettings::IniFormat);
+        store.setValue(QString::fromLatin1(ExportKeys::Layout), QStringLiteral("auto"));
+        store.setValue(QString::fromLatin1(ExportKeys::Content), QStringLiteral("auto"));
+        store.sync();
+    }
+
+    ExportPreferences preferences;
+    preferences.layout = ExportLayout::Separate;
+    preferences.content = ExportContent::SavedOnly;
+    {
+        QSettings store(path, QSettings::IniFormat);
+        preferences.load(store);
+    }
+    QCOMPARE(preferences.layout, ExportLayout::Merged);
+    QCOMPARE(preferences.content, ExportContent::NotDeleted);
+}
+
+// compare-dupl: automatic names follow the slot, custom names gain ".cbz", and a free name is
+// never an existing file or one another archive of the same export already reserved.
+void CompareDuplTest::exportPathsFollowTheSlotAndNeverOverwrite()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    QVERIFY(QDir(directory.path()).mkpath(QStringLiteral("left")));
+    QVERIFY(QDir(directory.path()).mkpath(QStringLiteral("right")));
+    const QString left = directory.filePath(QStringLiteral("left/a.cbz"));
+    const QString right = directory.filePath(QStringLiteral("right/b.cbz"));
+
+    QCOMPARE(defaultExportDirectory(ExportSlot::Left, left, right), QFileInfo(left).absolutePath());
+    QCOMPARE(defaultExportDirectory(ExportSlot::Right, left, right), QFileInfo(right).absolutePath());
+    QCOMPARE(defaultExportDirectory(ExportSlot::Merged, left, right), QFileInfo(left).absolutePath());
+    QCOMPARE(defaultExportFileName(ExportSlot::Left, left, right), QStringLiteral("a (export).cbz"));
+    QCOMPARE(defaultExportFileName(ExportSlot::Right, left, right), QStringLiteral("b (export).cbz"));
+    QCOMPARE(defaultExportFileName(ExportSlot::Merged, left, right), QStringLiteral("a + b.cbz"));
+
+    ExportDestination custom;
+    custom.directory = QDir(directory.path()).filePath(QStringLiteral("chosen"));
+    custom.fileName = QStringLiteral("saved pages");
+    QCOMPARE(resolvedExportDirectory(custom, ExportSlot::Left, left, right), QDir::cleanPath(custom.directory));
+    QCOMPARE(resolvedExportFileName(custom, ExportSlot::Left, left, right), QStringLiteral("saved pages.cbz"));
+    custom.fileName = QStringLiteral("already.CBZ");
+    QCOMPARE(resolvedExportFileName(custom, ExportSlot::Merged, left, right), QStringLiteral("already.CBZ"));
+
+    QVERIFY(exportFileNameIsValid(QString()));
+    QVERIFY(exportFileNameIsValid(QStringLiteral("a b.cbz")));
+    QVERIFY(!exportFileNameIsValid(QStringLiteral("a/b.cbz")));
+    QVERIFY(!exportFileNameIsValid(QStringLiteral("a:b.cbz")));
+    QVERIFY(!exportFileNameIsValid(QStringLiteral("..")));
+
+    const QString folder = QDir(directory.path()).filePath(QStringLiteral("out"));
+    QVERIFY(QDir().mkpath(folder));
+    QCOMPARE(freeExportFilePath(folder, QStringLiteral("a + b.cbz")), QDir(folder).filePath(QStringLiteral("a + b.cbz")));
+    QFile existing(QDir(folder).filePath(QStringLiteral("a + b.cbz")));
+    QVERIFY(existing.open(QIODevice::WriteOnly));
+    existing.close();
+    QCOMPARE(freeExportFilePath(folder, QStringLiteral("a + b.cbz")), QDir(folder).filePath(QStringLiteral("a + b (2).cbz")));
+    const QSet<QString> reserved { QDir(folder).filePath(QStringLiteral("a + b (2).cbz")).toLower() };
+    QCOMPARE(freeExportFilePath(folder, QStringLiteral("a + b.cbz"), reserved),
+             QDir(folder).filePath(QStringLiteral("a + b (3).cbz")));
+}
+
 void CompareDuplTest::sessionGroupsCanLeaveOutMistakes()
 {
     QTemporaryDir directory;
@@ -1397,13 +1773,16 @@ void CompareDuplTest::sessionStoreRoundTrip()
     written.setRows({ pair(5, 3), pair(7, 3) }, settings, 2);
     written.setDeleted({ Book::A, 5 }, true);
     written.setDeleted({ Book::B, 3 }, true);
+    written.setSaved({ Book::A, 6 }, true);
+    written.setSaved({ Book::B, 4 }, true);
     written.setMistake(7, 3, true);
     written.setOwnPage(Book::A, 12);
     written.setOwnPage(Book::B, 41);
     written.setBrowsing(true);
     written.setSelectedRow(1);
     written.setStale(true);
-    written.setMergedFile(directory.filePath(QStringLiteral("a + b.cbz")));
+    written.setExportedFiles({ directory.filePath(QStringLiteral("a + b.cbz")),
+                               directory.filePath(QStringLiteral("a (export).cbz")) });
 
     const QString file = sessionFilePath(directory.filePath(QStringLiteral("dupl")), a, b);
     QVERIFY(saveSession(written, file));
@@ -1425,15 +1804,21 @@ void CompareDuplTest::sessionStoreRoundTrip()
     QCOMPARE(read.settings().shiftSearch, false);
     QCOMPARE(read.settings().viewMode, ViewMode::Greedy);
     QCOMPARE(read.skippedPages(), 2);
-    QVERIFY(read.isDeleted({ Book::A, 5 }));
-    QVERIFY(read.isDeleted({ Book::B, 3 }));
+    // Marks and export records are runtime data now: the persisted analysis session never
+    // brings them back after a full restart.
+    QVERIFY(!read.isDeleted({ Book::A, 5 }));
+    QVERIFY(!read.isDeleted({ Book::B, 3 }));
+    QVERIFY(!read.isSaved({ Book::A, 6 }));
+    QVERIFY(!read.isSaved({ Book::B, 4 }));
     QVERIFY(read.isMistake(7, 3));
     QCOMPARE(read.ownPage(Book::A), 12);
     QCOMPARE(read.ownPage(Book::B), 41);
     QVERIFY(read.isBrowsing());
     QCOMPARE(read.selected(), 1);
     QVERIFY(read.isStale());
-    QCOMPARE(read.mergedFile(), directory.filePath(QStringLiteral("a + b.cbz")));
+    QVERIFY(read.mergedFile().isEmpty());
+    QVERIFY(read.exportedFiles().isEmpty());
+    QVERIFY(!read.hasExportOrder());
 }
 
 void CompareDuplTest::sessionStoreTurnsThePairAround()
@@ -1464,7 +1849,7 @@ void CompareDuplTest::sessionStoreTurnsThePairAround()
     QCOMPARE(read.rows().size(), 1);
     QCOMPARE(read.rows().at(0).pageA, 3);
     QCOMPARE(read.rows().at(0).pageB, 5);
-    QVERIFY(read.isDeleted({ Book::B, 5 }));
+    QVERIFY(!read.isDeleted({ Book::B, 5 }));
     QVERIFY(!read.isDeleted({ Book::A, 5 }));
     QVERIFY(read.isMistake(3, 5));
     QCOMPARE(read.ownPage(Book::A), 41);

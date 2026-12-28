@@ -73,14 +73,6 @@ Settings settingsFromJson(const QJsonObject &object)
     return settings;
 }
 
-Book storedBookAsBook(int stored, bool flipped)
-{
-    // Stored: 0 is the first book of the file, 1 the second. Flipped: the file was written
-    // with the other book on the left, so its first book is the caller's B.
-    const bool first = stored == 0;
-    return (first != flipped) ? Book::A : Book::B;
-}
-
 }
 
 QString sessionBookKey(const QString &absolutePath)
@@ -141,15 +133,9 @@ bool saveSession(const Session &session, const QString &filePath)
     }
     root.insert(QStringLiteral("rows"), rows);
 
-    QJsonArray deleted;
-    for (const PageRef &page : session.deleted()) {
-        QJsonObject entry;
-        entry.insert(QStringLiteral("book"), static_cast<int>(page.book));
-        entry.insert(QStringLiteral("page"), page.page);
-        deleted.append(entry);
-    }
-    root.insert(QStringLiteral("deleted"), deleted);
-
+    // The export marks, the explicit merged order and the exported files are runtime data of
+    // the comparison, not part of the persisted analysis session. They are kept by
+    // dupl_export_plan.cpp until the application exits.
     QJsonArray mistakes;
     for (const QPair<int, int> &pair : session.mistakes()) {
         QJsonObject entry;
@@ -165,9 +151,6 @@ bool saveSession(const Session &session, const QString &filePath)
     root.insert(QStringLiteral("own"), own);
     root.insert(QStringLiteral("browsing"), session.isBrowsing());
     root.insert(QStringLiteral("selectedRow"), session.selected());
-    // Optional: a pair that was never merged has no file, and an older build ignores the key.
-    root.insert(QStringLiteral("merged"), session.mergedFile());
-
     const QFileInfo info(filePath);
     QDir().mkpath(info.absolutePath());
     QFile file(filePath);
@@ -236,16 +219,8 @@ bool loadSession(Session &session, const QString &filePath)
         session.clearRows();
     }
 
-    QSet<PageRef> deleted;
-    for (const QJsonValue &value : root.value(QStringLiteral("deleted")).toArray()) {
-        const QJsonObject entry = value.toObject();
-        const Book book = storedBookAsBook(entry.value(QStringLiteral("book")).toInt(), flipped);
-        const int page = entry.value(QStringLiteral("page")).toInt(-1);
-        if (page >= 0 && page < session.pageCount(book))
-            deleted.insert({ book, page });
-    }
-    session.setDeletedPages(deleted);
-
+    // Marks and export order are runtime data now: old files may still carry the keys, and
+    // loading them is deliberately ignored so a full restart starts without marks.
     QSet<QPair<int, int>> mistakes;
     for (const QJsonValue &value : root.value(QStringLiteral("mistakes")).toArray()) {
         const QJsonObject entry = value.toObject();
@@ -266,7 +241,6 @@ bool loadSession(Session &session, const QString &filePath)
     }
     session.setBrowsing(root.value(QStringLiteral("browsing")).toBool(false));
     session.setSelectedRow(root.value(QStringLiteral("selectedRow")).toInt(-1));
-    session.setMergedFile(root.value(QStringLiteral("merged")).toString());
     session.setStale(root.value(QStringLiteral("stale")).toBool(false));
     return true;
 }

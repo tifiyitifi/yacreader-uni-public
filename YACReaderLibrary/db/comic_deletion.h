@@ -47,13 +47,20 @@ bool deleteComicFromLibrary(const QString &libraryPath, qulonglong comicId, QStr
 // `DeleteMode::Normal` is refused, with an error that tells the caller to use Shift+Delete.
 bool deleteTrashComicFromLibrary(const QString &libraryPath, qulonglong trashId, DeleteMode mode, QString *error = nullptr);
 
+// The same operations for a selection of waiting comics of one library. The library lock is
+// taken once for the whole batch, so a held lock cannot make the caller wait once per comic;
+// each item that fails appends its error and the rest of the batch still runs.
+bool deleteTrashComicsFromLibrary(const QString &libraryPath, const QList<qulonglong> &trashIds, QStringList *errors = nullptr);
+
 // Moves the file of a waiting comic to the system recycle bin and forgets the entry.
 bool recycleTrashComicFromLibrary(const QString &libraryPath, qulonglong trashId, QString *error = nullptr);
+bool recycleTrashComicsFromLibrary(const QString &libraryPath, const QList<qulonglong> &trashIds, QStringList *errors = nullptr);
 
 // Moves the file back to the library, inserting a `comic` row again with the metadata and
 // progress that were kept. The original folder is used when it still exists; otherwise the
 // path is recreated. A name that is taken gets a " (restored N)" suffix.
 bool restoreTrashComic(const QString &libraryPath, qulonglong trashId, QString *error = nullptr);
+bool restoreTrashComics(const QString &libraryPath, const QList<qulonglong> &trashIds, QStringList *errors = nullptr);
 
 // The directory a waiting comic will be restored into, relative to the library root with a
 // leading slash and no trailing one; empty for the library root. `folderPath` is the current

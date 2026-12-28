@@ -1,6 +1,8 @@
 #include "save_edited_copy_dialog.h"
 
 #include "page_edit_naming.h"
+#include "wheel_guard.h"
+#include "yacreader_global.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -315,7 +317,14 @@ void SaveEditedCopyDialog::buildUi()
     compareButton->setObjectName(QStringLiteral("saveEditedCopyCompare"));
     keepBothButton = new QRadioButton(tr("Keep both files"), afterBox);
     keepBothButton->setObjectName(QStringLiteral("saveEditedCopyKeepBoth"));
-    deleteButton = new QRadioButton(tr("Move the original to the library trash"), afterBox);
+    // A file outside every library has no library trash to move to: it always
+    // goes to the system recycle bin, whatever the library delete policy says.
+    const bool movesToRecycleBin = !request.copyInLibrary ||
+            YACReader::deletePreferences().policy == YACReader::DeletePolicy::RecycleBin;
+    deleteButton = new QRadioButton(movesToRecycleBin
+                                            ? tr("Move the original to the computer recycle bin")
+                                            : tr("Move the original to the library trash"),
+                                    afterBox);
     deleteButton->setObjectName(QStringLiteral("saveEditedCopyDeleteOriginal"));
     // Keeping both files and showing what came out is the choice that touches
     // nothing and still lets the reader check the result; the comparison is one
@@ -472,6 +481,9 @@ void SaveEditedCopyDialog::buildUi()
     keepRangesButton->setEnabled(ruleAvailable(CutRule::KeepRanges, hasRanges, hasRemoved));
     combinedButton->setEnabled(ruleAvailable(CutRule::KeepRangesMinusRemoved, hasRanges, hasRemoved));
     removeOnlyButton->setEnabled(ruleAvailable(CutRule::RemoveOnly, hasRanges, hasRemoved));
+
+    auto *wheelGuard = new WheelGuard(content);
+    wheelGuard->watch(content);
 }
 
 QString SaveEditedCopyDialog::ruleLabel(CutRule rule) const

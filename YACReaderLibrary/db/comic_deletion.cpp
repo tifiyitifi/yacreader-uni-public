@@ -35,6 +35,11 @@ QString tr(const char *text)
     return QCoreApplication::translate("YACReader", text);
 }
 
+// A reader registers a copy and deletes the original right after; the registration
+// scans in another thread under the maintenance lock. Giving the deletion a short
+// wait lets that scan finish first instead of racing the file and the database.
+constexpr int kDeletionLockWaitMs = 3000;
+
 // Opens the library database for one operation and closes it again, also when an early
 // return skips the explicit cleanup.
 class LibraryDatabase
@@ -301,11 +306,8 @@ QString trashRestorePath(const QString &folderPath, const QString &originalPath,
     return directory + QLatin1Char('/') + originalName;
 }
 
-bool deleteComicFromLibrary(const QString &libraryPath, qulonglong comicId, DeletePolicy policy, DeleteMode mode, QString *error)
+static bool deleteComicFromLibraryUnlocked(const QString &libraryPath, qulonglong comicId, DeletePolicy policy, DeleteMode mode, QString *error)
 {
-    if (libraryPath.isEmpty())
-        return fail(error, tr("The library is not configured."));
-
     LibraryDatabase database(LibraryPaths::libraryDataPath(libraryPath));
     if (!database.isValid())
         return fail(error, tr("The library database could not be opened."));
@@ -369,19 +371,27 @@ bool deleteComicFromLibrary(const QString &libraryPath, qulonglong comicId, Dele
     return true;
 }
 
+bool deleteComicFromLibrary(const QString &libraryPath, qulonglong comicId, DeletePolicy policy, DeleteMode mode, QString *error)
+{
+    if (libraryPath.isEmpty())
+        return fail(error, tr("The library is not configured."));
+
+    LibraryMaintenanceLock maintenanceLock(libraryPath);
+    if (!maintenanceLock.tryLockFor(kDeletionLockWaitMs))
+        return fail(error, maintenanceLock.errorString());
+
+    return deleteComicFromLibraryUnlocked(libraryPath, comicId, policy, mode, error);
+}
+
 bool deleteComicFromLibrary(const QString &libraryPath, qulonglong comicId, QString *error)
 {
     return deleteComicFromLibrary(libraryPath, comicId, DeletePolicy::Trash, DeleteMode::Normal, error);
 }
 
-bool deleteTrashComicFromLibrary(const QString &libraryPath, qulonglong trashId, DeleteMode mode, QString *error)
+namespace {
+
+bool deleteTrashComicUnlocked(const QString &libraryPath, qulonglong trashId, QString *error)
 {
-    if (mode != DeleteMode::Permanent)
-        return fail(error, tr("The comic is already in the trash. Delete it permanently with Shift+Delete."));
-
-    if (libraryPath.isEmpty())
-        return fail(error, tr("The library is not configured."));
-
     LibraryDatabase database(LibraryPaths::libraryDataPath(libraryPath));
     if (!database.isValid())
         return fail(error, tr("The library database could not be opened."));
@@ -418,11 +428,55 @@ bool deleteTrashComicFromLibrary(const QString &libraryPath, qulonglong trashId,
     return true;
 }
 
-bool recycleTrashComicFromLibrary(const QString &libraryPath, qulonglong trashId, QString *error)
+}
+
+bool deleteTrashComicFromLibrary(const QString &libraryPath, qulonglong trashId, DeleteMode mode, QString *error)
 {
+    if (mode != DeleteMode::Permanent)
+        return fail(error, tr("The comic is already in the trash. Delete it permanently with Shift+Delete."));
+
     if (libraryPath.isEmpty())
         return fail(error, tr("The library is not configured."));
 
+    LibraryMaintenanceLock maintenanceLock(libraryPath);
+    if (!maintenanceLock.tryLockFor(kDeletionLockWaitMs))
+        return fail(error, maintenanceLock.errorString());
+
+    return deleteTrashComicUnlocked(libraryPath, trashId, error);
+}
+
+bool deleteTrashComicsFromLibrary(const QString &libraryPath, const QList<qulonglong> &trashIds, QStringList *errors)
+{
+    if (libraryPath.isEmpty()) {
+        if (errors != nullptr)
+            errors->append(tr("The library is not configured."));
+        return false;
+    }
+    if (trashIds.isEmpty())
+        return false;
+
+    LibraryMaintenanceLock maintenanceLock(libraryPath);
+    if (!maintenanceLock.tryLockFor(kDeletionLockWaitMs)) {
+        if (errors != nullptr)
+            errors->append(maintenanceLock.errorString());
+        return false;
+    }
+
+    bool changed = false;
+    for (const qulonglong trashId : trashIds) {
+        QString error;
+        if (deleteTrashComicUnlocked(libraryPath, trashId, &error))
+            changed = true;
+        else if (errors != nullptr)
+            errors->append(error);
+    }
+    return changed;
+}
+
+namespace {
+
+bool recycleTrashComicUnlocked(const QString &libraryPath, qulonglong trashId, QString *error)
+{
     LibraryDatabase database(LibraryPaths::libraryDataPath(libraryPath));
     if (!database.isValid())
         return fail(error, tr("The library database could not be opened."));
@@ -448,11 +502,52 @@ bool recycleTrashComicFromLibrary(const QString &libraryPath, qulonglong trashId
     return true;
 }
 
-bool restoreTrashComic(const QString &libraryPath, qulonglong trashId, QString *error)
+}
+
+bool recycleTrashComicFromLibrary(const QString &libraryPath, qulonglong trashId, QString *error)
 {
     if (libraryPath.isEmpty())
         return fail(error, tr("The library is not configured."));
 
+    LibraryMaintenanceLock maintenanceLock(libraryPath);
+    if (!maintenanceLock.tryLockFor(kDeletionLockWaitMs))
+        return fail(error, maintenanceLock.errorString());
+
+    return recycleTrashComicUnlocked(libraryPath, trashId, error);
+}
+
+bool recycleTrashComicsFromLibrary(const QString &libraryPath, const QList<qulonglong> &trashIds, QStringList *errors)
+{
+    if (libraryPath.isEmpty()) {
+        if (errors != nullptr)
+            errors->append(tr("The library is not configured."));
+        return false;
+    }
+    if (trashIds.isEmpty())
+        return false;
+
+    LibraryMaintenanceLock maintenanceLock(libraryPath);
+    if (!maintenanceLock.tryLockFor(kDeletionLockWaitMs)) {
+        if (errors != nullptr)
+            errors->append(maintenanceLock.errorString());
+        return false;
+    }
+
+    bool changed = false;
+    for (const qulonglong trashId : trashIds) {
+        QString error;
+        if (recycleTrashComicUnlocked(libraryPath, trashId, &error))
+            changed = true;
+        else if (errors != nullptr)
+            errors->append(error);
+    }
+    return changed;
+}
+
+namespace {
+
+bool restoreTrashComicUnlocked(const QString &libraryPath, qulonglong trashId, QString *error)
+{
     LibraryDatabase database(LibraryPaths::libraryDataPath(libraryPath));
     if (!database.isValid())
         return fail(error, tr("The library database could not be opened."));
@@ -522,6 +617,48 @@ bool restoreTrashComic(const QString &libraryPath, qulonglong trashId, QString *
     return true;
 }
 
+}
+
+bool restoreTrashComic(const QString &libraryPath, qulonglong trashId, QString *error)
+{
+    if (libraryPath.isEmpty())
+        return fail(error, tr("The library is not configured."));
+
+    LibraryMaintenanceLock maintenanceLock(libraryPath);
+    if (!maintenanceLock.tryLockFor(kDeletionLockWaitMs))
+        return fail(error, maintenanceLock.errorString());
+
+    return restoreTrashComicUnlocked(libraryPath, trashId, error);
+}
+
+bool restoreTrashComics(const QString &libraryPath, const QList<qulonglong> &trashIds, QStringList *errors)
+{
+    if (libraryPath.isEmpty()) {
+        if (errors != nullptr)
+            errors->append(tr("The library is not configured."));
+        return false;
+    }
+    if (trashIds.isEmpty())
+        return false;
+
+    LibraryMaintenanceLock maintenanceLock(libraryPath);
+    if (!maintenanceLock.tryLockFor(kDeletionLockWaitMs)) {
+        if (errors != nullptr)
+            errors->append(maintenanceLock.errorString());
+        return false;
+    }
+
+    bool changed = false;
+    for (const qulonglong trashId : trashIds) {
+        QString error;
+        if (restoreTrashComicUnlocked(libraryPath, trashId, &error))
+            changed = true;
+        else if (errors != nullptr)
+            errors->append(error);
+    }
+    return changed;
+}
+
 QList<TrashComic> trashedComics(const QString &libraryPath, QString *error)
 {
     QList<TrashComic> comics;
@@ -566,6 +703,10 @@ bool deleteComicsInFolderFromLibrary(const QString &libraryPath, qulonglong fold
     if (libraryPath.isEmpty())
         return fail(error, tr("The library is not configured."));
 
+    LibraryMaintenanceLock maintenanceLock(libraryPath);
+    if (!maintenanceLock.tryLockFor(kDeletionLockWaitMs))
+        return fail(error, maintenanceLock.errorString());
+
     QList<qulonglong> comicIds;
     {
         LibraryDatabase database(LibraryPaths::libraryDataPath(libraryPath));
@@ -593,7 +734,7 @@ bool deleteComicsInFolderFromLibrary(const QString &libraryPath, qulonglong fold
     bool success = true;
     for (const auto comicId : std::as_const(comicIds)) {
         QString comicError;
-        if (!deleteComicFromLibrary(libraryPath, comicId, policy, DeleteMode::Normal, &comicError)) {
+        if (!deleteComicFromLibraryUnlocked(libraryPath, comicId, policy, DeleteMode::Normal, &comicError)) {
             success = false;
             if (failed != nullptr)
                 failed->append(comicError);

@@ -7,9 +7,12 @@
 #include <QAbstractButton>
 #include <QApplication>
 #include <QCheckBox>
+#include <QDir>
+#include <QFile>
 #include <QKeyEvent>
 #include <QMessageBox>
 #include <QPointer>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
 
@@ -90,6 +93,9 @@ private slots:
     void theArrowKeysMoveTheFocusToCancel();
     void aPermanentDeletionAsksEveryTime();
     void theDeleteKeyAnswersAPermanentDeletion();
+    void aRecycleTrashDeletionAsksWithNoInFocus();
+    void aPermanentTrashDeletionNamesWhatCannotBeRecovered();
+    void aSelectionInOneFolderAsksTheFileManagerOnce();
 };
 
 void DeleteWarningTest::aNormalDeletionAsksEveryTime()
@@ -201,6 +207,82 @@ void DeleteWarningTest::theDeleteKeyAnswersAPermanentDeletion()
     QVERIFY(YACReader::confirmPermanentComicDeletion(nullptr));
     QCOMPARE(driver.seen(), 1);
     QCOMPARE(driver.unanswered(), 0);
+}
+
+void DeleteWarningTest::aRecycleTrashDeletionAsksWithNoInFocus()
+{
+    ConfirmationDriver driver;
+    bool hasCheckBox = true;
+    bool openedOnNo = false;
+    QString title;
+    QString text;
+    driver.onDialog([&](QMessageBox &box) {
+        hasCheckBox = box.checkBox() != nullptr;
+        openedOnNo = box.button(QMessageBox::No)->hasFocus();
+        title = box.windowTitle();
+        text = box.text();
+        box.button(QMessageBox::No)->click();
+        return !box.isVisible();
+    });
+
+    QVERIFY(!YACReader::confirmRecycleTrashComic(nullptr));
+    QVERIFY(!YACReader::confirmRecycleTrashComic(nullptr));
+    QCOMPARE(driver.seen(), 2);
+    QCOMPARE(driver.unanswered(), 0);
+    QVERIFY(!hasCheckBox);
+    QVERIFY(openedOnNo);
+    QCOMPARE(title, QStringLiteral("Delete to the computer recycle bin"));
+    QCOMPARE(text, QStringLiteral("The selected comics will be moved to the computer recycle bin and removed from the Trash."));
+}
+
+void DeleteWarningTest::aPermanentTrashDeletionNamesWhatCannotBeRecovered()
+{
+    ConfirmationDriver driver;
+    bool hasCheckBox = true;
+    bool openedOnNo = false;
+    QString title;
+    QString text;
+    driver.onDialog([&](QMessageBox &box) {
+        hasCheckBox = box.checkBox() != nullptr;
+        openedOnNo = box.button(QMessageBox::No)->hasFocus();
+        title = box.windowTitle();
+        text = box.text();
+        box.button(QMessageBox::No)->click();
+        return !box.isVisible();
+    });
+
+    QVERIFY(!YACReader::confirmPermanentTrashComic(nullptr));
+    QCOMPARE(driver.seen(), 1);
+    QCOMPARE(driver.unanswered(), 0);
+    QVERIFY(!hasCheckBox);
+    QVERIFY(openedOnNo);
+    QCOMPARE(title, QStringLiteral("Delete permanently (cannot be recovered)"));
+    QCOMPARE(text, QStringLiteral("The selected comics will be permanently deleted from your disk. This cannot be recovered."));
+}
+
+void DeleteWarningTest::aSelectionInOneFolderAsksTheFileManagerOnce()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QVERIFY(QDir(dir.path()).mkpath(QStringLiteral("a")));
+    QVERIFY(QDir(dir.path()).mkpath(QStringLiteral("b")));
+    const QString aOne = QDir(dir.path()).filePath(QStringLiteral("a/one.cbz"));
+    const QString aTwo = QDir(dir.path()).filePath(QStringLiteral("a/two.cbz"));
+    const QString aMissing = QDir(dir.path()).filePath(QStringLiteral("a/gone.cbz"));
+    const QString bOne = QDir(dir.path()).filePath(QStringLiteral("b/one.cbz"));
+    for (const QString &path : { aOne, aTwo, bOne }) {
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("x");
+    }
+
+    // Two files of one folder are one reveal target; the duplicate is dropped.
+    QCOMPARE(YACReader::fileManagerRevealTargets({ aOne, aOne, aTwo, bOne, QString() }),
+             QStringList({ aOne, bOne }));
+    // A missing first file does not steal the reveal from the file that is there.
+    QCOMPARE(YACReader::fileManagerRevealTargets({ aMissing, aOne, bOne, aTwo }),
+             QStringList({ aOne, bOne }));
+    QVERIFY(YACReader::fileManagerRevealTargets({ QString(), QString() }).isEmpty());
 }
 
 int main(int argc, char *argv[])

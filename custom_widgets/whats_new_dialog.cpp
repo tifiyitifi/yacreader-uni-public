@@ -7,6 +7,7 @@
 #include <QGridLayout>
 #include <QLabel>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QStringList>
@@ -197,25 +198,53 @@ QString YACReader::WhatsNewDialog::renderChangelogEntry(const QString &entry, bo
     const auto lines = entry.split('\n');
     bool hasSection = false;
 
+    QString listItemPrefix;
+    QString listItemText;
+    const auto flushListItem = [&]() {
+        if (listItemPrefix.isEmpty()) {
+            return;
+        }
+        html += QString("<div class=\"bullet\">%1%2</div>").arg(listItemPrefix, listItemText);
+        listItemPrefix.clear();
+        listItemText.clear();
+    };
+
     for (const auto &line : lines) {
         const auto trimmedLine = line.trimmed();
+        const bool isContinuation = !line.isEmpty() && (line.at(0) == ' ' || line.at(0) == '\t');
 
         if (trimmedLine.isEmpty()) {
             continue;
         } else if (trimmedLine.startsWith("## ")) {
+            flushListItem();
             if (includeVersionHeader) {
                 const QString versionClass = flushVersionTopMargin ? "version version-flush" : "version";
                 html += QString("<div class=\"%1\">%2</div>").arg(versionClass, renderInlineMarkdown(trimmedLine.mid(3)));
             }
         } else if (trimmedLine.startsWith("### ")) {
+            flushListItem();
             html += QString("<div class=\"section%1\">%2</div>").arg(hasSection ? " section-spaced" : "").arg(renderInlineMarkdown(trimmedLine.mid(4)));
             hasSection = true;
         } else if (trimmedLine.startsWith("* ")) {
-            html += QString("<div class=\"bullet\">&#8226;&nbsp;%1</div>").arg(renderInlineMarkdown(trimmedLine.mid(2)));
+            flushListItem();
+            listItemPrefix = QStringLiteral("&#8226;&nbsp;");
+            listItemText = renderInlineMarkdown(trimmedLine.mid(2));
         } else {
-            html += QString("<div class=\"paragraph\">%1</div>").arg(renderInlineMarkdown(trimmedLine));
+            static const QRegularExpression orderedListPattern(QStringLiteral("^(\\d+)\\.\\s+(.*)$"));
+            const auto orderedListMatch = orderedListPattern.match(trimmedLine);
+            if (orderedListMatch.hasMatch()) {
+                flushListItem();
+                listItemPrefix = orderedListMatch.captured(1) + QStringLiteral(".&nbsp;");
+                listItemText = renderInlineMarkdown(orderedListMatch.captured(2));
+            } else if (isContinuation && !listItemPrefix.isEmpty()) {
+                listItemText += ' ' + renderInlineMarkdown(trimmedLine);
+            } else {
+                flushListItem();
+                html += QString("<div class=\"paragraph\">%1</div>").arg(renderInlineMarkdown(trimmedLine));
+            }
         }
     }
+    flushListItem();
 
     return QString("<div class=\"entry\">%1</div>").arg(html);
 }

@@ -1,5 +1,7 @@
 // Model catalog, language resolution and user-model bookkeeping.
+#include "ocr/ocr_capture_settings.h"
 #include "ocr_models.h"
+#include "yacreader_global.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -8,6 +10,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QTemporaryFile>
 #include <QtTest>
@@ -19,11 +22,42 @@ class OcrModelsTest : public QObject
     Q_OBJECT
 
 private slots:
+    void initTestCase();
+    void cleanupTestCase();
     void catalogResolvesTheBundledDefaults();
     void languageFallsBackToChinese();
     void installedUserModelCanBeSelectedAndDeleted();
     void aFailedManifestWriteKeepsTheReplacedModel();
 };
+
+void OcrModelsTest::initTestCase()
+{
+    // The user part of the catalog lives beside the reader's settings file, so
+    // the test has to stay in the test location and clean what it installs.
+    QVERIFY2(YACReader::OcrCapture::readerSettingsFilePath().contains("qttest"),
+             "the model store is not isolated from the real reader settings");
+}
+
+void OcrModelsTest::cleanupTestCase()
+{
+    const QString readerIni = YACReader::OcrCapture::readerSettingsFilePath();
+    if (!readerIni.contains("qttest")) {
+        qWarning() << "refusing to clean OCR models outside the test location:" << readerIni;
+        return;
+    }
+
+    QSettings settings(readerIni, QSettings::IniFormat);
+    settings.beginGroup(QStringLiteral("ocr/models"));
+    for (const QString &key : settings.allKeys()) {
+        settings.remove(key);
+    }
+    settings.endGroup();
+    settings.sync();
+
+    const QDir dataDir(QFileInfo(readerIni).absolutePath());
+    QFile::remove(dataDir.filePath(QStringLiteral("ocr-models.json")));
+    QDir(dataDir.filePath(QStringLiteral("ocr-models"))).removeRecursively();
+}
 
 void OcrModelsTest::catalogResolvesTheBundledDefaults()
 {
@@ -160,6 +194,8 @@ int main(int argc, char *argv[])
 {
     QStandardPaths::setTestModeEnabled(true);
     QCoreApplication application(argc, argv);
+    application.setApplicationName(QStringLiteral("YACReader" YACREADER_APP_NAME_SUFFIX));
+    application.setOrganizationName(QStringLiteral("YACReader"));
     OcrModelsTest test;
     return QTest::qExec(&test, argc, argv);
 }

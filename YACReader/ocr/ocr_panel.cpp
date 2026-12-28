@@ -1,6 +1,7 @@
 #include "ocr_panel.h"
 
 #include "delete_warning.h"
+#include "ocr/ocr_capture_settings.h"
 #include "ocr_save_result_popup.h"
 #include "panels/panel_layout_store.h"
 #include "shortcuts_manager.h"
@@ -31,6 +32,7 @@
 #include <QResizeEvent>
 #include <QSettings>
 #include <QSignalBlocker>
+#include <QSpinBox>
 #include <QSplitter>
 #include <QStringList>
 #include <QTextCursor>
@@ -42,8 +44,11 @@
 namespace Ocr {
 
 namespace {
-constexpr int MinTextFontSize = 8;
-constexpr int MaxTextFontSize = 28;
+using YACReader::OcrCapture::DefaultPathLength;
+using YACReader::OcrCapture::MaxPathLength;
+using YACReader::OcrCapture::MaxTextFontSize;
+using YACReader::OcrCapture::MinPathLength;
+using YACReader::OcrCapture::MinTextFontSize;
 
 // The preview shows the name the save will use without the .png the save adds:
 // the extension is a fact of the medium, not part of what the user names here.
@@ -225,6 +230,7 @@ void Panel::buildUi()
                                 "The name below can be edited by hand; the arrow restores the template."));
     templateLayout->addWidget(templateEdit, 1);
     conflictCombo = new QComboBox(middlePane);
+    conflictCombo->setObjectName(QStringLiteral("ocrConflictCombo"));
     conflictCombo->addItem(tr("Rename"), QStringLiteral("rename"));
     conflictCombo->addItem(tr("Overwrite"), QStringLiteral("overwrite"));
     conflictCombo->addItem(tr("Cancel"), QStringLiteral("cancel"));
@@ -262,6 +268,40 @@ void Panel::buildUi()
     // The field takes the middle pane's spare height; the pattern above it
     // stays the height of one row.
     middleLayout->addLayout(filenameLayout, 1);
+
+    // A long comic name can push the recognized text out of the name. With the
+    // switch on, fitting shortens the comic in the middle and keeps the text;
+    // off puts back the old left cut and the refusal over the limit (N36, N38).
+    auto *nameLimitLayout = new QHBoxLayout();
+    nameLimitLayout->setContentsMargins(0, 0, 0, 0);
+    nameLimitLayout->setSpacing(6);
+    balanceFileNameBox = new QCheckBox(tr("Fit long file names automatically"), middlePane);
+    balanceFileNameBox->setObjectName(QStringLiteral("ocrBalanceFileName"));
+    balanceFileNameBox->setChecked(true);
+    balanceFileNameBox->setToolTip(tr("When the full path is too long, shorten the comic name in the middle so the "
+                                      "recognized text stays; a name that fits is left alone"));
+    connect(balanceFileNameBox, &QCheckBox::toggled, this, [this](bool) {
+        saveCaptureSettings();
+        emit saveSettingsChanged();
+    });
+    nameLimitLayout->addWidget(balanceFileNameBox);
+    nameLimitLayout->addStretch();
+    auto *pathLimitLabel = new QLabel(tr("Path limit"), middlePane);
+    nameLimitLayout->addWidget(pathLimitLabel);
+    pathLengthSpin = new QSpinBox(middlePane);
+    pathLengthSpin->setObjectName(QStringLiteral("ocrPathLimit"));
+    pathLengthSpin->setRange(MinPathLength, MaxPathLength);
+    pathLengthSpin->setValue(DefaultPathLength);
+    pathLengthSpin->setKeyboardTracking(false);
+    pathLengthSpin->setToolTip(tr("Maximum length of the full saved path in characters; a name over it is shortened "
+                                  "when fitting is on, or refused when it is off"));
+    pathLimitLabel->setBuddy(pathLengthSpin);
+    connect(pathLengthSpin, qOverload<int>(&QSpinBox::valueChanged), this, [this](int) {
+        saveCaptureSettings();
+        emit saveSettingsChanged();
+    });
+    nameLimitLayout->addWidget(pathLengthSpin);
+    middleLayout->addLayout(nameLimitLayout);
 
     // Every control below the template/filename pair lives in one pane, so
     // the second handle trades height between that pair and these controls.
@@ -456,7 +496,7 @@ void Panel::buildUi()
     outputLayout->setSpacing(6);
     outputEdit = new QLineEdit(this);
     outputEdit->setObjectName(QStringLiteral("ocrOutputEdit"));
-    outputEdit->setPlaceholderText(tr("Default: the library's .yacreaderunilibrary/img"));
+    outputEdit->setPlaceholderText(tr("Default: the library's hidden capture folder, or Pictures/YACReader OCR outside a library"));
     outputEdit->setToolTip(tr("Folder where the PNG captures are written"));
     outputLayout->addWidget(outputEdit, 1);
     outputBrowseButton = new QPushButton(QStringLiteral("..."), this);
@@ -904,6 +944,16 @@ bool Panel::exitAfterSave() const
     return exitAfterSaveBox != nullptr && exitAfterSaveBox->isChecked();
 }
 
+bool Panel::balanceFileNameLength() const
+{
+    return balanceFileNameBox == nullptr || balanceFileNameBox->isChecked();
+}
+
+int Panel::pathLengthLimit() const
+{
+    return pathLengthSpin == nullptr ? DefaultPathLength : pathLengthSpin->value();
+}
+
 void Panel::hideSaveResult(bool restoreFocus)
 {
     const bool wasVisible = saveResultPopup != nullptr && saveResultPopup->isVisible();
@@ -1030,45 +1080,62 @@ void Panel::browseOutputDirectory()
 
 void Panel::saveCaptureSettings()
 {
-    QSettings settings(YACReader::getSettingsPath() + "/YACReader.ini", QSettings::IniFormat);
-    settings.setValue(QStringLiteral("ocr/outputDirectory"), outputEdit->text().trimmed());
-    settings.setValue(QStringLiteral("ocr/fileNameTemplate"), templateEdit->text().trimmed());
-    settings.setValue(QStringLiteral("ocr/conflictPolicy"), conflictCombo->currentData().toString());
-    settings.setValue(QStringLiteral("ocr/autoConversion"), postProcessCombo->currentData().toString());
-    settings.setValue(QStringLiteral("ocr/textFontSize"), textFontSize);
-    settings.setValue(QStringLiteral("ocr/exitAfterSave"), exitAfterSave());
+    YACReader::OcrCapture::Settings settings;
+    settings.outputDirectory = outputEdit->text().trimmed();
+    settings.fileNameTemplate = templateEdit->text().trimmed();
+    settings.conflictPolicy = conflictCombo->currentData().toString();
+    settings.autoConversion = postProcessCombo->currentData().toString();
+    settings.textFontSize = textFontSize;
+    settings.exitAfterSave = exitAfterSaveBox->isChecked();
+    settings.balanceFileName = balanceFileNameBox->isChecked();
+    settings.pathLengthLimit = pathLengthSpin->value();
+    YACReader::OcrCapture::saveCaptureSettings(settings, loadedCaptureSettings);
+    loadedCaptureSettings = settings;
+}
+
+void Panel::loadCaptureSettings()
+{
+    const YACReader::OcrCapture::Settings stored = YACReader::OcrCapture::loadCaptureSettings();
+    outputEdit->setText(stored.outputDirectory);
+    templateEdit->setText(stored.fileNameTemplate);
+
+    {
+        const QSignalBlocker blocker(conflictCombo);
+        const int policyIndex = conflictCombo->findData(stored.conflictPolicy);
+        conflictCombo->setCurrentIndex(policyIndex >= 0 ? policyIndex : 0);
+    }
+
+    {
+        // A size the user chose earlier wins over the application font; the
+        // stored helper already clamps it, and an absent value keeps the font
+        // default the panel initialised in buildUi().
+        const QSignalBlocker blocker(postProcessCombo);
+        const int conversionIndex = postProcessCombo->findData(stored.autoConversion);
+        postProcessCombo->setCurrentIndex(conversionIndex >= 0 ? conversionIndex : 1);
+    }
+
+    if (stored.textFontSize > 0) {
+        textFontSize = stored.textFontSize;
+        applyTextFontSize();
+    }
+
+    const QSignalBlocker exitBlocker(exitAfterSaveBox);
+    exitAfterSaveBox->setChecked(stored.exitAfterSave);
+
+    const QSignalBlocker balanceBlocker(balanceFileNameBox);
+    balanceFileNameBox->setChecked(stored.balanceFileName);
+    const QSignalBlocker limitBlocker(pathLengthSpin);
+    pathLengthSpin->setValue(stored.pathLengthLimit);
+
+    loadedCaptureSettings = stored;
+    // A stored 0 means "use the default font"; the panel's effective size is
+    // then what an untouched field compares against, not the absent value.
+    loadedCaptureSettings.textFontSize = textFontSize;
 }
 
 void Panel::restoreCaptureSettings()
 {
-    QSettings settings(YACReader::getSettingsPath() + "/YACReader.ini", QSettings::IniFormat);
-    outputEdit->setText(settings.value(QStringLiteral("ocr/outputDirectory")).toString());
-    templateEdit->setText(
-            settings.value(QStringLiteral("ocr/fileNameTemplate")).toString());
-    if (templateEdit->text().trimmed().isEmpty()) {
-        templateEdit->setText(QStringLiteral("{comic}_p{page}_{text}.png"));
-    }
-
-    const QString policy = settings.value(QStringLiteral("ocr/conflictPolicy"), QStringLiteral("rename")).toString();
-    const int policyIndex = conflictCombo->findData(policy);
-    conflictCombo->setCurrentIndex(policyIndex >= 0 ? policyIndex : 0);
-
-    const QString conversion = settings.value(QStringLiteral("ocr/autoConversion"), QStringLiteral("simplified")).toString();
-    {
-        const QSignalBlocker blocker(postProcessCombo);
-        const int conversionIndex = postProcessCombo->findData(conversion);
-        postProcessCombo->setCurrentIndex(conversionIndex >= 0 ? conversionIndex : 1);
-    }
-
-    // A size the user chose earlier wins over the application font; the range is
-    // clamped because the value comes from a settings file.
-    textFontSize = qBound(MinTextFontSize,
-                          settings.value(QStringLiteral("ocr/textFontSize"), textFontSize).toInt(),
-                          MaxTextFontSize);
-    applyTextFontSize();
-
-    const QSignalBlocker exitBlocker(exitAfterSaveBox);
-    exitAfterSaveBox->setChecked(settings.value(QStringLiteral("ocr/exitAfterSave"), false).toBool());
+    loadCaptureSettings();
 
     connect(outputEdit, &QLineEdit::editingFinished, this, [this] {
         saveCaptureSettings();
@@ -1098,6 +1165,9 @@ void Panel::resizeEvent(QResizeEvent *event)
 void Panel::showEvent(QShowEvent *event)
 {
     YACReader::Panels::FloatingPanel::showEvent(event);
+    // The library's Options dialog edits the same reader settings from another
+    // process; a panel kept alive between captures has to read them again.
+    loadCaptureSettings();
     refreshSaveButtonText();
 }
 

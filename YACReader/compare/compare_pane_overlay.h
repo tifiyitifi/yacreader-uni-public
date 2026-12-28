@@ -41,6 +41,7 @@ public:
     // mark, and pressed while this pane's page is marked for deletion.
     void setDeleteVisible(bool visible);
     void setDeleteMarked(bool marked);
+    void setSavedMarked(bool saved);
     void reposition();
 
     // Shared with the window-level title of a same-comic comparison, so the two cannot drift
@@ -65,6 +66,7 @@ private:
     void updateTitleText();
     void updateToolTip();
     void updateDeleteToolTip();
+    void updateMark();
 
     Viewer *pane = nullptr;
     Side side = Side::Left;
@@ -80,6 +82,7 @@ private:
     bool slotPressedWasBulb = true;
     bool slotHasPress = false;
     bool deleteMarked = false;
+    bool savedMarked = false;
 };
 
 }

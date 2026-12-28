@@ -1,6 +1,7 @@
 #include "dupl_panel_section.h"
 
 #include "dupl_settings_dialog.h"
+#include "wheel_guard.h"
 
 #include <QAction>
 #include <QCheckBox>
@@ -15,11 +16,13 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPainter>
+#include <QPainterPath>
 #include <QPixmap>
 #include <QScrollArea>
 #include <QSettings>
 #include <QSignalBlocker>
 #include <QSpinBox>
+#include <QTabWidget>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -169,11 +172,18 @@ Spin *makeSpin(QWidget *parent, int minimum, int maximum)
 
 // The glyph of a mark tile: what the button does to the pair, drawn as line art so it follows
 // the theme and stays sharp on a high-density screen. The pages are the same two rectangles in
-// every icon; the cross says what the mark is.
+// every icon; the cross says deletion, the check says keeping, and the line under the pair says
+// the mark covers the whole book.
 enum class MarkGlyph {
     Left,
     Right,
-    Both
+    Both,
+    SaveLeft,
+    SaveRight,
+    SaveBoth,
+    WholeLeft,
+    WholeRight,
+    WholeBoth
 };
 
 QPixmap markPixmap(MarkGlyph glyph, const QPalette &palette)
@@ -190,13 +200,27 @@ QPixmap markPixmap(MarkGlyph glyph, const QPalette &palette)
     painter.setPen(QPen(color, 1.5));
     painter.setBrush(Qt::NoBrush);
 
-    const QRectF leftPage(2.5, 5.0, 8.0, 14.0);
-    const QRectF rightPage(13.5, 5.0, 8.0, 14.0);
+    const QRectF leftPage(2.5, 4.0, 8.0, 13.0);
+    const QRectF rightPage(13.5, 4.0, 8.0, 13.0);
     const auto cross = [&painter](const QRectF &rect) {
         const QRectF inner = rect.adjusted(1.5, 1.5, -1.5, -1.5);
         painter.drawLine(inner.topLeft(), inner.bottomRight());
         painter.drawLine(inner.bottomLeft(), inner.topRight());
     };
+    const auto check = [&painter](const QRectF &rect) {
+        const QRectF inner = rect.adjusted(1.2, 1.2, -1.2, -1.2);
+        QPainterPath path;
+        path.moveTo(inner.left() + inner.width() * 0.10, inner.top() + inner.height() * 0.55);
+        path.lineTo(inner.left() + inner.width() * 0.42, inner.top() + inner.height() * 0.86);
+        path.lineTo(inner.left() + inner.width() * 0.92, inner.top() + inner.height() * 0.18);
+        painter.drawPath(path);
+    };
+    const bool whole = glyph == MarkGlyph::WholeLeft || glyph == MarkGlyph::WholeRight || glyph == MarkGlyph::WholeBoth;
+
+    if (glyph != MarkGlyph::Left && glyph != MarkGlyph::Right && glyph != MarkGlyph::Both)
+        painter.drawRect(leftPage);
+    if (glyph != MarkGlyph::Left && glyph != MarkGlyph::Right && glyph != MarkGlyph::Both)
+        painter.drawRect(rightPage);
 
     switch (glyph) {
     case MarkGlyph::Left:
@@ -215,6 +239,33 @@ QPixmap markPixmap(MarkGlyph glyph, const QPalette &palette)
         cross(leftPage);
         cross(rightPage);
         break;
+    case MarkGlyph::SaveLeft:
+        check(leftPage);
+        break;
+    case MarkGlyph::SaveRight:
+        check(rightPage);
+        break;
+    case MarkGlyph::SaveBoth:
+        check(leftPage);
+        check(rightPage);
+        break;
+    case MarkGlyph::WholeLeft:
+        check(leftPage);
+        break;
+    case MarkGlyph::WholeRight:
+        check(rightPage);
+        break;
+    case MarkGlyph::WholeBoth:
+        check(leftPage);
+        check(rightPage);
+        break;
+    }
+
+    if (whole) {
+        // A shelf under the two books: a page mark acts on the open page, a whole-book mark on
+        // every page of the book.
+        painter.drawLine(QPointF(4.5, 20.5), QPointF(20.5, 20.5));
+        painter.drawLine(QPointF(4.5, 22.5), QPointF(20.5, 22.5));
     }
 
     return pixmap;
@@ -356,6 +407,8 @@ void PanelSection::buildUi()
     settingsScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     settingsScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     settingsScroll->setWidget(content);
+    auto *wheelGuard = new WheelGuard(content);
+    wheelGuard->watch(content);
 
     rootLayout->addWidget(settingsScroll);
 
@@ -468,10 +521,32 @@ QWidget *PanelSection::buildActionArea()
     // other facts about them: it is the same question, and the mark actions below do not have
     // to make room for a line of text that changes with every page turn.
 
-    // The mark actions of AntiDupl's results panel: one tile per key, `1` `2` `3` in one row, so
-    // the strip is as wide as the panel and no cell stays empty. They act on the pair that is
-    // selected in the results table, or on the pages on screen when no row is chosen, and they
-    // stay pressed while their page carries the mark.
+    // The mark actions of AntiDupl's results panel: three rows of three tiles, top to bottom
+    // `7` `8` `9` for the whole books, `4` `5` `6` for keeping the pages, `1` `2` `3` for
+    // deleting them. Each row shares the width of the panel and no cell stays empty. The page
+    // keys act on the pair selected in the results table, or on the pages on screen when no row
+    // is chosen; the whole-book keys act on the left and right books. A tile stays pressed while
+    // its target carries its mark.
+    saveWholeLeftButton = makeMarkTile(area, QStringLiteral("duplMarkSaveWholeLeft"), MarkGlyph::WholeLeft,
+                                       QStringLiteral("7"),
+                                       tr("Mark the whole left comic to keep (7); press again to clear its keeps"));
+    saveWholeRightButton = makeMarkTile(area, QStringLiteral("duplMarkSaveWholeRight"), MarkGlyph::WholeRight,
+                                        QStringLiteral("8"),
+                                        tr("Mark the whole right comic to keep (8); press again to clear its keeps"));
+    saveWholeBothButton = makeMarkTile(area, QStringLiteral("duplMarkSaveWholeBoth"), MarkGlyph::WholeBoth,
+                                       QStringLiteral("9"),
+                                       tr("Mark both whole comics to keep (9); press again to clear their keeps"));
+
+    saveLeftButton = makeMarkTile(area, QStringLiteral("duplMarkSaveLeft"), MarkGlyph::SaveLeft,
+                                  QStringLiteral("4"),
+                                  tr("Mark the left page to keep (4); press again to clear the mark"));
+    saveRightButton = makeMarkTile(area, QStringLiteral("duplMarkSaveRight"), MarkGlyph::SaveRight,
+                                   QStringLiteral("5"),
+                                   tr("Mark the right page to keep (5); press again to clear the mark"));
+    saveBothButton = makeMarkTile(area, QStringLiteral("duplMarkSaveBoth"), MarkGlyph::SaveBoth,
+                                  QStringLiteral("6"),
+                                  tr("Mark both pages to keep (6); press again to clear the marks"));
+
     deleteLeftButton = makeMarkTile(area, QStringLiteral("duplMarkDeleteLeft"), MarkGlyph::Left,
                                     QStringLiteral("1"),
                                     tr("Mark the left page for deletion (1); press again to keep it"));
@@ -482,16 +557,25 @@ QWidget *PanelSection::buildActionArea()
                                     QStringLiteral("3"),
                                     tr("Mark both pages for deletion (3); press again to keep them"));
 
-    // Three columns that share the width of the panel: one row of keys, like the row of marks
-    // `1` `2` `3` on the keyboard, instead of a grid with an empty second cell.
-    auto *markRow = new QHBoxLayout;
-    markRow->setContentsMargins(0, 0, 0, 0);
-    markRow->setSpacing(6);
-    markRow->addWidget(deleteLeftButton, 1);
-    markRow->addWidget(deleteRightButton, 1);
-    markRow->addWidget(deleteBothButton, 1);
-    layout->addLayout(markRow);
+    const auto addTileRow = [&layout](QToolButton *first, QToolButton *second, QToolButton *third) {
+        auto *row = new QHBoxLayout;
+        row->setContentsMargins(0, 0, 0, 0);
+        row->setSpacing(6);
+        row->addWidget(first, 1);
+        row->addWidget(second, 1);
+        row->addWidget(third, 1);
+        layout->addLayout(row);
+    };
+    addTileRow(saveWholeLeftButton, saveWholeRightButton, saveWholeBothButton);
+    addTileRow(saveLeftButton, saveRightButton, saveBothButton);
+    addTileRow(deleteLeftButton, deleteRightButton, deleteBothButton);
 
+    connect(saveWholeLeftButton, &QToolButton::clicked, this, [this] { emit markRequested(MarkAction::SaveWholeLeft); });
+    connect(saveWholeRightButton, &QToolButton::clicked, this, [this] { emit markRequested(MarkAction::SaveWholeRight); });
+    connect(saveWholeBothButton, &QToolButton::clicked, this, [this] { emit markRequested(MarkAction::SaveWholeBoth); });
+    connect(saveLeftButton, &QToolButton::clicked, this, [this] { emit markRequested(MarkAction::SaveLeft); });
+    connect(saveRightButton, &QToolButton::clicked, this, [this] { emit markRequested(MarkAction::SaveRight); });
+    connect(saveBothButton, &QToolButton::clicked, this, [this] { emit markRequested(MarkAction::SaveBoth); });
     connect(deleteLeftButton, &QToolButton::clicked, this, [this] { emit markRequested(MarkAction::DeleteLeft); });
     connect(deleteRightButton, &QToolButton::clicked, this, [this] { emit markRequested(MarkAction::DeleteRight); });
     connect(deleteBothButton, &QToolButton::clicked, this, [this] { emit markRequested(MarkAction::DeleteBoth); });
@@ -509,44 +593,47 @@ QWidget *PanelSection::buildActionArea()
     historyRow->addWidget(redoButton, 1);
     layout->addLayout(historyRow);
 
-    // The merge is the one action that writes a file, so it gets a row of its own and a face
+    // The export is the one action that writes files, so it gets a row of its own and a face
     // that says what it will do instead of a one-word label.
-    mergeButton = new QToolButton(area);
-    mergeButton->setObjectName(QStringLiteral("duplMerge"));
-    mergeButton->setProperty("mergeTile", true);
-    mergeButton->setToolTip(tr("Write both comics as one new file, without the pages marked for deletion. "
-                               "Each group is ordered around its locked pair: earlier pages first, then "
-                               "later ones, and the left page of a pair before the right one."));
-    mergeButton->setFocusPolicy(Qt::NoFocus);
-    mergeButton->setCursor(Qt::PointingHandCursor);
-    mergeButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    exportButton = new QToolButton(area);
+    exportButton->setObjectName(QStringLiteral("duplExport"));
+    exportButton->setProperty("mergeTile", true);
+    exportButton->setToolTip(tr("Choose one merged archive or two separate archives, and export only the pages "
+                                "marked to keep or every page not marked for deletion. Each archive has its own "
+                                "folder and file name."));
+    exportButton->setFocusPolicy(Qt::NoFocus);
+    exportButton->setCursor(Qt::PointingHandCursor);
+    exportButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
     // The row is the width of the panel: QToolButton keeps its size hint otherwise.
-    mergeButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    mergeButton->setFixedHeight(60);
-    auto *mergeLayout = new QVBoxLayout(mergeButton);
-    mergeLayout->setContentsMargins(8, 5, 8, 5);
-    mergeLayout->setSpacing(1);
-    auto *mergeTitle = new QLabel(tr("Merge the pages that are left into a new archive"), mergeButton);
-    mergeTitle->setObjectName(QStringLiteral("duplMergeTitle"));
-    mergeTitle->setAlignment(Qt::AlignCenter);
-    mergeTitle->setAttribute(Qt::WA_TransparentForMouseEvents, true);
-    mergeTitle->setFocusPolicy(Qt::NoFocus);
-    QFont mergeFont = mergeTitle->font();
-    mergeFont.setPixelSize(11);
-    mergeTitle->setFont(mergeFont);
-    auto *mergeHint = new QLabel(tr("Locked pair first: earlier \u2192 later, left \u2192 right"), mergeButton);
-    mergeHint->setObjectName(QStringLiteral("duplMergeHint"));
-    mergeHint->setProperty("role", QStringLiteral("hint"));
-    mergeHint->setAlignment(Qt::AlignCenter);
-    mergeHint->setAttribute(Qt::WA_TransparentForMouseEvents, true);
-    mergeHint->setFocusPolicy(Qt::NoFocus);
-    QFont hintFont = mergeHint->font();
+    exportButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    exportButton->setFixedHeight(60);
+    auto *exportLayout = new QVBoxLayout(exportButton);
+    exportLayout->setContentsMargins(8, 5, 8, 5);
+    exportLayout->setSpacing(1);
+    auto *exportTitle = new QLabel(tr("Export marked pages"), exportButton);
+    exportTitle->setObjectName(QStringLiteral("duplExportTitle"));
+    exportTitle->setAlignment(Qt::AlignCenter);
+    exportTitle->setAttribute(Qt::WA_TransparentForMouseEvents, true);
+    exportTitle->setFocusPolicy(Qt::NoFocus);
+    QFont exportFont = exportTitle->font();
+    exportFont.setPixelSize(11);
+    exportTitle->setFont(exportFont);
+    auto *exportHint = new QLabel(tr("One archive or two \u00b7 one folder and file name each"), exportButton);
+    exportHint->setObjectName(QStringLiteral("duplExportHint"));
+    exportHint->setProperty("role", QStringLiteral("hint"));
+    exportHint->setAlignment(Qt::AlignCenter);
+    // The panel can be narrower than this one-line hint; wrap it inside the tile instead of
+    // cutting the ends off.
+    exportHint->setWordWrap(true);
+    exportHint->setAttribute(Qt::WA_TransparentForMouseEvents, true);
+    exportHint->setFocusPolicy(Qt::NoFocus);
+    QFont hintFont = exportHint->font();
     hintFont.setPixelSize(9);
-    mergeHint->setFont(hintFont);
-    mergeLayout->addWidget(mergeTitle);
-    mergeLayout->addWidget(mergeHint);
-    connect(mergeButton, &QToolButton::clicked, this, &PanelSection::mergeRequested);
-    layout->addWidget(mergeButton);
+    exportHint->setFont(hintFont);
+    exportLayout->addWidget(exportTitle);
+    exportLayout->addWidget(exportHint);
+    connect(exportButton, &QToolButton::clicked, this, &PanelSection::exportRequested);
+    layout->addWidget(exportButton);
 
     // Under the merge: the export it last wrote, and the way to its folder. The line is quiet
     // until there is a file, but the button is usable as soon as both panes have a comic: the
@@ -683,6 +770,11 @@ void PanelSection::buildGroupsHeader(QVBoxLayout *layout)
     row->addWidget(hint, 1);
 
     groupsLayout->addWidget(header);
+    groupsTabs = new QTabWidget(groupsGroup);
+    groupsTabs->setObjectName(QStringLiteral("duplGroupsTabs"));
+    groupsTabs->setFocusPolicy(Qt::NoFocus);
+    groupsTabs->setDocumentMode(true);
+    groupsLayout->addWidget(groupsTabs);
     layout->addWidget(groupsGroup);
 }
 
@@ -729,12 +821,13 @@ void PanelSection::setProgress(int decoded, int totalPages)
 }
 
 void PanelSection::setRows(const QVector<PanelRow> &rows, ViewMode viewMode, int skippedPages,
-                           bool stale, int deletedPages)
+                           bool stale, int deletedPages, int savedPages)
 {
     this->rows = rows;
     lastViewMode = viewMode;
     this->skipped = skippedPages;
     this->deletedPages = deletedPages;
+    this->savedPages = savedPages;
     hasResult = true;
     setStale(stale);
     updateSummary();
@@ -746,8 +839,9 @@ void PanelSection::clearResult()
     rows.clear();
     skipped = 0;
     deletedPages = 0;
+    savedPages = 0;
     hasResult = false;
-    setMergeEnabled(false);
+    setExportEnabled(false);
     setStale(false);
     if (hadResult) {
         updateSummary();
@@ -763,12 +857,12 @@ void PanelSection::setNotice(const QString &notice)
     updateSummary();
 }
 
-void PanelSection::setMergedFile(const QString &path)
+void PanelSection::setExportedFiles(const QStringList &paths)
 {
-    if (mergedPath == path)
+    if (exportedPaths == paths)
         return;
 
-    mergedPath = path;
+    exportedPaths = paths;
     updateMergedFile();
 }
 
@@ -786,15 +880,15 @@ void PanelSection::updateMergedFile()
     if (mergedHint == nullptr || openMergedButton == nullptr)
         return;
 
-    if (mergedPath.isEmpty()) {
+    if (exportedPaths.isEmpty()) {
         if (exportFolderAvailable) {
-            // No merge yet, but the folder the new comic would go to exists even now. The line
+            // No export yet, but the folder the new files would go to exists even now. The line
             // says so without pretending there is a file; the window resolves which folder it
             // is, and asks when the two comics are not together.
-            mergedHint->setText(tr("Not exported yet: the folder of the new comic can be opened"));
+            mergedHint->setText(tr("Not exported yet: the folder of the new files can be opened"));
             mergedHint->show();
             openMergedButton->setEnabled(true);
-            openMergedButton->setToolTip(tr("Open the folder the new comic would be written to; "
+            openMergedButton->setToolTip(tr("Open the folder the new files would be written to; "
                                             "when the two comics are in different folders, the reader asks which one"));
         } else {
             mergedHint->clear();
@@ -805,17 +899,30 @@ void PanelSection::updateMergedFile()
         return;
     }
 
-    const QFileInfo file(mergedPath);
-    if (file.exists()) {
-        mergedHint->setText(tr("Exported: %1").arg(file.fileName()));
+    QStringList present;
+    QStringList missing;
+    bool anyFolder = false;
+    for (const QString &path : exportedPaths) {
+        const QFileInfo file(path);
+        if (file.exists())
+            present.append(file.fileName());
+        else
+            missing.append(file.fileName());
+        anyFolder = anyFolder || file.absoluteDir().exists();
+    }
+
+    if (missing.isEmpty()) {
+        mergedHint->setText(tr("Exported: %1").arg(present.join(QStringLiteral(", "))));
         openMergedButton->setEnabled(true);
-        openMergedButton->setToolTip(tr("Show %1 in its folder").arg(file.fileName()));
+        openMergedButton->setToolTip(present.size() == 1
+                                             ? tr("Show %1 in its folder").arg(present.first())
+                                             : tr("Open the folder of the exported files"));
     } else {
-        // The file was moved or deleted after the merge: the folder is still worth opening, and
+        // A file was moved or deleted after the export: the folder is still worth opening, and
         // the line says why the file itself will not be selected.
-        mergedHint->setText(tr("The exported file is gone: %1").arg(file.fileName()));
-        openMergedButton->setEnabled(file.absoluteDir().exists());
-        openMergedButton->setToolTip(tr("Open the folder the merged comic was written to"));
+        mergedHint->setText(tr("The exported file is gone: %1").arg(missing.join(QStringLiteral(", "))));
+        openMergedButton->setEnabled(anyFolder);
+        openMergedButton->setToolTip(tr("Open the folder the exported files were written to"));
     }
     mergedHint->show();
 }
@@ -892,9 +999,17 @@ void PanelSection::setResultsView(QWidget *view)
         return;
 
     resultsView = view;
-    // In the groups frame, under its header: the table is what the frame is about, so the
-    // frame closes under the last row of the table.
-    groupsLayout->addWidget(view);
+    // In the groups frame, under its header: the table is one tab beside the merge preview.
+    groupsTabs->addTab(view, tr("Pairs"));
+}
+
+void PanelSection::setMergePreviewView(QWidget *view)
+{
+    if (view == nullptr || view == mergePreviewView || groupsTabs == nullptr)
+        return;
+
+    mergePreviewView = view;
+    groupsTabs->addTab(view, tr("Merge preview"));
 }
 
 void PanelSection::setPairState(const QString &text)
@@ -931,7 +1046,9 @@ void PanelSection::updateStaleColor()
 
 void PanelSection::refreshMarkIcons()
 {
-    for (QToolButton *button : { deleteLeftButton, deleteRightButton, deleteBothButton }) {
+    for (QToolButton *button : { saveWholeLeftButton, saveWholeRightButton, saveWholeBothButton,
+                                 saveLeftButton, saveRightButton, saveBothButton,
+                                 deleteLeftButton, deleteRightButton, deleteBothButton }) {
         if (button == nullptr)
             continue;
 
@@ -944,30 +1061,39 @@ void PanelSection::refreshMarkIcons()
     }
 }
 
-void PanelSection::setMarkStates(bool canMark, bool leftMarked, bool rightMarked, bool bothMarked,
+void PanelSection::setMarkStates(bool canMark,
+                                 bool leftDeleted, bool rightDeleted, bool bothDeleted,
+                                 bool leftSaved, bool rightSaved, bool bothSaved,
+                                 bool leftWholeSaved, bool rightWholeSaved, bool bothWholeSaved,
                                  bool canUndo, bool canRedo)
 {
-    if (markEnabled == canMark && undoEnabled == canUndo && redoEnabled == canRedo && this->leftMarked == leftMarked && this->rightMarked == rightMarked && this->bothMarked == bothMarked) {
+    if (markEnabled == canMark && undoEnabled == canUndo && redoEnabled == canRedo && this->leftMarked == leftDeleted && this->rightMarked == rightDeleted && this->bothMarked == bothDeleted && this->leftSaved == leftSaved && this->rightSaved == rightSaved && this->bothSaved == bothSaved && this->leftWholeSaved == leftWholeSaved && this->rightWholeSaved == rightWholeSaved && this->bothWholeSaved == bothWholeSaved) {
         return;
     }
 
     markEnabled = canMark;
     undoEnabled = canUndo;
     redoEnabled = canRedo;
-    this->leftMarked = leftMarked;
-    this->rightMarked = rightMarked;
-    this->bothMarked = bothMarked;
+    this->leftMarked = leftDeleted;
+    this->rightMarked = rightDeleted;
+    this->bothMarked = bothDeleted;
+    this->leftSaved = leftSaved;
+    this->rightSaved = rightSaved;
+    this->bothSaved = bothSaved;
+    this->leftWholeSaved = leftWholeSaved;
+    this->rightWholeSaved = rightWholeSaved;
+    this->bothWholeSaved = bothWholeSaved;
     updateMarkButtons();
 }
 
-void PanelSection::setMergeEnabled(bool enabled)
+void PanelSection::setExportEnabled(bool enabled)
 {
-    if (mergeEnabled == enabled)
+    if (exportEnabled == enabled)
         return;
 
-    mergeEnabled = enabled;
-    if (mergeButton != nullptr)
-        mergeButton->setEnabled(mergeEnabled);
+    exportEnabled = enabled;
+    if (exportButton != nullptr)
+        exportButton->setEnabled(exportEnabled);
 }
 
 int PanelSection::visiblePairCount() const
@@ -997,11 +1123,17 @@ void PanelSection::updateMarkButtons()
     setTile(deleteLeftButton, leftMarked);
     setTile(deleteRightButton, rightMarked);
     setTile(deleteBothButton, bothMarked);
+    setTile(saveLeftButton, leftSaved);
+    setTile(saveRightButton, rightSaved);
+    setTile(saveBothButton, bothSaved);
+    setTile(saveWholeLeftButton, leftWholeSaved);
+    setTile(saveWholeRightButton, rightWholeSaved);
+    setTile(saveWholeBothButton, bothWholeSaved);
 
-    // The merge needs both books and a run behind them, not a pressed tile: the window owns
-    // that rule and tells the tile through setMergeEnabled().
-    if (mergeButton != nullptr)
-        mergeButton->setEnabled(mergeEnabled);
+    // The export needs both books and at least one page that is not deleted, not a run behind
+    // them: the window owns that rule and tells the tile through setExportEnabled().
+    if (exportButton != nullptr)
+        exportButton->setEnabled(exportEnabled);
     // The history of the marks belongs to the window: each arrow follows its stack.
     if (undoButton != nullptr)
         undoButton->setEnabled(undoEnabled);
@@ -1040,6 +1172,8 @@ void PanelSection::updateSummary()
         text += QStringLiteral("  \u00b7  ") + tr("%1 skipped").arg(skipped);
     if (deletedPages > 0)
         text += QStringLiteral("  \u00b7  ") + tr("%1 to delete").arg(deletedPages);
+    if (savedPages > 0)
+        text += QStringLiteral("  \u00b7  ") + tr("%1 to keep").arg(savedPages);
     if (stale)
         text += QStringLiteral("  \u00b7  ") + tr("out of date");
 

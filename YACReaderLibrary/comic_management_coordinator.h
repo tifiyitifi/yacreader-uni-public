@@ -71,6 +71,8 @@ public:
     bool isUnifiedSearch() const;
     // the Trash page of the unified list is on screen
     bool isTrashPage() const;
+    // the current Trash selection can be moved to the computer's recycle bin
+    bool canRecycleSelectedComics() const;
     void setUnifiedSearchActiveProvider(std::function<bool()> provider);
     void setHistoryPageProvider(HistoryPageProvider provider);
     std::optional<qulonglong> shownReadingListId() const;
@@ -105,8 +107,10 @@ public slots:
     void assignNumbers();
     void deleteMetadataFromSelectedComics();
     void deleteSelectedComics();
-    // Trash page: the comics waiting in `trash` can be restored or erased for good
+    // Trash page: the comics waiting in `trash` can be restored, sent to the computer's
+    // recycle bin, or erased for good
     void restoreSelectedComics();
+    void recycleSelectedComics();
     void permanentlyDeleteSelectedComics();
     void saveSelectedCoversTo();
     void setCustomCover(const ComicRowId &row, const QString &imagePath);

@@ -466,7 +466,7 @@ LibraryMaintenanceLock::LibraryMaintenanceLock(const QString &libraryPath)
 
 LibraryMaintenanceLock::~LibraryMaintenanceLock() = default;
 
-bool LibraryMaintenanceLock::tryLockFile(QLockFile &lock, bool removeStaleLock)
+bool LibraryMaintenanceLock::tryLockFile(QLockFile &lock, bool removeStaleLock, int timeoutMs)
 {
     const auto path = lock.fileName();
     // recovery cannot remove a folder, so it must never be reported as contention
@@ -475,7 +475,8 @@ bool LibraryMaintenanceLock::tryLockFile(QLockFile &lock, bool removeStaleLock)
         failedLockPath = path;
         return false;
     }
-    if (lock.tryLock())
+    const bool locked = timeoutMs > 0 ? lock.tryLock(timeoutMs) : lock.tryLock();
+    if (locked)
         return true;
     lastError = lock.error();
     failedLockPath = path;
@@ -515,6 +516,24 @@ bool LibraryMaintenanceLock::tryLock(bool removeStaleLock)
     if (!tryLockFile(*maintenanceLock, removeStaleLock))
         return false;
     if (!tryLockFile(*legacyRepairLock, removeStaleLock)) {
+        maintenanceLock->unlock();
+        return false;
+    }
+    return true;
+}
+
+bool LibraryMaintenanceLock::tryLockFor(int timeoutMs)
+{
+    expectedLocks.clear();
+    observedLocks.clear();
+    recoveryError.clear();
+    failedLockPath.clear();
+    lastError = QLockFile::NoError;
+    currentHolderInfo.clear();
+    currentHolderIsRunning = false;
+    if (!tryLockFile(*maintenanceLock, false, timeoutMs))
+        return false;
+    if (!tryLockFile(*legacyRepairLock, false)) {
         maintenanceLock->unlock();
         return false;
     }

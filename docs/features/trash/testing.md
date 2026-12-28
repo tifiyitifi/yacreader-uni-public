@@ -25,8 +25,14 @@ comic row before either delete policy starts.
 there is no "do not show this again" and that the question comes back,
 `theDeleteKeyAnswersANormalDeletion` and `theDeleteKeyAnswersAPermanentDeletion`
 check the key, `aHeldDeleteKeyDoesNotAnswer` checks that its auto-repeat does not
-answer it, and `theArrowKeysMoveTheFocusToCancel` checks that Right reaches
-**No** and Enter then cancels.
+answer it, `theArrowKeysMoveTheFocusToCancel` checks that Right reaches
+**No** and Enter then cancels, `aRecycleTrashDeletionAsksWithNoInFocus` checks the
+computer-recycle-bin question asks every time, has no checkbox and opens on **No**,
+`aPermanentTrashDeletionNamesWhatCannotBeRecovered` checks the permanent
+question's wording and default, and
+`aSelectionInOneFolderAsksTheFileManagerOnce` checks that **Open containing
+folder** has one reveal target per folder and prefers an existing file over a
+missing one.
 
 `unified_library_test` holds the read of the trash without a window:
 `leavesOutDeletedComicsWhoseFileIsGone` keeps a row with no file out of the page,
@@ -38,8 +44,9 @@ recorded path and the recorded path is the fallback,
 `isOrderCurrent()`, `anInvalidatedBuildIsNotTheCurrentOrder` checks that a build
 invalidated while it runs does not stamp its order current,
 `aSearchCancelledAfterItFinishedIsNotDelivered` checks that a result already read
-is dropped when the search is cancelled, and `buildsTheRestoreDirectoriesOfTheTrash`
-checks the nested and flat rows with their counts.
+is dropped when the search is cancelled, `buildsTheRestoreDirectoriesOfTheTrash`
+checks the nested and flat rows with their counts, and `recycleIsOfferedOnlyOnTrashRows`
+checks that the recycle action is supported only on rows of the Trash.
 
 `library_window_test` holds the page:
 `theTrashIsNotAnnouncedEmptyWhileItIsRead` opens the Trash from the all-libraries
@@ -53,12 +60,21 @@ out; `allItemsLeavesTheLibraryNarrowingOfTheTrash` checks that All items shows t
 waiting comics of every library again after a library row narrowed the page;
 `aClearedSearchDoesNotComeBackAfterARebuild` checks that a build finishing after
 the search field was cleared does not show the cleared search again;
-`pinnedEntriesOfferTheirOwnContextMenu` checks that a pinned entry never
-receives the library commands.
+`theTrashContextMenuOffersBothDeletions` checks that the Trash page right-click menu
+offers both the computer recycle bin and the permanent deletion with no shortcut,
+omits the warning-only Delete entry, and keeps a waiting comic when the recycle
+confirmation is cancelled; `theComicsContextMenuKeepsTheUsualDeleteEntry` checks that
+the other pages keep their usual Delete entry; `pinnedEntriesOfferTheirOwnContextMenu`
+checks that a pinned entry never receives the library commands.
 
 `unified_library_test` also holds the panel plan without a window:
 `theTrashPageKeepsTheDirectoriesPanel` keeps the Trash on the directories model
 for the path tree and the flat list, including the single-library scope.
+`library_window_test` holds the folder panel's refresh after a scan:
+`aCopyFolderUpdateRefreshesTheAllLibrariesDirectoryPanel` adds a folder to a
+library while another library's model is loaded, runs the folder scan the
+reader requests for a copy, and checks the new directory row appears in the
+all-libraries panel without reopening the window.
 
 ## Manual
 
@@ -92,5 +108,11 @@ names it), with the delete policy on **Move to the trash of its library**:
 9. Restore it: it leaves the Trash and is back in its folder.
 10. Delete it into the Trash again and press Shift+Delete: the row and the file
     under `<library>/.yacreaderunilibrary/trash` are gone.
-11. Set the delete policy to the system recycle bin, delete another comic: it
+11. Delete another comic into the Trash, right-click it there: the menu shows
+    **Delete to the computer recycle bin** and **Delete permanently (cannot be
+    recovered)**, and not the old Delete entry. Cancel the recycle question: the
+    comic stays. Choose **Delete to the computer recycle bin** and accept: the row
+    leaves the Trash and the file is in the computer's recycle bin. Repeat with
+    **Delete permanently (cannot be recovered)**: the row and file are gone.
+12. Set the delete policy to the system recycle bin, delete another comic: it
     does not appear in the Trash, and the system owns the file.

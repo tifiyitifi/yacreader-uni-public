@@ -1,5 +1,6 @@
 #include "webtoon_cache.h"
 
+#include "webtoon_cache_storage.h"
 #include "webtoon_detector.h"
 #include "webtoon_measurement_log.h"
 
@@ -8,7 +9,6 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QStandardPaths>
 
 namespace Webtoon {
 namespace {
@@ -53,7 +53,7 @@ void trim()
 
 QString Cache::directory()
 {
-    return QDir(QStandardPaths::writableLocation(QStandardPaths::CacheLocation)).filePath("webtoon");
+    return YACReader::WebtoonCache::directory();
 }
 
 QString Cache::keyFor(const QString &comicPath)
@@ -198,12 +198,7 @@ void Cache::remove(const QString &comicPath)
 
 void Cache::clear()
 {
-    QDir dir(directory());
-    const QFileInfoList entries = dir.entryInfoList(QStringList { "*.bin", "*.cuts.txt" }, QDir::Files);
-    for (const QFileInfo &entry : entries) {
-        QFile::remove(entry.absoluteFilePath());
-    }
-    MeasurementLog::clear();
+    YACReader::WebtoonCache::clear();
 }
 
 } // namespace Webtoon

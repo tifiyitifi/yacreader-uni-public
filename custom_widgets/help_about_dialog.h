@@ -11,6 +11,7 @@ class QTabWidget;
 class QTextBrowser;
 class QPushButton;
 class QShowEvent;
+class UpdateCheckController;
 
 class HelpAboutDialog : public QDialog, protected Themable
 {
@@ -40,6 +41,8 @@ private:
     // spread-join: reader-only tab with the limitations that were left alone.
     QTextBrowser *knownIssuesText = nullptr;
     QPushButton *changelogButton = nullptr;
+    QPushButton *updateCheckButton = nullptr;
+    UpdateCheckController *updateCheckController = nullptr;
     QString fileToString(const QString &path);
     void loadSystemInfo();
     void loadFeatureGuide();

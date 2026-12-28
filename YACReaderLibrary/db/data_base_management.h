@@ -73,6 +73,9 @@ public:
     // true is an explicit recovery request, after confirming no other machine
     // is using the library. Reuse this object to detect ownership changes.
     bool tryLock(bool removeStaleLock = false);
+    // Waits up to timeoutMs for the lock before failing, so a short operation that
+    // started just before a scan can run after it instead of racing it.
+    bool tryLockFor(int timeoutMs);
     QLockFile::LockError error() const;
     QString errorString() const;
     QString holderInfo() const;
@@ -81,7 +84,7 @@ public:
     LibraryMaintenanceLockFailure failure() const;
 
 private:
-    bool tryLockFile(QLockFile &lock, bool removeStaleLock);
+    bool tryLockFile(QLockFile &lock, bool removeStaleLock, int timeoutMs = 0);
     QByteArray captureLockInfo(QLockFile &lock);
 
     std::unique_ptr<QLockFile> maintenanceLock;

@@ -17,6 +17,12 @@ qt_add_executable(compare_dupl_test
     ${PROJECT_SOURCE_DIR}/YACReader/compare/dupl/dupl_matcher.h
     ${PROJECT_SOURCE_DIR}/YACReader/compare/dupl/dupl_merge.cpp
     ${PROJECT_SOURCE_DIR}/YACReader/compare/dupl/dupl_merge.h
+    ${PROJECT_SOURCE_DIR}/YACReader/compare/dupl/dupl_export.cpp
+    ${PROJECT_SOURCE_DIR}/YACReader/compare/dupl/dupl_export.h
+    ${PROJECT_SOURCE_DIR}/YACReader/compare/dupl/dupl_export_settings.cpp
+    ${PROJECT_SOURCE_DIR}/YACReader/compare/dupl/dupl_export_settings.h
+    ${PROJECT_SOURCE_DIR}/YACReader/compare/dupl/dupl_export_plan.cpp
+    ${PROJECT_SOURCE_DIR}/YACReader/compare/dupl/dupl_export_plan.h
     ${PROJECT_SOURCE_DIR}/YACReader/compare/dupl/dupl_results_model.cpp
     ${PROJECT_SOURCE_DIR}/YACReader/compare/dupl/dupl_results_model.h
     ${PROJECT_SOURCE_DIR}/YACReader/compare/dupl/dupl_settings.cpp

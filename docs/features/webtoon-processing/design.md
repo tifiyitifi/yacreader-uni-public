@@ -1045,6 +1045,28 @@ the stored switch, and both resume the walk where it stopped.
 The panel keeps no numeric cutting rule: page aspect, smallest drawing, band
 drift, width tolerance and the gap rules live in `Options > Webtoon` only.
 
+`common/reader_settings.*` is also the shared reader of those Options keys.
+`loadWebtoonProcessingSettings()` reads the thirteen editable keys with the
+defaults above and clamps the numeric ranges; an unknown gap or margin mode is
+the default, and the remembered `WEBTOON_CUT_UNSAVED_ANSWER` is exposed only as
+a read-only boolean for the hint. `saveWebtoonProcessingSettings()` normalizes
+both sides and writes only keys changed from the baseline.
+`withRecommendedWebtoonCuttingSettings()` resets the seven cutting fields the
+reader's Restore button writes and leaves the percent margin, overhang, save
+key and jump fields alone.
+
+The library Options Reader page duplicates the reader's Webtoon processing
+group with the same labels and tooltips, loads the snapshot when shown and
+saves changed keys only. Restore updates the controls and waits for Save;
+Cancel writes nothing. The reader's own Options page keeps its immediate
+writes and its cleanup of retired keys. `common/webtoon_cache_storage.*`
+owns the reader's cache directory and file removal (`*.bin`, `*.cuts.txt`,
+`*.measure`). It resolves the reader's cache folder from either application:
+the reader's own `CacheLocation` is used as it is, and the library replaces the
+application component of its `CacheLocation` with the reader's application name
+instead of clearing its own empty cache folder. `Webtoon::Cache::clear()` and
+the library's Clear slice cache button both call it; it writes no setting.
+
 
 ## The reading position of a sliced webtoon
 
@@ -1057,7 +1079,10 @@ and slicing versions. `MainWindowViewer::storeWebtoonPosition` writes that row
 to `webtoon_position` (0-based numbers, `DB_VERSION 10.10.8`) on close and on a
 one-second debounced turn; the row is independent of the measurement storage
 setting, and clearing it is the fallback whenever the view is not on sliced
-pages.
+pages. `MainWindowViewer` remembers whether the open book actually loaded a
+row (`webtoonPositionStored`, from `storedWebtoonPosition`): a page manga that
+had none skips the database entirely on its turns, while a book that had one
+still clears it once when it stops being a sliced webtoon.
 
 `Render::setStoredWebtoonPosition` receives the row before the comic opens.
 `startWebtoonAnalysis` records whether the open adopted storage and points

@@ -568,6 +568,28 @@ Render::Render()
     // One worker for the pages a jump needs: the sequential loader keeps the
     // archive for the whole book, this one opens a page on its own.
     webtoonLoadPool.setMaxThreadCount(1);
+    // spread-join: the scan starts after the page on screen has had its turn and
+    // yields whenever a page is being decoded or turned. The timer only decides
+    // when the next look is allowed; the scan itself still reads the pages in
+    // order, so its verdicts and its resume point do not change.
+    spreadStatePool.setMaxThreadCount(1);
+    spreadScanDelayTimer = new QTimer(this);
+    spreadScanDelayTimer->setSingleShot(true);
+    connect(spreadScanDelayTimer, &QTimer::timeout, this, [this] {
+        if (!spreadScanDeferred) {
+            return;
+        }
+        if (!spreadScanActive() || !hasLoadedComic() || pagesReady.isEmpty()) {
+            spreadScanDeferred = false;
+            return;
+        }
+        if (anyPageRenderRunning()) {
+            spreadScanDelayTimer->start(40);
+            return;
+        }
+        spreadScanDeferred = false;
+        requestSpreadScan();
+    });
     connect(webtoonScanner, &Webtoon::Scanner::pairMeasured, this, [this](int pair, int seam) {
         if (webtoonDetectionDone) {
             // After the decision the sampler only learns the seams around the
@@ -590,6 +612,10 @@ Render::Render()
 
 Render::~Render()
 {
+    // A queued scan snapshot may still be writing to the store: finish it while
+    // the key and the snapshot it captured are still alive, before the members
+    // are destroyed.
+    spreadStatePool.waitForDone();
     for (auto *pr : std::as_const(pageRenders)) {
         if (pr != nullptr && pr->wait()) {
             delete pr;
@@ -845,13 +871,45 @@ void Render::setRotation(int degrees)
 // as well as double page mode: a detected spread is drawn as one picture in
 // both, and a step crosses the two pages it is made of. Continuous scroll is
 // excluded here because it has its own pipeline.
-bool Render::spreadJoinActive() const
+bool Render::spreadPairingContext() const
 {
     // webtoon: horizontal pairing and vertical slicing are two readings of the
     // same page, so a comic recognised as a webtoon never joins spreads, even
     // when slicing is switched off. `webtoonDetected` is the classification and
-    // is decided for every book, whatever the slicing switch says.
-    return spreadJoinEnabled && !spreadJoinSuspended && !continuousMode && !webtoonDetected;
+    // is decided for every book, whatever the slicing switch says. The comparison
+    // panes and the page-mark mode also keep a spread off the page.
+    return spreadJoinAllowed && !continuousMode && !webtoonDetected;
+}
+
+bool Render::spreadAutomaticJoinActive() const
+{
+    return spreadPairingContext() && spreadJoinEnabled && !spreadJoinSuspended;
+}
+
+bool Render::hasManualSpreadJoin() const
+{
+    for (auto it = spreadOverrides.constBegin(); it != spreadOverrides.constEnd(); ++it) {
+        if (it.value().continuous) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// The automatic switch gates the scan's verdicts only. A pair the reader joined
+// by hand is their own and stays on the page while the switch is off.
+bool Render::spreadJoinActive() const
+{
+    return spreadAutomaticJoinActive() || (spreadPairingContext() && hasManualSpreadJoin());
+}
+
+// The scan belongs to the automatic switch of the reading mode on screen. The
+// two modes share the stored measurement, but a mode whose join is off never
+// asks for the scan on its own just because the other mode's switch is on.
+bool Render::spreadAutomaticScanRequested() const
+{
+    const bool modeSwitch = continuousMode ? spreadJoinContinuousEnabled : spreadJoinEnabled;
+    return spreadJoinAllowed && modeSwitch && !spreadJoinSuspended;
 }
 
 // The scan feeds both switches: continuous scroll reads the same analysis, it
@@ -870,7 +928,7 @@ bool Render::spreadScanActive() const
     if (pageCount > 0 && spreadScannedThrough + 1 >= pageCount) {
         return false;
     }
-    return (spreadJoinEnabled || spreadJoinContinuousEnabled) && !spreadJoinSuspended;
+    return spreadAutomaticScanRequested();
 }
 
 bool Render::currentPairIsJoinedSpread() const
@@ -880,7 +938,7 @@ bool Render::currentPairIsJoinedSpread() const
 
 bool Render::pageStartsJoinedSpread(int page) const
 {
-    if (!spreadJoinActive()) {
+    if (!spreadPairingContext()) {
         return false;
     }
     // page-edit: a preview that drops one half of a spread cannot compose the
@@ -891,12 +949,15 @@ bool Render::pageStartsJoinedSpread(int page) const
     if (const auto it = spreadOverrides.constFind(page); it != spreadOverrides.constEnd()) {
         return it.value().continuous;
     }
+    if (!spreadAutomaticJoinActive()) {
+        return false;
+    }
     return page >= 0 && page < spreadAnalyses.size() && spreadAnalyses.at(page).continuous;
 }
 
 bool Render::pageEndsJoinedSpread(int page) const
 {
-    if (!spreadJoinActive()) {
+    if (!spreadPairingContext()) {
         return false;
     }
     if ((!visiblePages.isEmpty() && !pageVisible(page)) || (!visiblePages.isEmpty() && !pageVisible(page - 1))) {
@@ -905,6 +966,9 @@ bool Render::pageEndsJoinedSpread(int page) const
     const int pair = page - 1;
     if (const auto it = spreadOverrides.constFind(pair); it != spreadOverrides.constEnd()) {
         return it.value().continuous;
+    }
+    if (!spreadAutomaticJoinActive()) {
+        return false;
     }
     return pair >= 0 && pair < spreadAnalyses.size() && spreadAnalyses.at(pair).continuous;
 }
@@ -916,7 +980,16 @@ bool Render::hasSpreadOverride(int pair) const
 
 QVector<SpreadJoin::SpreadAnalysis> Render::effectiveSpreadAnalysisList() const
 {
-    QVector<SpreadJoin::SpreadAnalysis> effective = spreadAnalyses;
+    const int pairCount = qMax(0, totalSourcePages() - 1);
+    QVector<SpreadJoin::SpreadAnalysis> effective(pairCount);
+    if (!spreadJoinAllowed || webtoonDetected) {
+        return effective;
+    }
+    if (spreadJoinContinuousEnabled) {
+        for (int pair = 0; pair < pairCount && pair < spreadAnalyses.size(); ++pair) {
+            effective[pair] = spreadAnalyses.at(pair);
+        }
+    }
     for (auto it = spreadOverrides.constBegin(); it != spreadOverrides.constEnd(); ++it) {
         const int pair = it.key();
         if (pair >= 0 && pair < effective.size()) {
@@ -991,6 +1064,11 @@ void Render::loadStoredSpreadState()
 
 bool Render::saveSpreadScanState(bool force)
 {
+    // A forced save (closing, switching comic, rescanning) waits for every queued snapshot
+    // before it decides anything: an earlier write must not land after this one.
+    if (force) {
+        spreadStatePool.waitForDone();
+    }
     if (!hasStoredSpreadState || spreadScannedThrough < 0 || comicPath.isEmpty()) {
         return true;
     }
@@ -1002,6 +1080,34 @@ bool Render::saveSpreadScanState(bool force)
     storedSpreadState.scannedThrough = spreadScannedThrough;
     storedSpreadState.aborted = spreadScanAborted;
     spreadStoreKey.comicPath = comicPath;
+    if (!force) {
+        // The prefix write is a burst between pages; encoding the whole prefix
+        // and committing it on the GUI thread made the scan pause in plain sight.
+        // One worker keeps the snapshots in order and only ever touches its own
+        // copy of the key and the state. The vectors are copied out explicitly:
+        // a plain struct copy shares their storage, and the next page result
+        // would then deep-copy the whole prefix on the GUI thread just to detach
+        // from the snapshot the worker is reading.
+        const SpreadJoin::SpreadStoreKey key = spreadStoreKey;
+        SpreadJoin::ScanState snapshot = storedSpreadState;
+        const auto copyVector = [](const auto &source) {
+            using Value = typename std::decay_t<decltype(source)>::value_type;
+            QVector<Value> copy(source.size());
+            std::copy(source.cbegin(), source.cend(), copy.begin());
+            return copy;
+        };
+        snapshot.shapes = copyVector(storedSpreadState.shapes);
+        snapshot.pairs = copyVector(storedSpreadState.pairs);
+        snapshot.analyses = copyVector(storedSpreadState.analyses);
+        spreadStatePool.start(QRunnable::create([key, snapshot] {
+            SpreadJoin::SpreadStateStore::save(key, snapshot);
+        }));
+        spreadSavedThrough = spreadScannedThrough;
+        return true;
+    }
+    // A forced save is the one a close or a comic change waits for: the queued
+    // snapshots finished above, then the newest prefix is written, so the order
+    // of the writes is the order of the scan.
     if (!SpreadJoin::SpreadStateStore::save(spreadStoreKey, storedSpreadState)) {
         return false;
     }
@@ -1011,7 +1117,17 @@ bool Render::saveSpreadScanState(bool force)
 
 SpreadJoin::SpreadAnalysis Render::effectiveSpreadAnalysis(int pair) const
 {
-    return effectiveAnalysis(pair);
+    if (const auto it = spreadOverrides.constFind(pair); it != spreadOverrides.constEnd()) {
+        return it.value();
+    }
+    if (!spreadJoinAllowed || webtoonDetected) {
+        return SpreadJoin::SpreadAnalysis();
+    }
+    const bool automatic = continuousMode ? spreadJoinContinuousEnabled : (spreadJoinEnabled && !spreadJoinSuspended);
+    if (automatic && pair >= 0 && pair < spreadAnalyses.size()) {
+        return spreadAnalyses.at(pair);
+    }
+    return SpreadJoin::SpreadAnalysis();
 }
 
 bool Render::isSpreadPairKnown(int pair) const
@@ -1109,8 +1225,10 @@ int Render::currentSpreadPair() const
         return -1;
     }
     // Standing on the second half of a joined spread edits that spread, not
-    // the pair that starts on this page.
-    if (currentIndex > 0 && effectiveAnalysis(currentIndex - 1).continuous) {
+    // the pair that starts on this page. effectiveSpreadAnalysis() follows the
+    // switch of the current mode, so an automatic result does not count while
+    // its switch is off and a manual verdict always does.
+    if (currentIndex > 0 && effectiveSpreadAnalysis(currentIndex - 1).continuous) {
         return currentIndex - 1;
     }
     if (currentIndex + 1 < count) {
@@ -1165,7 +1283,8 @@ void Render::setCurrentPairSide(SpreadJoin::SeamSide side)
     // spread-join: an explicit correction wins over a manual double page offset.
     spreadJoinSuspended = false;
 
-    const SpreadJoin::SpreadAnalysis scanned = effectiveAnalysis(pair);
+    const bool automatic = continuousMode ? (spreadJoinContinuousEnabled && spreadJoinAllowed && !webtoonDetected) : spreadAutomaticJoinActive();
+    const SpreadJoin::SpreadAnalysis scanned = automatic ? effectiveAnalysis(pair) : SpreadJoin::SpreadAnalysis();
     const auto verdict = spreadOverrides.constFind(pair);
     const bool manual = verdict != spreadOverrides.constEnd();
 
@@ -1202,24 +1321,34 @@ bool Render::clearAllSpreadOverrides()
     return saved;
 }
 
+void Render::applySpreadScanSwitchChange(bool wasRequested)
+{
+    const bool requested = spreadAutomaticScanRequested();
+    if (requested && !wasRequested) {
+        startSpreadAnalysis();
+    } else if (!requested && wasRequested) {
+        resetSpreadData();
+        rebuildSpreadUnits();
+    } else {
+        rebuildSpreadUnits();
+    }
+}
+
 void Render::setSpreadJoinEnabled(bool enabled)
 {
     if (spreadJoinEnabled == enabled) {
         return;
     }
 
+    const bool wasRequested = spreadAutomaticScanRequested();
     spreadJoinEnabled = enabled;
     // Turning the feature on or off is how the reader gets out of a manual
     // double page offset, so the automatic grouping starts again.
     spreadJoinSuspended = false;
-    // The scan itself is not lost: a stored state is adopted again, and only a
-    // book that has none is measured. Turning the join off throws the working
-    // copies away but keeps that state.
-    if (enabled) {
-        startSpreadAnalysis();
-    } else {
-        resetSpreadData();
-    }
+    // The paged switch only starts or stops the scan while the paged reader is
+    // on screen; in continuous scroll it is the other switch's turn. The
+    // reader's manual verdicts are never reset here.
+    applySpreadScanSwitchChange(wasRequested);
 
     emit spreadAnalysisChanged();
     if (comic != nullptr) {
@@ -1233,13 +1362,26 @@ void Render::setSpreadJoinContinuousEnabled(bool enabled)
         return;
     }
 
+    const bool wasRequested = spreadAutomaticScanRequested();
     spreadJoinContinuousEnabled = enabled;
-    if (enabled) {
-        startSpreadAnalysis();
-    } else {
-        resetSpreadData();
-    }
+    // Like the paged switch, this one only starts or stops the scan when its
+    // reading mode is the one on screen.
+    applySpreadScanSwitchChange(wasRequested);
 
+    emit spreadAnalysisChanged();
+    if (comic != nullptr) {
+        update();
+    }
+}
+
+void Render::setSpreadJoinAllowed(bool allowed)
+{
+    if (spreadJoinAllowed == allowed) {
+        return;
+    }
+    const bool wasRequested = spreadAutomaticScanRequested();
+    spreadJoinAllowed = allowed;
+    applySpreadScanSwitchChange(wasRequested);
     emit spreadAnalysisChanged();
     if (comic != nullptr) {
         update();
@@ -1262,7 +1404,10 @@ void Render::refreshSpreadDetection()
 void Render::rescanSpreads()
 {
     // The reader asked for a new measurement: forget the automatic scan, but
-    // keep the manual verdicts, which are theirs and not the scan's.
+    // keep the manual verdicts, which are theirs and not the scan's. Drain the
+    // queued prefix snapshots before clearing the store, or an older snapshot
+    // can write the forgotten prefix back afterwards.
+    spreadStatePool.waitForDone();
     storedSpreadState = SpreadJoin::ScanState();
     hasStoredSpreadState = false;
     spreadStoreKey.comicPath = comicPath;
@@ -1281,6 +1426,9 @@ void Render::setContinuousMode(bool enabled)
         return;
     }
 
+    // The scan follows the automatic switch of the mode on screen, so a change
+    // of mode can start, adopt the stored scan, or stop the working scan.
+    const bool wasRequested = spreadAutomaticScanRequested();
     // The position is a page of the file in either pipeline; only the paged
     // reader may show a band of it.
     continuousMode = enabled;
@@ -1291,6 +1439,17 @@ void Render::setContinuousMode(bool enabled)
     }
     currentSliceIndex = 0;
 
+    const bool requested = spreadAutomaticScanRequested();
+    if (requested && !wasRequested) {
+        startSpreadAnalysis();
+    } else if (!requested && wasRequested) {
+        resetSpreadData();
+        rebuildSpreadUnits();
+        // The panel listens for this to fold away a progress row of the scan
+        // that just stopped, and continuous layout follows the dropped pairs.
+        emit spreadAnalysisChanged();
+    }
+
     if (comic != nullptr) {
         update();
     }
@@ -1298,6 +1457,10 @@ void Render::setContinuousMode(bool enabled)
 
 void Render::resetSpreadData()
 {
+    if (spreadScanDelayTimer != nullptr) {
+        spreadScanDelayTimer->stop();
+    }
+    spreadScanDeferred = false;
     if (spreadScanner != nullptr) {
         spreadScanner->reset();
     }
@@ -1333,6 +1496,16 @@ void Render::startSpreadAnalysis()
 
     resetSpreadData();
 
+    // The automatic switch of the reading mode on screen is off. The reader's
+    // manual verdicts need no scan: a manual join measures its two pages when
+    // the reader asks for it, and the manual grouping is rebuilt below from the
+    // page sizes. The other mode's switch only asks for the scan there.
+    if (!spreadAutomaticScanRequested()) {
+        rebuildSpreadUnits();
+        emit spreadAnalysisChanged();
+        return;
+    }
+
     const int sensitivityValue = Configuration::getConfiguration().getSpreadJoinSensitivity();
     const int maxOverlapValue = qBound(0, Configuration::getConfiguration().getSpreadJoinMaxOverlap(), 50);
     const qreal maxOverlapFraction = maxOverlapValue / 100.0;
@@ -1360,7 +1533,7 @@ void Render::startSpreadAnalysis()
         rebuildSpreadUnits();
         emit spreadAnalysisChanged();
         if (!spreadScanAborted && spreadScannedThrough + 1 < pageCount) {
-            requestSpreadScan();
+            scheduleSpreadScan(120);
         }
         return;
     }
@@ -1378,12 +1551,40 @@ void Render::startSpreadAnalysis()
     storedSpreadState.pairs = QVector<SpreadJoin::PairState>(qMax(0, pageCount - 1), SpreadJoin::PairState::Unknown);
     storedSpreadState.analyses = QVector<SpreadJoin::SpreadAnalysis>(qMax(0, pageCount - 1));
     hasStoredSpreadState = true;
-    requestSpreadScan();
+    scheduleSpreadScan(120);
+}
+
+bool Render::anyPageRenderRunning() const
+{
+    for (const PageRender *pageRender : pageRenders) {
+        if (pageRender != nullptr && pageRender->isRunning()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void Render::scheduleSpreadScan(int delayMs)
+{
+    if (spreadScanDelayTimer == nullptr) {
+        return;
+    }
+    spreadScanDeferred = true;
+    spreadScanDelayTimer->start(delayMs);
 }
 
 void Render::requestSpreadScan()
 {
+    if (spreadScanDeferred) {
+        return;
+    }
     if (!spreadScanActive() || !hasLoadedComic() || pagesReady.isEmpty()) {
+        return;
+    }
+    // The page on screen (and the next pages it prefetches) keep the CPU and the
+    // archive first; the scan comes back as soon as no page render is running.
+    if (anyPageRenderRunning()) {
+        scheduleSpreadScan(40);
         return;
     }
 
@@ -1425,6 +1626,12 @@ void Render::onPageScanned(int page, const SpreadJoin::PageShape &shape, bool ha
     if (page < 0 || page >= spreadShapes.size()) {
         return;
     }
+    if (!spreadAutomaticScanRequested()) {
+        return;
+    }
+
+    const bool joinedBefore = pageStartsJoinedSpread(currentIndex);
+    const bool endsBefore = pageEndsJoinedSpread(currentIndex);
 
     spreadShapes[page] = shape;
     if (hasPair && page > 0 && page - 1 < spreadPairs.size()) {
@@ -1517,14 +1724,20 @@ void Render::onPageScanned(int page, const SpreadJoin::PageShape &shape, bool ha
                     return;
                 }
             }
+            update();
         } else if (pageEndsJoinedSpread(currentIndex)) {
             // Single page mode: the page opened from a bookmark or from the last
             // session can be the second half of a pair discovered just now.
             goTo(currentIndex);
             emit spreadAnalysisChanged();
             return;
+        } else if (pageStartsJoinedSpread(currentIndex) != joinedBefore ||
+                   pageEndsJoinedSpread(currentIndex) != endsBefore) {
+            // Only a changed verdict for the page on screen changes the picture:
+            // the scan measuring the pages around it is not a reason to repaint
+            // the page the reader is looking at.
+            update();
         }
-        update();
     }
 
     emit spreadAnalysisChanged();
@@ -1533,6 +1746,10 @@ void Render::onPageScanned(int page, const SpreadJoin::PageShape &shape, bool ha
 void Render::abortSpreadScan()
 {
     spreadScanAborted = true;
+    spreadScanDeferred = false;
+    if (spreadScanDelayTimer != nullptr) {
+        spreadScanDelayTimer->stop();
+    }
     if (hasStoredSpreadState) {
         storedSpreadState.aborted = true;
     }
@@ -1553,6 +1770,50 @@ void Render::rebuildSpreadUnits()
 
     const int pageCount = spreadShapes.size();
     if (!spreadJoinActive() || pageCount == 0) {
+        return;
+    }
+
+    spreadCoverAlone = Configuration::getConfiguration().getSettings()->value(COVER_IS_SP, true).toBool();
+
+    // Only the reader's manual verdicts draw here (automatic joining is off or
+    // the double-page offset suspended it). There is no scanned prefix to wait
+    // for: the grouping uses the page sizes the loader has already read, so the
+    // reader's usual portrait pairing stays exactly what it was without a scan.
+    if (!spreadAutomaticJoinActive()) {
+        QVector<SpreadJoin::PageShape> pages(pageCount);
+        for (int page = 0; page < pageCount; ++page) {
+            if (page < failedPages.size() && failedPages.at(page)) {
+                pages[page].width = 1;
+                pages[page].height = 2;
+                pages[page].known = true;
+            } else if (page < pageSizes.size() && pageSizes.at(page).isValid() && !pageSizes.at(page).isEmpty()) {
+                pages[page].width = pageSizes.at(page).width();
+                pages[page].height = pageSizes.at(page).height();
+                pages[page].known = true;
+            }
+        }
+        QVector<SpreadJoin::PairState> pairs(qMax(0, pageCount - 1), SpreadJoin::PairState::Unknown);
+        QVector<int> forcedPairs;
+        for (auto it = spreadOverrides.constBegin(); it != spreadOverrides.constEnd(); ++it) {
+            const int pair = it.key();
+            if (pair < 0 || pair >= pairs.size()) {
+                continue;
+            }
+            pairs[pair] = it.value().continuous ? SpreadJoin::PairState::Spread : SpreadJoin::PairState::NotSpread;
+            if (it.value().continuous) {
+                forcedPairs.append(pair);
+            }
+        }
+        spreadUnits = SpreadJoin::buildUnits(pages, pairs, spreadCoverAlone, forcedPairs);
+        for (int unitIndex = 0; unitIndex < spreadUnits.size(); ++unitIndex) {
+            const QVector<int> &unit = spreadUnits.at(unitIndex);
+            for (int page : unit) {
+                if (page >= 0 && page < spreadUnitOfPage.size()) {
+                    spreadUnitOfPage[page] = unitIndex;
+                }
+            }
+        }
+        spreadFinalThrough = pageCount - 1;
         return;
     }
 
@@ -3074,7 +3335,7 @@ void Render::transformCurrentPage(Webtoon::PageTransform operation)
             continue;
         }
         if (transform == Webtoon::kTransformUpright) {
-            changed = pageTransformValues.remove(page) > 0 || changed;
+            changed = pageTransformValues.remove(page) || changed;
         } else if (pageTransformValues.value(page, Webtoon::kTransformUpright) != transform) {
             pageTransformValues.insert(page, transform);
             changed = true;
@@ -3560,6 +3821,12 @@ void Render::pageRawDataReady(int sourcePage)
     // soon as the comic has produced the next one.
     requestSpreadScan();
 
+    // Without an automatic scan the manual grouping reads the page shapes from
+    // the loader as they arrive, so it follows the ordinary double-page layout.
+    if (spreadJoinActive() && !spreadAutomaticJoinActive()) {
+        rebuildSpreadUnits();
+    }
+
     refreshDoublePageView(viewBefore);
 }
 
@@ -3573,6 +3840,9 @@ void Render::pageFailed(int page)
     const auto viewBefore = currentDoublePageView();
     failedPages[page] = true;
     updatePageShape(page);
+    if (spreadJoinActive() && !spreadAutomaticJoinActive()) {
+        rebuildSpreadUnits();
+    }
     refreshDoublePageView(viewBefore);
     showDoublePageViewWithFailedPages();
 }
@@ -3591,6 +3861,9 @@ void Render::allPagesProcessed()
             updatePageShape(page);
             newFailedPages = true;
         }
+    }
+    if (newFailedPages && spreadJoinActive() && !spreadAutomaticJoinActive()) {
+        rebuildSpreadUnits();
     }
     refreshDoublePageView(viewBefore);
     if (newFailedPages) {
@@ -6486,7 +6759,12 @@ void Render::adoptWebtoonState(const Webtoon::State &state)
             }
         }
     }
-    invalidate();
+    // A page manga only adopts its classification: the buffer holds the same
+    // whole pages before and after, so it is kept. A sliced webtoon changes the
+    // shape of the page and decodes its bands again.
+    if (isWebtoonActive()) {
+        invalidate();
+    }
     update();
     emit webtoonSlicingChanged();
 }
@@ -7168,8 +7446,13 @@ void Render::decideWebtoon()
         rebuildWebtoonSlices();
     }
     // The pages already decoded for the buffer were decoded as whole pages; a
-    // band of them has to be decoded again.
-    invalidate();
+    // band of them has to be decoded again. A page manga (or a webtoon whose
+    // slicing is off) keeps the buffer: the classification did not change how
+    // the page is drawn, and dropping it would discard the prefetched next page
+    // just when the reader turns to it.
+    if (isWebtoonActive()) {
+        invalidate();
+    }
     update();
     saveWebtoonState();
     emit webtoonSlicingChanged();

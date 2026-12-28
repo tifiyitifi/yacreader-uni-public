@@ -137,12 +137,15 @@ void ResultsView::clear()
     updateEmptyState();
 }
 
-void ResultsView::setOwnPage(int leftPage, int rightPage, bool leftDeleted, bool rightDeleted)
+void ResultsView::setOwnPage(int leftPage, int rightPage, bool leftDeleted, bool rightDeleted,
+                             bool leftSaved, bool rightSaved)
 {
     ownLeft = leftPage;
     ownRight = rightPage;
     ownLeftDeleted = leftDeleted;
     ownRightDeleted = rightDeleted;
+    ownLeftSaved = leftSaved;
+    ownRightSaved = rightSaved;
     updateOwnPage();
 }
 
@@ -238,12 +241,17 @@ void ResultsView::updateOwnPage()
         return;
     }
 
-    const auto page = [](int number, bool deleted) {
+    const auto page = [](int number, bool deleted, bool saved) {
         const QString text = QString::number(number + 1);
-        return deleted ? QStringLiteral("\u2715 ") + text : text;
+        if (deleted)
+            return QStringLiteral("\u2715 ") + text;
+        if (saved)
+            return QStringLiteral("\u2713 ") + text;
+        return text;
     };
     backToOwn->setText(tr("\u21a9 %1 \u2194 %2")
-                               .arg(page(ownLeft, ownLeftDeleted), page(ownRight, ownRightDeleted)));
+                               .arg(page(ownLeft, ownLeftDeleted, ownLeftSaved),
+                                    page(ownRight, ownRightDeleted, ownRightSaved)));
     backToOwn->show();
 }
 

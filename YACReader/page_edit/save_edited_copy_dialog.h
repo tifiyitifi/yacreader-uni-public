@@ -30,7 +30,8 @@ enum class SavedCopyChoice {
     Compare = 0,
     // Keep both, and stay on the original.
     KeepBoth = 1,
-    // Move the original to the library trash and stay on the copy.
+    // Move the original to the configured delete destination (the library trash or
+    // the computer recycle bin) and stay on the copy.
     DeleteOriginal = 2,
 };
 

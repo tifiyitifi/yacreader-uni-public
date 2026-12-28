@@ -380,9 +380,10 @@ Viewer::Viewer(QWidget *parent)
         render->refreshSpreadDetection();
         updateSpreadPanel();
     });
-    // The switch belongs to the reading mode on screen, so the viewer decides
-    // which setting it writes.
-    connect(spreadScanPanel, &SpreadScanPanel::autoJoinChanged, this, &Viewer::setSpreadJoinForCurrentMode);
+    // Both switches are always on the block, so each one writes its own setting
+    // without depending on the reading mode on screen.
+    connect(spreadScanPanel, &SpreadScanPanel::autoJoinPagedChanged, this, &Viewer::setSpreadJoin);
+    connect(spreadScanPanel, &SpreadScanPanel::autoJoinContinuousChanged, this, &Viewer::setSpreadJoinContinuous);
     connect(spreadScanPanel, &SpreadScanPanel::notSpreadRequested, this, &Viewer::markSpreadPairNotSpread);
     connect(spreadScanPanel, &SpreadScanPanel::joinSideRequested, this, &Viewer::joinSpreadPairSide);
     connect(spreadScanPanel, &SpreadScanPanel::rescanRequested, this, &Viewer::rescanSpreads);
@@ -2490,6 +2491,7 @@ void Viewer::setSpreadJoin(bool enabled)
 {
     // page-edit: joining two pages leaves no single page to mark.
     if (markMode) {
+        updateSpreadPanel();
         return;
     }
     Configuration::getConfiguration().setSpreadJoin(enabled);
@@ -2513,20 +2515,18 @@ void Viewer::setSpreadJoinForView(bool enabled)
     updateSpreadPanel();
 }
 
-void Viewer::setSpreadJoinForCurrentMode(bool enabled)
+void Viewer::setSpreadJoinContinuous(bool enabled)
 {
-    Configuration &config = Configuration::getConfiguration();
-    if (continuousScroll) {
-        config.setSpreadJoinContinuous(enabled);
-    } else {
-        config.setSpreadJoin(enabled);
+    // page-edit: joining two pages leaves no single page to mark.
+    if (markMode) {
+        updateSpreadPanel();
+        return;
     }
-    // applyFeatureSettings() reads both switches again, so it also keeps them off
-    // while a comparison is open, and a changed value resets the scan for the
-    // new rule.
-    applyFeatureSettings();
-    // The panel reports what the switch did, so it follows the new value at once
-    // instead of waiting for the next page.
+    Configuration &config = Configuration::getConfiguration();
+    config.setSpreadJoinContinuous(enabled);
+    // The comparison keeps both panes page by page; the configured setting is
+    // kept and restored when the comparison closes, like the paged switch.
+    render->setSpreadJoinContinuousEnabled(enabled && !comparisonMode);
     updateSpreadPanel();
     emit spreadJoinSettingsChanged();
 }
@@ -2562,14 +2562,20 @@ void Viewer::updateSpreadPanel()
         return;
     }
 
-    // The panel's auto-join switch is the setting of the reading mode on screen,
-    // and it stays usable when the join is off: it is the way back on. Sync it
-    // before any of the early returns below, including the one for a book that
-    // is not open.
-    const bool autoJoin = continuousScroll
-            ? Configuration::getConfiguration().getSpreadJoinContinuous()
-            : Configuration::getConfiguration().getSpreadJoin();
-    spreadScanPanel->setAutoJoin(autoJoin);
+    // The panel shows both automatic join switches whatever reading mode is on
+    // screen, and both stay usable when their join is off: they are the way back
+    // on. Sync them before any of the early returns below, including the one for
+    // a book that is not open. The cut mode locks them: joining is off for its
+    // single page, and a click that changed nothing would only lie about it.
+    spreadScanPanel->setAutoJoinPaged(Configuration::getConfiguration().getSpreadJoin());
+    spreadScanPanel->setAutoJoinContinuous(Configuration::getConfiguration().getSpreadJoinContinuous());
+    spreadScanPanel->setAutoJoinSwitchesEnabled(!markMode);
+
+    // Turning both automatic switches off stops the scan; a progress row left
+    // from the last report must not stay over the page.
+    if (render == nullptr || !render->isSpreadScanActive()) {
+        spreadScanPanel->completeProgress();
+    }
 
     if (render == nullptr || !render->hasLoadedComic()) {
         // No comic: do not leave the buttons of the previous book enabled.
@@ -2579,16 +2585,11 @@ void Viewer::updateSpreadPanel()
         return;
     }
 
-    // Only the switch of the mode on screen joins anything, so a reader who
-    // turned continuous joining off keeps editing pairs while paging.
-    const bool joinOn = continuousScroll ? render->isSpreadJoinContinuousEnabled()
+    // The automatic switch of the mode on screen only gates the automatic
+    // verdicts. The manual corrections stay usable while it is off; the
+    // cross-page block is then the way to join a pair by hand, with no scan.
+    const bool autoOn = continuousScroll ? render->isSpreadJoinContinuousEnabled()
                                          : render->isSpreadJoinEnabled();
-    if (!joinOn) {
-        spreadScanPanel->setPairStatus(tr("Joining page spreads is off"));
-        spreadScanPanel->setPairSide(false, false);
-        spreadScanPanel->setActionsEnabled(false);
-        return;
-    }
 
     const int pair = render->currentSpreadPair();
     const int total = static_cast<int>(render->numPages());
@@ -2600,13 +2601,6 @@ void Viewer::updateSpreadPanel()
     }
 
     const QString pages = tr("Pages %1-%2").arg(pair + 1).arg(pair + 2);
-    if (!render->isSpreadPairKnown(pair)) {
-        spreadScanPanel->setPairStatus(tr("%1: scanning...").arg(pages));
-        spreadScanPanel->setPairSide(false, false);
-        spreadScanPanel->setActionsEnabled(true);
-        return;
-    }
-
     const SpreadJoin::SpreadAnalysis analysis = render->effectiveSpreadAnalysis(pair);
     // The page on screen is one of the two: the buttons say where it goes.
     const bool currentIsFirst = static_cast<int>(render->getIndex()) == pair;
@@ -2616,21 +2610,29 @@ void Viewer::updateSpreadPanel()
     // standing on the second half cannot read it the wrong way round.
     const int leftPage = analysis.seamSide == SpreadJoin::SeamSide::BOnLeft ? pair + 2 : pair + 1;
 
-    // spread-join: a manual double page offset stops every join from being
-    // drawn, automatic or not. Saying "joined by hand" here while nothing is
-    // composed is what made a forced join look broken.
-    if (render->isSpreadJoinSuspended()) {
-        spreadScanPanel->setPairStatus(tr("%1: manual double-page offset is on").arg(pages));
-        spreadScanPanel->setPairSide(currentOnLeft, joined);
-        spreadScanPanel->setActionsEnabled(true);
-        return;
-    }
-
     const bool manual = render->hasSpreadOverride(pair);
     if (manual && analysis.continuous) {
         spreadScanPanel->setPairStatus(tr("%1: joined by hand (%2 on the left)").arg(pages).arg(leftPage));
     } else if (manual) {
         spreadScanPanel->setPairStatus(tr("%1: not a spread, by hand").arg(pages));
+    } else if (!autoOn || !render->isSpreadJoinAllowed()) {
+        spreadScanPanel->setPairStatus(tr("%1: automatic joining is off").arg(pages));
+        spreadScanPanel->setPairSide(false, false);
+        spreadScanPanel->setActionsEnabled(true);
+        return;
+    } else if (!render->isSpreadPairKnown(pair)) {
+        spreadScanPanel->setPairStatus(tr("%1: scanning...").arg(pages));
+        spreadScanPanel->setPairSide(false, false);
+        spreadScanPanel->setActionsEnabled(true);
+        return;
+    } else if (render->isSpreadJoinSuspended()) {
+        // spread-join: a manual double page offset holds the automatic grouping
+        // back. Saying "joined automatically" here while nothing is composed is
+        // what made a forced join look broken.
+        spreadScanPanel->setPairStatus(tr("%1: manual double-page offset is on").arg(pages));
+        spreadScanPanel->setPairSide(currentOnLeft, joined);
+        spreadScanPanel->setActionsEnabled(true);
+        return;
     } else if (analysis.continuous) {
         spreadScanPanel->setPairStatus(tr("%1: joined automatically (%2 on the left)").arg(pages).arg(leftPage));
     } else if (!analysis.aHasContent || !analysis.bHasContent) {
@@ -6401,8 +6403,12 @@ void Viewer::updateWebtoonPanel()
         if (!webtoonWanted) {
             updateSpreadPanel();
             // The cross-page block is short: a window sized for the webtoon
-            // tools would leave a dark column of empty glass under it.
-            webtoonToolPanel->shrinkToContent();
+            // tools would leave a dark column of empty glass under it. Its size
+            // only has to be fitted when the panel appears or changes task; a
+            // page turn only updates the pair text.
+            if (pageChanged || !wasVisible) {
+                webtoonToolPanel->shrinkToContent();
+            }
         }
 
         if (webtoonWanted) {
@@ -6823,15 +6829,14 @@ void Viewer::updateContinuousSpreads()
         return;
     }
 
-    const bool join = Configuration::getConfiguration().getSpreadJoinContinuous();
-    QVector<SpreadJoin::SpreadAnalysis> analyses;
+    // The reader's manual joins are laid out whether or not the continuous
+    // automatic switch is on; Render supplies the automatic results only while
+    // that switch asks for them.
+    const QVector<SpreadJoin::SpreadAnalysis> analyses = render->effectiveSpreadAnalysisList();
     QVector<bool> starts(static_cast<int>(render->numPages()), false);
-    if (join) {
-        analyses = render->effectiveSpreadAnalysisList();
-        const int pages = static_cast<int>(render->numPages());
-        for (int page = 0; page + 1 < pages && page < analyses.size(); ++page) {
-            starts[page] = analyses.at(page).continuous;
-        }
+    const int pages = static_cast<int>(render->numPages());
+    for (int page = 0; page + 1 < pages && page < analyses.size(); ++page) {
+        starts[page] = analyses.at(page).continuous;
     }
 
     const bool layoutChanged = continuousViewModel->setJoinedPairs(starts);
@@ -6924,8 +6929,8 @@ void Viewer::applyContinuousScrollMode(bool enabled, bool persistSettings, bool 
         }
     }
     updateWebtoonPanel();
-    // spread-join: the panel's auto-join switch and the pair it reports belong to
-    // the mode on screen, so both follow a change of mode.
+    // spread-join: the pair the panel reports and the switch the scan follows
+    // belong to the mode on screen, so both follow a change of mode.
     updateSpreadPanel();
 }
 
@@ -7903,9 +7908,13 @@ void Viewer::reapplyComparisonMode()
 void Viewer::applyFeatureSettings()
 {
     Configuration &config = Configuration::getConfiguration();
-    // The continuous switch shares the scan with the paged one: leaving it on in a comparison
-    // keeps asking for page spreads and shows the progress panel, even though neither pane
-    // joins them.
+    // The comparison and the page-mark mode keep every spread off the page,
+    // including the reader's manual joins. The automatic switches stay what
+    // they were; only the view is constrained.
+    render->setSpreadJoinAllowed(!comparisonMode && !markMode);
+    // The comparison keeps every spread off the pages, so both automatic
+    // switches are forced off in the view while the configured values stay as
+    // they were. The scan follows the switch of the reading mode on screen.
     render->setSpreadJoinEnabled(!comparisonMode && config.getSpreadJoin());
     render->setSpreadJoinContinuousEnabled(!comparisonMode && config.getSpreadJoinContinuous());
     render->setWebtoonSlicingEnabled(!comparisonMode && config.getWebtoonSlicing());
@@ -8025,6 +8034,8 @@ void Viewer::setMarkMode(bool enabled)
         if (markModeRestoreSpreadJoin) {
             setSpreadJoinForView(false);
         }
+        // The manual joins also stay off the single page the mode shows.
+        render->setSpreadJoinAllowed(false);
         // The history belongs to one page set. A sliced plan starts from its own
         // marks; a file-page plan starts from its stored one.
         if (markPageSet != previousSet || markPageSet == CutPageSet::SlicedPages) {
@@ -8043,6 +8054,7 @@ void Viewer::setMarkMode(bool enabled)
     // page-edit: put back what entering the mode took away. Same rule: the view,
     // never the stored preference.
     if (!enabled) {
+        render->setSpreadJoinAllowed(!comparisonMode);
         if (markModeRestoreSpreadJoin) {
             markModeRestoreSpreadJoin = false;
             setSpreadJoinForView(true);
@@ -8064,6 +8076,7 @@ void Viewer::setMarkMode(bool enabled)
             emit cutPlanHistoryChanged();
         }
     }
+    updateSpreadPanel();
 }
 
 void Viewer::toggleMarkMode()

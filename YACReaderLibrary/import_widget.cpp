@@ -1,6 +1,5 @@
 #include "import_widget.h"
 
-#include <QGraphicsItemAnimation>
 #include <QGraphicsPixmapItem>
 #include <QGraphicsScene>
 #include <QGraphicsView>
@@ -8,7 +7,6 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QScrollBar>
-#include <QTimeLine>
 #include <QVBoxLayout>
 // TODO: is QGLWidget needed here???
 // #include <QGLWidget>
@@ -184,7 +182,6 @@ ImportWidget::ImportWidget(QWidget *parent)
     layout->setContentsMargins(0, layout->contentsMargins().top(), 0, layout->contentsMargins().bottom());
 
     connect(stop, &QAbstractButton::clicked, this, &ImportWidget::stop);
-    // connect(stop,SIGNAL(clicked()),this,SLOT(addCoverTest()));
 
     previousWidth = 0;
     updatingCovers = false;
@@ -244,47 +241,6 @@ void ImportWidget::newComic(const QString &path, const QString &coverPath)
 void ImportWidget::newCover(const QPixmap &image)
 {
     Q_UNUSED(image)
-}
-static int j = 0;
-void ImportWidget::addCoverTest()
-{
-    QPixmap p(QString("c:/temp/%1.jpg").arg(i));
-    p = p.scaledToHeight(300, Qt::SmoothTransformation);
-    auto item = new QGraphicsPixmapItem(p);
-    item->setPos(previousWidth, 0);
-    item->setZValue(i / 10000.0);
-    previousWidth += 10 + p.width();
-    coversScene->addItem(item);
-    if (previousWidth >= coversView->width()) {
-        QGraphicsItem *last = coversScene->items().constLast();
-        int width = p.width();
-        if (j >= 1) {
-            coversScene->removeItem(last);
-            delete last;
-        } else
-            j++;
-
-        const auto items = coversScene->items();
-        for (auto *itemToMove : items) {
-
-            auto timer = new QTimeLine(/*350*/ 1000);
-            timer->setFrameRange(0, 60);
-
-            auto animation = new QGraphicsItemAnimation;
-            animation->setItem(itemToMove);
-            animation->setTimeLine(timer);
-
-            QPointF point = itemToMove->scenePos();
-            float step = (width + 10) / 60.0;
-            for (int i = 0; i < 60; ++i)
-                animation->setPosAt(i / 60.0, QPointF(point.x() - ((i + 1) * step), point.y()));
-
-            timer->start();
-        }
-        previousWidth -= 10 + width;
-    }
-
-    i++;
 }
 
 void ImportWidget::clear()

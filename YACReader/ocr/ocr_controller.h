@@ -98,7 +98,7 @@ private:
     };
     RecognizedAnswer recognized;
     // What the request in flight was sent for. A late answer for another
-    // rectangle is shown but never kept for reuse.
+    // rectangle is dropped: it is not shown, kept for reuse or saved.
     Ocr::CropMapping requestedMapping;
     QList<int> requestedPages;
     bool reuseRecognizedAnswer();

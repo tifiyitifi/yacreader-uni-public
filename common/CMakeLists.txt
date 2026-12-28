@@ -11,8 +11,14 @@ configure_file(
 add_library(yr_global STATIC
     ${CMAKE_CURRENT_BINARY_DIR}/version.h
     version.h.in
+    ocr/ocr_capture_settings.h
+    ocr/ocr_capture_settings.cpp
     yacreader_global.h
     yacreader_global.cpp
+    reader_settings.h
+    reader_settings.cpp
+    webtoon_cache_storage.h
+    webtoon_cache_storage.cpp
 )
 target_include_directories(yr_global PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}
@@ -24,6 +30,22 @@ if(UNIX AND NOT APPLE)
     target_compile_definitions(yr_global PRIVATE
         "LIBDIR=\"${CMAKE_INSTALL_FULL_LIBDIR}\"")
 endif()
+
+# --- yacreader_ocr_models (the OCR catalog shared by reader and library) ---
+add_library(yacreader_ocr_models STATIC
+    ocr/ocr_paths.h
+    ocr/ocr_paths.cpp
+    ocr/ocr_models.h
+    ocr/ocr_models.cpp
+)
+target_include_directories(yacreader_ocr_models PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/ocr
+)
+yacreader_apply_build_options(yacreader_ocr_models)
+target_link_libraries(yacreader_ocr_models PUBLIC
+    Qt6::Core
+    yr_global
+)
 
 # --- naturalsort ---
 add_library(naturalsort STATIC
@@ -151,8 +173,14 @@ if(NOT BUILD_SERVER_STANDALONE)
 add_library(common_gui STATIC
     custom_widgets.h
     custom_widgets.cpp
+    overlap_slider.h
+    overlap_slider.cpp
+    wheel_guard.h
+    wheel_guard.cpp
     check_new_version.h
     check_new_version.cpp
+    update_checker.h
+    update_checker.cpp
     delete_warning.h
     delete_warning.cpp
     yacreader_global_gui.h
@@ -182,6 +210,8 @@ add_library(common_gui STATIC
     themes/appearance_tab_widget.cpp
     themes/cut_colors_widget.h
     themes/cut_colors_widget.cpp
+    ocr/ocr_model_manager_dialog.h
+    ocr/ocr_model_manager_dialog.cpp
 )
 target_include_directories(common_gui PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}
@@ -198,6 +228,7 @@ target_link_libraries(common_gui PUBLIC
     Qt6::Svg
     common_all
     yr_global
+    yacreader_ocr_models
     QsLog
 )
 

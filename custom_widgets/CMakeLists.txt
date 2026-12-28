@@ -25,6 +25,8 @@ set(WIDGETS_COMMON_SOURCES
     whats_new_dialog.cpp
     whats_new_controller.h
     whats_new_controller.cpp
+    update_check_ui.h
+    update_check_ui.cpp
     yacreader_3d_flow_config_widget.h
     yacreader_3d_flow_config_widget.cpp
 )

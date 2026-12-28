@@ -235,7 +235,17 @@ The save panel does three things before anything is written:
   (or becomes `.cbz` for a repacked archive), and an existing file is never
   overwritten: the first free number is used.
 - It asks for the rule and what happens to the two files: keep both and
-  compare, keep both, or move the original to the library trash.
+  compare, keep both, or move the original to the destination chosen by the
+  shared delete policy (the library trash or the computer recycle bin); the
+  option's wording follows the same policy, and a file outside every library
+  always names the computer recycle bin because that is where it is sent
+  (`S13`).
+
+The panel content is a `QScrollArea`. A `WheelGuard` (from
+`common/wheel_guard.*`) attached after the controls exist forwards the wheel
+from the unfocused saved-copy combo box to the scroll area's viewport and
+swallows it when there is nothing to scroll; with the combo box focused the
+wheel still changes the choice (`S12`).
 
 The write runs on a worker with a progress bar and a cancel token. It writes a
 temporary file, reads the entries back, checks the expected count and only then
@@ -248,15 +258,23 @@ path, the `comic_info` id, the comic file id and the library are read once, in
 and only blocks the window while it is up, so a short book can be written while
 the reader is already on another comic. Everything that follows names the book
 that was cut — the `cut_copy` row, the metadata the copy inherits, the comparison
-the save offers, and the destructive choice, which moves *that* book to the trash
-and never the one on screen. The pane the save started from is the one the state
-is taken from; a comic the reader turned to keeps its file and stays open.
+the save offers, and the destructive choice, which moves *that* book to its
+delete destination and never the one on screen. The pane the save started from
+is the one the state is taken from; a comic the reader turned to keeps its file
+and stays open.
 
 On success:
 
 - the `cut_copy` row is written, so the panel can offer the copy later;
 - the copy is registered with the library, which rescans its folder and adds the
-  file;
+  file; the scan shows the importing page and disables the action bar, so its end
+  restores the library and folder actions in the unified list as the folder page
+  does, and reapplies the read-only state when that holds;
+- the destructive choice then deletes the original after that scan: the deletion
+  takes the library maintenance lock and waits briefly for the scan to finish,
+  so it never moves the file while the scan is still reading or writing the
+  folder; if another operation keeps the lock beyond the wait, the original is
+  left in place and the reader reports it;
 - the after-save choice is remembered, except moving the original to the trash:
   that choice is a promise made once, so the next panel falls back to keeping
   both.

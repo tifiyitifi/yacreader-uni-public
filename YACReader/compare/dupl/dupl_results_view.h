@@ -35,7 +35,8 @@ public:
     void setSession(const Session &session, bool leftIsA, ViewMode viewMode);
     void clear();
     // The own pages are the way back from a pair: the button above the table follows them.
-    void setOwnPage(int leftPage, int rightPage, bool leftDeleted, bool rightDeleted);
+    void setOwnPage(int leftPage, int rightPage, bool leftDeleted, bool rightDeleted,
+                    bool leftSaved = false, bool rightSaved = false);
     void setEmptyText(const QString &text);
     void selectRow(int row);
     // The same selection, and the panes move to the pair it shows. Used by Up/Down and by the
@@ -82,6 +83,8 @@ private:
     int ownRight = -1;
     bool ownLeftDeleted = false;
     bool ownRightDeleted = false;
+    bool ownLeftSaved = false;
+    bool ownRightSaved = false;
     // Set while the arrow of the header is moved from here, so its own signal does not start a
     // second sort of the same click.
     bool sortGuard = false;

@@ -24,6 +24,7 @@ fixture.
 | R10 | A stack panel is destroyed twice on teardown | A panel on the stack was reparented to another stack widget that outlived the declaration order | `aDroppedSectionLandsAtTheInsertionLine` | A fixture declares its parent after the panel |
 | R11 | The tools of a window are behind blocks: the reader opens one, hunts for the action, and scrolls for undo | The window was the sections' titles plus the one open block; the height was the stack's, not the content's | `theToolsAreGroupedInReadingOrder`, `theUndoButtonNeedsNoScroll` | A new tool is added as a section with a title instead of a group of the surface |
 | R12 | A block of the tool window grows a window shell of its own: a position key, a fade, a close or a drag over the page | The block was written as a standalone panel and then embedded behind a flag, so both sets of machinery stayed in it | `theCrossPageBlockFollowsTheToolWindow` | A new block is built with its own frame, place or fade instead of letting the window own them |
+| R13 | Scrolling a section changes a field under the pointer | A spin box, combo box or slider takes the wheel while unfocused, and the section did not attach a wheel guard to its content | `theWheelScrollsTheSectionOverAnUnfocusedField` | New section content is attached without `WheelGuard::watch()` |
 
 ## C - the couplings
 

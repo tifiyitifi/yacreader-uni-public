@@ -9,8 +9,17 @@
 ## 1. Fixtures
 
 ```
-ctest --test-dir build-debug -R "ocr_note_test|ocr_window_test|main_window_viewer_test" --output-on-failure
+ctest --test-dir build-debug -R "ocr_capture_settings_test|ocr_note_test|ocr_window_test|main_window_viewer_test" --output-on-failure
 ```
+
+- `ocr_capture_settings_test` holds the shared settings and folder resolution:
+  `theReaderSettingsPathIsTheReadersIniFromEveryApplication`,
+  `theDefaultCaptureFolderFollowsTheLibraryOwnership`,
+  `aChosenFolderOverridesTheLibraryDefault`,
+  `theCaptureSettingsRoundTripAndKeepTheirDefaults`,
+  `theLibraryWritesTheFileTheReaderReads`,
+  `savingOnlyTheChangedSettingLeavesAnExternalWriteAlone` and
+  `theNoteSwitchDefaultsOnAndRoundTrips`.
 
 - `ocr_note_test` holds the provider and the card: the bands of a slice, the
   upright image of a page unit, the cache by unit, the late answer, progress and
@@ -38,6 +47,19 @@ ctest --test-dir build-debug -R "ocr_note_test|ocr_window_test|main_window_viewe
   makes the manifest path unwritable and checks that the model it named is still
   there, the failed import left nothing behind, and a later successful save still
   writes the replaced entry the manifest names.
+- `ocr_window_test` also holds the panel staying in step with the library:
+  `theCapturePanelReloadsSettingsChangedOutsideIt` changes the reader's settings
+  externally, shows the panel again and checks the folder, template, conflict
+  policy and exit switch were read again;
+  `theCapturePanelSavesOnlyTheSettingChangedInIt` changes the conflict policy
+  externally while the panel is visible, edits the path limit in the panel, and
+  checks the external conflict policy survives and the limit was written.
+- `library_window_test` holds the library's OCR page:
+  `theLibraryOptionsOfferTheReadersOcrSettings` reads the default folder label,
+  edits every OCR setting and the note switch, opens the model manager, saves and
+  checks the reader's `YACReader.ini`; `theLibraryOcrPagePicksUpSettingsChangedByTheReader`
+  changes the file while the dialog is closed and checks the fields reload on the
+  next open.
 - `ocr_window_test` also holds the end of a save:
   `aSaveThatLeavesCaptureModeEndsTheWorkspace` turns the switch on, saves and
   checks the workspace is gone, then turns it off and checks the card is back;
@@ -64,6 +86,27 @@ ctest --test-dir build-debug -R "ocr_note_test|ocr_window_test|main_window_viewe
   and checks the panel is not busy and says the answer was kept, and
   `theOverlayDropsItsTextBoxesWithTheSelection` keeps the outline state with the
   selection.
+- `ocr_window_test` also holds the late answer: `aLateRecognitionForThePreviousPageIsDropped`
+  turns the page while a recognition runs, checks the answer leaves the new page
+  unrecognized, and checks a pending save for the old page neither asks nor
+  writes a file.
+- `ocr_filename_template_test` holds the name fitting:
+  `longComicNameKeepsTheRecognizedText` and
+  `theComicNameIsShortenedInTheMiddle` check the text survives and both ends of
+  the comic name do; `aFittingNameIsNotShortenedByBalancing` checks nothing is
+  touched under the limit; `capturesWithDifferentTextShareOneComicDirectory`
+  checks the directory is the same for two captures of one comic;
+  `theSwitchOffReportsAPathThatWasTooLong` checks the old left cut and refusal
+  return with the switch off and the limit field still applies.
+- `ocr_window_test` also holds the controls and the save:
+  `theCaptureFolderPlaceholderNamesTheRealDefaults` checks the reader panel's
+  empty folder field names the hidden capture folder and the Pictures folder
+  outside a library, not a fixed `.yacreaderunilibrary/img`;
+  `theLongNameSettingsAreRemembered` checks the default (on, 240), the stored
+  values and the preview refresh signal; `aLongNameKeepsTheRecognizedTextWhenSaved`
+  saves a capture from a template that repeats `{comic}` past the limit and
+  checks the warning names the limit, the path fits and the written file still
+  ends with the recognized text.
 - `main_window_viewer_test` holds the window: `aTurnedPageShowsTheDialogueNote`
   opens a page manga, turns it, finds the note and the image request, turns it
   back and checks the switch; `aTurnedSliceShowsItsDialogueOverThePageGap` keeps
@@ -86,6 +129,10 @@ ctest --test-dir build-debug -R "ocr_note_test|ocr_window_test|main_window_viewe
 - capture in the processing mode: the tool window stays on screen, and leaving
   the capture leaves the mode as it was;
 - capture a rectangle on a turned page: the saved PNG is upright;
+- open the library's Options dialog and its OCR page: the current library's
+  default capture folder is named; *Open folder* opens it, or the chosen folder
+  when one is entered; *Use default* clears the folder; save a change and check
+  the next Shift+S capture starts with it;
 - capture a rectangle over text: each recognized line is outlined with a dashed
   rectangle inside the selection, the outlines stay on their lines when the page
   is zoomed or the window resized, and they go when the rectangle is dragged;
@@ -95,6 +142,11 @@ ctest --test-dir build-debug -R "ocr_note_test|ocr_window_test|main_window_viewe
 - save a capture: the card names the file and its folder, Open file opens it and
   Show in folder selects it in the file manager, and Enter on the default Exit
   OCR capture leaves the capture mode;
+- use a long comic name with *Fit long file names automatically* on: the warning
+  line says the name was shortened to fit 240 characters, the preview keeps the
+  recognized text and both ends of the comic name, and the save writes that name;
+  switch the fit off: the old refusal comes back over the limit and the left cut
+  returns under it, and changing the path limit refreshes the preview;
 - switch *Leave capture mode after saving* on and save: the workspace closes by
   itself, a notice names the file, and the next Shift+S opens on an empty
   capture; a refused save still shows the card with the mode on;

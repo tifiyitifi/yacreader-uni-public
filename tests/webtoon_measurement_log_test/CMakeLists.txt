@@ -28,6 +28,7 @@ target_link_libraries(webtoon_measurement_log_test PRIVATE
     Qt6::Core
     Qt6::Gui
     Qt6::Test
+    yr_global
 )
 
 add_test(NAME webtoon_measurement_log_test COMMAND webtoon_measurement_log_test)

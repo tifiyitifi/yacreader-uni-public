@@ -25,14 +25,21 @@
 #include "library_header/header_model.h"
 #include "library_management_coordinator.h"
 #include "library_window.h"
+#include "library_window_menus.h"
 #include "no_search_results_widget.h"
+#include "ocr/ocr_capture_settings.h"
+#include "ocr/ocr_model_manager_dialog.h"
+#include "options_dialog.h"
+#include "reader_settings.h"
 #include "search_history/search_history_popup.h"
 #include "search_history/search_history_store.h"
 #include "shortcuts_manager.h"
 #include "theme_manager.h"
 #include "theme_repository.h"
 #include "unified_library/unified_comic_model.h"
+#include "unified_library/unified_directory_model.h"
 #include "unified_library/unified_library_session.h"
+#include "webtoon_cache_storage.h"
 #include "yacreader_content_views_manager.h"
 #include "yacreader_folders_view.h"
 #include "yacreader_global.h"
@@ -47,8 +54,12 @@
 #include <QAction>
 #include <QApplication>
 #include <QBuffer>
+#include <QCheckBox>
+#include <QComboBox>
 #include <QDir>
+#include <QDoubleSpinBox>
 #include <QElapsedTimer>
+#include <QFile>
 #include <QFileInfo>
 #include <QIcon>
 #include <QImage>
@@ -58,17 +69,25 @@
 #include <QListWidget>
 #include <QMenu>
 #include <QMessageBox>
+#include <QPushButton>
 #include <QQuickItem>
 #include <QQuickView>
+#include <QRadioButton>
 #include <QScopeGuard>
 #include <QScopedPointer>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QSettings>
+#include <QSlider>
+#include <QSpinBox>
 #include <QSqlDatabase>
 #include <QSqlError>
 #include <QSqlQuery>
+#include <QStackedWidget>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <QWheelEvent>
 #include <QWidget>
 #include <QtTest>
 
@@ -149,6 +168,20 @@ private slots:
     void initTestCase();
     void cleanupTestCase();
     void settingsStayInTheTestLocation();
+    void theLibraryOptionsOfferTheReadersOcrSettings();
+    void theLibraryOcrPagePicksUpSettingsChangedByTheReader();
+    void theLibraryReaderPageEditsRandomAndDisplaySettings();
+    void theLibraryReaderPagePicksUpSettingsChangedByTheReader();
+    void theLibraryReaderPageEditsSpreadJoinSettings();
+    void theLibraryReaderPagePicksUpSpreadSettingsChangedByTheReader();
+    void theLibraryReaderPageEditsWebtoonProcessingSettings();
+    void theLibraryReaderPagePicksUpWebtoonSettingsChangedByTheReader();
+    void theLibraryReaderPageRestoresWebtoonDefaultsAndClearsTheCache();
+    void theLibraryReaderPageEditsGeneralPreferences();
+    void theLibraryReaderPagePicksUpGeneralSettingsChangedByTheReader();
+    void theOptionsDialogSavesTheAutomaticUpdateCheckbox();
+    void theLibraryReaderPageWheelScrollsOverUnfocusedControls();
+    void theLibraryOptionsPagesKeepTheWheelOffUnfocusedValues();
     void startupScope_data();
     void startupScope();
     void historyReturnsToThePage_data();
@@ -170,6 +203,10 @@ private slots:
     void updateCurrentFolderAtTheLibraryRootUpdatesTheLibrary();
     void updateCurrentFolderUsesTheRowsLibrary();
     void updateCurrentFolderStillReloadsTheFolderPage();
+    void aCopyFolderUpdateRestoresTheLibraryActions();
+    void aCopyFolderUpdateRestoresTheLibraryActionsInClassicMode();
+    void aCopyFolderUpdateRefreshesTheAllLibrariesDirectoryPanel();
+    void aReaderDeletionRefreshesTheClassicDirectoryPanel();
     void keepsTheTrashBelowEveryLibrary();
     void folderPanelMenuExplainsTheModes();
     void folderTypeIsWrittenToTheLibraryOfTheRow();
@@ -181,6 +218,8 @@ private slots:
     void theTrashPanelSwitchesBetweenLibraries();
     void theTrashPanelKeepsItsView();
     void allItemsLeavesTheLibraryNarrowingOfTheTrash();
+    void theTrashContextMenuOffersBothDeletions();
+    void theComicsContextMenuKeepsTheUsualDeleteEntry();
     void pinnedEntriesOfferTheirOwnContextMenu();
     void compareActionBelongsToTheWindow();
     void comparePairArgumentsUseTheLibraryRoot();
@@ -192,6 +231,7 @@ private slots:
     void searchHistoryOffKeepsTheOldMenu();
     void deletingFromTheReaderLeavesNoHoleInTheGrid();
     void deletingFromTheReaderKeepsALongPageInStep();
+    void aReaderDeletionRefreshesTheTrashPanel();
     void deletingInTheLibraryLeavesNoHoleInTheGrid();
     void deletesTheRowsOfAllItemsInTheirOwnLibraries();
     void locateRequestSelectsTheComicInItsFolder();
@@ -848,6 +888,1338 @@ void LibraryWindowTest::settingsStayInTheTestLocation()
 {
     qInfo() << "settings path:" << YACReader::getSettingsPath();
     QVERIFY(YACReader::getSettingsPath().contains("qttest"));
+}
+
+// N39/N40: the library Options OCR page edits the reader's capture settings in
+// the reader's own file, shows the current library default, opens the resolved
+// folder and leaves the reader panel's controls in place.
+void LibraryWindowTest::theLibraryOptionsOfferTheReadersOcrSettings()
+{
+    if (!qmlViewsWork())
+        QSKIP("the QML views cannot be created with the current Qt platform");
+
+    const QString readerIni = YACReader::OcrCapture::readerSettingsFilePath();
+    QVERIFY2(readerIni.contains("qttest"), "the reader settings are not isolated");
+    QSettings readerSettings(readerIni, QSettings::IniFormat);
+    readerSettings.remove(QStringLiteral("ocr"));
+    readerSettings.remove(QStringLiteral("OCR_NOTE_ON_ROTATE"));
+    readerSettings.sync();
+    const auto cleanReaderSettings = qScopeGuard([&readerSettings] {
+        readerSettings.remove(QStringLiteral("ocr"));
+        readerSettings.remove(QStringLiteral("OCR_NOTE_ON_ROTATE"));
+        readerSettings.sync();
+    });
+
+    writeStartupSettings(int(YACReader::FolderPanelMode::PathTree), libraryPath);
+
+    LibraryWindow window;
+    window.show();
+    QTRY_COMPARE_WITH_TIMEOUT(title(window), QStringLiteral("test"), 30000);
+
+    window.actions.optionsAction->trigger();
+    QTRY_VERIFY_WITH_TIMEOUT(window.optionsDialog != nullptr && window.optionsDialog->isVisible(), 15000);
+
+    auto *output = window.optionsDialog->findChild<QLineEdit *>(QStringLiteral("ocrOutputEdit"));
+    auto *openFolder = window.optionsDialog->findChild<QPushButton *>(QStringLiteral("ocrOpenOutputDirectory"));
+    auto *resetFolder = window.optionsDialog->findChild<QPushButton *>(QStringLiteral("ocrResetOutputDirectory"));
+    auto *defaultLabel = window.optionsDialog->findChild<QLabel *>(QStringLiteral("ocrDefaultDirectoryLabel"));
+    auto *templateEdit = window.optionsDialog->findChild<QLineEdit *>(QStringLiteral("ocrTemplateEdit"));
+    auto *conflict = window.optionsDialog->findChild<QComboBox *>(QStringLiteral("ocrConflictCombo"));
+    auto *conversion = window.optionsDialog->findChild<QComboBox *>(QStringLiteral("ocrConversionCombo"));
+    auto *fontSize = window.optionsDialog->findChild<QSpinBox *>(QStringLiteral("ocrTextFontSize"));
+    auto *exitAfterSave = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("ocrExitAfterSave"));
+    auto *balance = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("ocrBalanceFileName"));
+    auto *pathLimit = window.optionsDialog->findChild<QSpinBox *>(QStringLiteral("ocrPathLimit"));
+    auto *note = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("ocrNoteOnRotate"));
+    auto *models = window.optionsDialog->findChild<QPushButton *>(QStringLiteral("ocrModelsButton"));
+    QVERIFY(output != nullptr);
+    QVERIFY(openFolder != nullptr);
+    QVERIFY(resetFolder != nullptr);
+    QVERIFY(defaultLabel != nullptr);
+    QVERIFY(templateEdit != nullptr);
+    QVERIFY(conflict != nullptr);
+    QVERIFY(conversion != nullptr);
+    QVERIFY(fontSize != nullptr);
+    QVERIFY(exitAfterSave != nullptr);
+    QVERIFY(balance != nullptr);
+    QVERIFY(pathLimit != nullptr);
+    QVERIFY(note != nullptr);
+    QVERIFY(models != nullptr);
+
+    const QString defaultDir = YACReader::OcrCapture::defaultOutputDirectory(libraryPath);
+    QVERIFY(output->text().isEmpty());
+    QVERIFY(defaultLabel->text().contains(QDir::toNativeSeparators(defaultDir)));
+    QVERIFY(openFolder->isEnabled());
+    QCOMPARE(templateEdit->text(), QStringLiteral("{comic}_p{page}_{text}.png"));
+    QCOMPARE(conflict->currentData().toString(), QStringLiteral("rename"));
+    QCOMPARE(conversion->currentData().toString(), QStringLiteral("simplified"));
+    QVERIFY(balance->isChecked());
+    QCOMPARE(pathLimit->value(), 240);
+    QVERIFY(note->isChecked());
+
+    QTemporaryDir captures;
+    QVERIFY(captures.isValid());
+    output->setText(captures.path());
+    templateEdit->setText(QStringLiteral("{series}_p{page}_{text}.png"));
+    conflict->setCurrentIndex(conflict->findData(QStringLiteral("overwrite")));
+    conversion->setCurrentIndex(conversion->findData(QStringLiteral("off")));
+    fontSize->setValue(12);
+    exitAfterSave->setChecked(true);
+    balance->setChecked(false);
+    pathLimit->setValue(180);
+    note->setChecked(false);
+
+    resetFolder->click();
+    QVERIFY(output->text().isEmpty());
+    output->setText(captures.path());
+    QVERIFY(openFolder->isEnabled());
+
+    models->click();
+    QTRY_VERIFY_WITH_TIMEOUT(window.optionsDialog->findChild<Ocr::ModelManagerDialog *>() != nullptr, 5000);
+    if (auto *manager = window.optionsDialog->findChild<Ocr::ModelManagerDialog *>()) {
+        manager->close();
+    }
+
+    window.optionsDialog->saveOptions();
+
+    QSettings saved(readerIni, QSettings::IniFormat);
+    QCOMPARE(saved.value(QStringLiteral("ocr/outputDirectory")).toString(), captures.path());
+    QCOMPARE(saved.value(QStringLiteral("ocr/fileNameTemplate")).toString(), QStringLiteral("{series}_p{page}_{text}.png"));
+    QCOMPARE(saved.value(QStringLiteral("ocr/conflictPolicy")).toString(), QStringLiteral("overwrite"));
+    QCOMPARE(saved.value(QStringLiteral("ocr/autoConversion")).toString(), QStringLiteral("off"));
+    QCOMPARE(saved.value(QStringLiteral("ocr/textFontSize")).toInt(), 12);
+    QVERIFY(saved.value(QStringLiteral("ocr/exitAfterSave")).toBool());
+    QVERIFY(!saved.value(QStringLiteral("ocr/balanceFileName"), true).toBool());
+    QCOMPARE(saved.value(QStringLiteral("ocr/pathLengthLimit")).toInt(), 180);
+    QVERIFY(!saved.value(QStringLiteral("OCR_NOTE_ON_ROTATE"), true).toBool());
+}
+
+// The dialog is created at start-up and kept alive, so the values another
+// process changes while it is closed have to be read again on every show.
+void LibraryWindowTest::theLibraryOcrPagePicksUpSettingsChangedByTheReader()
+{
+    if (!qmlViewsWork())
+        QSKIP("the QML views cannot be created with the current Qt platform");
+
+    const QString readerIni = YACReader::OcrCapture::readerSettingsFilePath();
+    QVERIFY2(readerIni.contains("qttest"), "the reader settings are not isolated");
+    QSettings readerSettings(readerIni, QSettings::IniFormat);
+    readerSettings.remove(QStringLiteral("ocr"));
+    readerSettings.remove(QStringLiteral("OCR_NOTE_ON_ROTATE"));
+    readerSettings.sync();
+    const auto cleanReaderSettings = qScopeGuard([&readerSettings] {
+        readerSettings.remove(QStringLiteral("ocr"));
+        readerSettings.remove(QStringLiteral("OCR_NOTE_ON_ROTATE"));
+        readerSettings.sync();
+    });
+
+    writeStartupSettings(int(YACReader::FolderPanelMode::PathTree), libraryPath);
+
+    LibraryWindow window;
+    window.show();
+    QTRY_COMPARE_WITH_TIMEOUT(title(window), QStringLiteral("test"), 30000);
+
+    window.actions.optionsAction->trigger();
+    QTRY_VERIFY_WITH_TIMEOUT(window.optionsDialog != nullptr && window.optionsDialog->isVisible(), 15000);
+    auto *output = window.optionsDialog->findChild<QLineEdit *>(QStringLiteral("ocrOutputEdit"));
+    auto *templateEdit = window.optionsDialog->findChild<QLineEdit *>(QStringLiteral("ocrTemplateEdit"));
+    auto *note = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("ocrNoteOnRotate"));
+    QVERIFY(output != nullptr);
+    QVERIFY(templateEdit != nullptr);
+    QVERIFY(note != nullptr);
+    QVERIFY(output->text().isEmpty());
+    QVERIFY(note->isChecked());
+
+    QTemporaryDir captures;
+    QVERIFY(captures.isValid());
+    readerSettings.setValue(QStringLiteral("ocr/outputDirectory"), captures.path());
+    readerSettings.setValue(QStringLiteral("ocr/fileNameTemplate"), QStringLiteral("{comic}_p{page}.png"));
+    readerSettings.setValue(QStringLiteral("OCR_NOTE_ON_ROTATE"), false);
+    readerSettings.sync();
+
+    window.optionsDialog->close();
+    QTRY_VERIFY_WITH_TIMEOUT(!window.optionsDialog->isVisible(), 5000);
+    window.actions.optionsAction->trigger();
+    QTRY_VERIFY_WITH_TIMEOUT(window.optionsDialog->isVisible(), 5000);
+    QCOMPARE(output->text(), captures.path());
+    QCOMPARE(templateEdit->text(), QStringLiteral("{comic}_p{page}.png"));
+    QVERIFY(!note->isChecked());
+    window.optionsDialog->close();
+}
+
+// The library Options Reader page edits the shared random preferences and the
+// reader's basic display settings in their own files, restores the recommended
+// random values on demand and keeps the reader's keys and defaults intact.
+void LibraryWindowTest::theLibraryReaderPageEditsRandomAndDisplaySettings()
+{
+    if (!qmlViewsWork())
+        QSKIP("the QML views cannot be created with the current Qt platform");
+
+    const QString readerIni = YACReader::ReaderSettings::readerSettingsFilePath();
+    QVERIFY2(readerIni.contains("qttest"), "the reader settings are not isolated");
+    const QString commonIni = YACReader::getCommonSettingsFilePath();
+    QVERIFY2(commonIni.contains("qttest"), "the common settings are not isolated");
+
+    QSettings readerSettings(readerIni, QSettings::IniFormat);
+    QSettings commonSettings(commonIni, QSettings::IniFormat);
+    const auto removeKeys = [&readerSettings, &commonSettings, &commonIni] {
+        readerSettings.remove(QStringLiteral("ENLARGE_IMAGES"));
+        readerSettings.remove(QStringLiteral("COVER_IS_SP"));
+        readerSettings.remove(QStringLiteral("DOUBLE_PAGE_SHADOW"));
+        readerSettings.remove(QStringLiteral("SCALING_METHOD"));
+        readerSettings.sync();
+        QSettings common(commonIni, QSettings::IniFormat);
+        common.remove(QStringLiteral("RANDOM_COMIC_MODE"));
+        common.remove(QStringLiteral("RANDOM_COMIC_UNREAD_WEIGHT"));
+        common.remove(QStringLiteral("RANDOM_COMIC_STARTED_WEIGHT"));
+        common.remove(QStringLiteral("RANDOM_COMIC_READ_WEIGHT"));
+        common.remove(QStringLiteral("RANDOM_COMIC_RECENT_ENABLED"));
+        common.remove(QStringLiteral("RANDOM_COMIC_RECENT_DAYS"));
+        common.remove(QStringLiteral("RANDOM_COMIC_RECENT_MULTIPLIER"));
+        common.remove(QStringLiteral("RANDOM_COMIC_HISTORY_LIMIT"));
+        common.remove(QStringLiteral("RANDOM_COMIC_HISTORY_MIN_MULTIPLIER"));
+        common.sync();
+    };
+    removeKeys();
+    const auto cleanReaderSettings = qScopeGuard(removeKeys);
+
+    writeStartupSettings(int(YACReader::FolderPanelMode::PathTree), libraryPath);
+
+    LibraryWindow window;
+    window.show();
+    QTRY_COMPARE_WITH_TIMEOUT(title(window), QStringLiteral("test"), 30000);
+
+    window.actions.optionsAction->trigger();
+    QTRY_VERIFY_WITH_TIMEOUT(window.optionsDialog != nullptr && window.optionsDialog->isVisible(), 15000);
+
+    auto *mode = window.optionsDialog->findChild<QComboBox *>(QStringLiteral("randomComicModeCombo"));
+    auto *unread = window.optionsDialog->findChild<QDoubleSpinBox *>(QStringLiteral("randomUnreadWeightSpinBox"));
+    auto *started = window.optionsDialog->findChild<QDoubleSpinBox *>(QStringLiteral("randomStartedWeightSpinBox"));
+    auto *read = window.optionsDialog->findChild<QDoubleSpinBox *>(QStringLiteral("randomReadWeightSpinBox"));
+    auto *recent = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("randomRecentCheckBox"));
+    auto *recentDays = window.optionsDialog->findChild<QSpinBox *>(QStringLiteral("randomRecentDaysSpinBox"));
+    auto *recentMultiplier = window.optionsDialog->findChild<QDoubleSpinBox *>(QStringLiteral("randomRecentMultiplierSpinBox"));
+    auto *historyLimit = window.optionsDialog->findChild<QSpinBox *>(QStringLiteral("randomHistoryLimitSpinBox"));
+    auto *historyMin = window.optionsDialog->findChild<QDoubleSpinBox *>(QStringLiteral("randomHistoryMinMultiplierSpinBox"));
+    auto *restoreRandom = window.optionsDialog->findChild<QPushButton *>(QStringLiteral("randomRestoreRecommendedButton"));
+    auto *enlarge = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("readerEnlargeImagesCheckBox"));
+    auto *coverSinglePage = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("readerCoverSinglePageCheckBox"));
+    auto *shadow = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("readerDoublePageShadowCheckBox"));
+    auto *scaling = window.optionsDialog->findChild<QComboBox *>(QStringLiteral("readerScalingMethodCombo"));
+    QVERIFY(mode != nullptr);
+    QVERIFY(unread != nullptr);
+    QVERIFY(started != nullptr);
+    QVERIFY(read != nullptr);
+    QVERIFY(recent != nullptr);
+    QVERIFY(recentDays != nullptr);
+    QVERIFY(recentMultiplier != nullptr);
+    QVERIFY(historyLimit != nullptr);
+    QVERIFY(historyMin != nullptr);
+    QVERIFY(restoreRandom != nullptr);
+    QVERIFY(enlarge != nullptr);
+    QVERIFY(coverSinglePage != nullptr);
+    QVERIFY(shadow != nullptr);
+    QVERIFY(scaling != nullptr);
+
+    QCOMPARE(mode->currentData().toInt(), static_cast<int>(YACReader::RandomComicMode::Weighted));
+    QCOMPARE(unread->value(), 1.0);
+    QCOMPARE(started->value(), 0.25);
+    QCOMPARE(read->value(), 0.02);
+    QVERIFY(recent->isChecked());
+    QCOMPARE(recentDays->value(), 3);
+    QCOMPARE(recentMultiplier->value(), 4.0);
+    QCOMPARE(historyLimit->value(), 1000);
+    QCOMPARE(historyMin->value(), 0.10);
+    QVERIFY(enlarge->isChecked());
+    QVERIFY(coverSinglePage->isChecked());
+    QVERIFY(!shadow->isChecked());
+    QCOMPARE(scaling->currentIndex(), 2);
+
+    mode->setCurrentIndex(mode->findData(static_cast<int>(YACReader::RandomComicMode::Uniform)));
+    unread->setValue(2.5);
+    QVERIFY(!unread->isEnabled());
+    restoreRandom->click();
+    QCOMPARE(mode->currentData().toInt(), static_cast<int>(YACReader::RandomComicMode::Weighted));
+    QCOMPARE(unread->value(), 1.0);
+    QVERIFY(unread->isEnabled());
+
+    mode->setCurrentIndex(mode->findData(static_cast<int>(YACReader::RandomComicMode::Uniform)));
+    unread->setValue(2.5);
+    started->setValue(0.75);
+    read->setValue(0.10);
+    recent->setChecked(false);
+    recentDays->setValue(9);
+    recentMultiplier->setValue(2.25);
+    historyLimit->setValue(2500);
+    historyMin->setValue(0.33);
+    enlarge->setChecked(false);
+    coverSinglePage->setChecked(false);
+    shadow->setChecked(true);
+    scaling->setCurrentIndex(3);
+
+    window.optionsDialog->saveOptions();
+
+    const auto savedRandom = YACReader::randomComicPreferences();
+    QCOMPARE(savedRandom.mode, YACReader::RandomComicMode::Uniform);
+    QCOMPARE(savedRandom.unreadWeight, 2.5);
+    QCOMPARE(savedRandom.startedWeight, 0.75);
+    QCOMPARE(savedRandom.readWeight, 0.10);
+    QCOMPARE(savedRandom.recentUpdateEnabled, false);
+    QCOMPARE(savedRandom.recentUpdateDays, 9);
+    QCOMPARE(savedRandom.recentUpdateMultiplier, 2.25);
+    QCOMPARE(savedRandom.historyLimit, 2500);
+    QCOMPARE(savedRandom.historyMinMultiplier, 0.33);
+
+    QSettings storedReader(readerIni, QSettings::IniFormat);
+    QVERIFY(!storedReader.value(QStringLiteral("ENLARGE_IMAGES"), true).toBool());
+    QVERIFY(!storedReader.value(QStringLiteral("COVER_IS_SP"), true).toBool());
+    QVERIFY(storedReader.value(QStringLiteral("DOUBLE_PAGE_SHADOW"), false).toBool());
+    QCOMPARE(storedReader.value(QStringLiteral("SCALING_METHOD")).toInt(), 3);
+
+    const auto savedDisplay = YACReader::ReaderSettings::loadDisplaySettings();
+    QVERIFY(!savedDisplay.enlargeImages);
+    QVERIFY(!savedDisplay.coverAsSinglePage);
+    QVERIFY(savedDisplay.doublePageShadow);
+    QCOMPARE(savedDisplay.scalingMethod, 3);
+}
+
+// The dialog is created at start-up and kept alive, so the values the reader
+// changes while it is closed have to be read again on every show.
+void LibraryWindowTest::theLibraryReaderPagePicksUpSettingsChangedByTheReader()
+{
+    if (!qmlViewsWork())
+        QSKIP("the QML views cannot be created with the current Qt platform");
+
+    const QString readerIni = YACReader::ReaderSettings::readerSettingsFilePath();
+    QVERIFY2(readerIni.contains("qttest"), "the reader settings are not isolated");
+    const QString commonIni = YACReader::getCommonSettingsFilePath();
+    QVERIFY2(commonIni.contains("qttest"), "the common settings are not isolated");
+
+    QSettings readerSettings(readerIni, QSettings::IniFormat);
+    QSettings commonSettings(commonIni, QSettings::IniFormat);
+    const auto removeKeys = [&readerSettings, &commonSettings, &commonIni] {
+        readerSettings.remove(QStringLiteral("ENLARGE_IMAGES"));
+        readerSettings.remove(QStringLiteral("COVER_IS_SP"));
+        readerSettings.remove(QStringLiteral("DOUBLE_PAGE_SHADOW"));
+        readerSettings.remove(QStringLiteral("SCALING_METHOD"));
+        readerSettings.sync();
+        QSettings common(commonIni, QSettings::IniFormat);
+        common.remove(QStringLiteral("RANDOM_COMIC_MODE"));
+        common.remove(QStringLiteral("RANDOM_COMIC_UNREAD_WEIGHT"));
+        common.remove(QStringLiteral("RANDOM_COMIC_RECENT_ENABLED"));
+        common.remove(QStringLiteral("RANDOM_COMIC_RECENT_DAYS"));
+        common.remove(QStringLiteral("RANDOM_COMIC_HISTORY_LIMIT"));
+        common.sync();
+    };
+    removeKeys();
+    const auto cleanReaderSettings = qScopeGuard(removeKeys);
+
+    writeStartupSettings(int(YACReader::FolderPanelMode::PathTree), libraryPath);
+
+    LibraryWindow window;
+    window.show();
+    QTRY_COMPARE_WITH_TIMEOUT(title(window), QStringLiteral("test"), 30000);
+
+    window.actions.optionsAction->trigger();
+    QTRY_VERIFY_WITH_TIMEOUT(window.optionsDialog != nullptr && window.optionsDialog->isVisible(), 15000);
+    auto *mode = window.optionsDialog->findChild<QComboBox *>(QStringLiteral("randomComicModeCombo"));
+    auto *unread = window.optionsDialog->findChild<QDoubleSpinBox *>(QStringLiteral("randomUnreadWeightSpinBox"));
+    auto *recent = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("randomRecentCheckBox"));
+    auto *recentDays = window.optionsDialog->findChild<QSpinBox *>(QStringLiteral("randomRecentDaysSpinBox"));
+    auto *historyLimit = window.optionsDialog->findChild<QSpinBox *>(QStringLiteral("randomHistoryLimitSpinBox"));
+    auto *enlarge = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("readerEnlargeImagesCheckBox"));
+    auto *coverSinglePage = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("readerCoverSinglePageCheckBox"));
+    auto *shadow = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("readerDoublePageShadowCheckBox"));
+    auto *scaling = window.optionsDialog->findChild<QComboBox *>(QStringLiteral("readerScalingMethodCombo"));
+    QVERIFY(mode != nullptr);
+    QVERIFY(unread != nullptr);
+    QVERIFY(recent != nullptr);
+    QVERIFY(recentDays != nullptr);
+    QVERIFY(historyLimit != nullptr);
+    QVERIFY(enlarge != nullptr);
+    QVERIFY(coverSinglePage != nullptr);
+    QVERIFY(shadow != nullptr);
+    QVERIFY(scaling != nullptr);
+    QCOMPARE(mode->currentData().toInt(), static_cast<int>(YACReader::RandomComicMode::Weighted));
+    QVERIFY(recent->isChecked());
+    QVERIFY(enlarge->isChecked());
+    QCOMPARE(scaling->currentIndex(), 2);
+
+    QSettings common(commonIni, QSettings::IniFormat);
+    common.setValue(QStringLiteral("RANDOM_COMIC_MODE"), static_cast<int>(YACReader::RandomComicMode::Uniform));
+    common.setValue(QStringLiteral("RANDOM_COMIC_UNREAD_WEIGHT"), 3.5);
+    common.setValue(QStringLiteral("RANDOM_COMIC_RECENT_ENABLED"), false);
+    common.setValue(QStringLiteral("RANDOM_COMIC_RECENT_DAYS"), 8);
+    common.setValue(QStringLiteral("RANDOM_COMIC_HISTORY_LIMIT"), 500);
+    common.sync();
+    readerSettings.setValue(QStringLiteral("ENLARGE_IMAGES"), false);
+    readerSettings.setValue(QStringLiteral("COVER_IS_SP"), false);
+    readerSettings.setValue(QStringLiteral("DOUBLE_PAGE_SHADOW"), true);
+    readerSettings.setValue(QStringLiteral("SCALING_METHOD"), 0);
+    readerSettings.sync();
+
+    window.optionsDialog->close();
+    QTRY_VERIFY_WITH_TIMEOUT(!window.optionsDialog->isVisible(), 5000);
+    window.actions.optionsAction->trigger();
+    QTRY_VERIFY_WITH_TIMEOUT(window.optionsDialog->isVisible(), 5000);
+    QCOMPARE(mode->currentData().toInt(), static_cast<int>(YACReader::RandomComicMode::Uniform));
+    QCOMPARE(unread->value(), 3.5);
+    QVERIFY(!recent->isChecked());
+    QCOMPARE(recentDays->value(), 8);
+    QCOMPARE(historyLimit->value(), 500);
+    QVERIFY(!enlarge->isChecked());
+    QVERIFY(!coverSinglePage->isChecked());
+    QVERIFY(shadow->isChecked());
+    QCOMPARE(scaling->currentIndex(), 0);
+    window.optionsDialog->close();
+}
+
+// The library Options Reader page edits the reader's automatic-joining keys in
+// YACReader.ini, writes only the values that changed and leaves unrelated keys
+// alone.
+void LibraryWindowTest::theLibraryReaderPageEditsSpreadJoinSettings()
+{
+    if (!qmlViewsWork())
+        QSKIP("the QML views cannot be created with the current Qt platform");
+
+    const QString readerIni = YACReader::ReaderSettings::readerSettingsFilePath();
+    QVERIFY2(readerIni.contains("qttest"), "the reader settings are not isolated");
+    QSettings readerSettings(readerIni, QSettings::IniFormat);
+    const auto removeKeys = [&readerSettings] {
+        readerSettings.remove(QStringLiteral("SPREAD_JOIN"));
+        readerSettings.remove(QStringLiteral("SPREAD_JOIN_CONTINUOUS"));
+        readerSettings.remove(QStringLiteral("SPREAD_JOIN_SENSITIVITY"));
+        readerSettings.remove(QStringLiteral("SPREAD_JOIN_MAX_OVERLAP"));
+        readerSettings.remove(QStringLiteral("ENLARGE_IMAGES"));
+        readerSettings.sync();
+    };
+    removeKeys();
+    const auto cleanReaderSettings = qScopeGuard(removeKeys);
+    readerSettings.setValue(QStringLiteral("ENLARGE_IMAGES"), false);
+    readerSettings.sync();
+
+    writeStartupSettings(int(YACReader::FolderPanelMode::PathTree), libraryPath);
+
+    LibraryWindow window;
+    window.show();
+    QTRY_COMPARE_WITH_TIMEOUT(title(window), QStringLiteral("test"), 30000);
+
+    window.actions.optionsAction->trigger();
+    QTRY_VERIFY_WITH_TIMEOUT(window.optionsDialog != nullptr && window.optionsDialog->isVisible(), 15000);
+
+    auto *join = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("spreadJoinCheckBox"));
+    auto *continuous = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("spreadJoinContinuousCheckBox"));
+    auto *sensitivity = window.optionsDialog->findChild<QComboBox *>(QStringLiteral("spreadSensitivityCombo"));
+    auto *overlap = window.optionsDialog->findChild<QSlider *>(QStringLiteral("maxOverlapSlider"));
+    auto *overlapValue = window.optionsDialog->findChild<QLabel *>(QStringLiteral("maxOverlapValue"));
+    QVERIFY(join != nullptr);
+    QVERIFY(continuous != nullptr);
+    QVERIFY(sensitivity != nullptr);
+    QVERIFY(overlap != nullptr);
+    QVERIFY(overlapValue != nullptr);
+
+    QVERIFY(join->isChecked());
+    QVERIFY(continuous->isChecked());
+    QCOMPARE(sensitivity->currentData().toInt(), 1);
+    QCOMPARE(overlap->value(), 12);
+    QCOMPARE(overlapValue->text(), QStringLiteral("12%"));
+
+    join->setChecked(false);
+    continuous->setChecked(false);
+    sensitivity->setCurrentIndex(sensitivity->findData(0));
+    overlap->setValue(30);
+    QVERIFY(overlapValue->text().contains(QStringLiteral("30%")));
+    QVERIFY(overlapValue->text().contains(QStringLiteral("not recommended")));
+    QVERIFY(overlapValue->styleSheet().contains(QStringLiteral("c0392b")));
+
+    window.optionsDialog->saveOptions();
+
+    QSettings storedReader(readerIni, QSettings::IniFormat);
+    QVERIFY(!storedReader.value(QStringLiteral("SPREAD_JOIN"), true).toBool());
+    QVERIFY(!storedReader.value(QStringLiteral("SPREAD_JOIN_CONTINUOUS"), true).toBool());
+    QCOMPARE(storedReader.value(QStringLiteral("SPREAD_JOIN_SENSITIVITY")).toInt(), 0);
+    QCOMPARE(storedReader.value(QStringLiteral("SPREAD_JOIN_MAX_OVERLAP")).toInt(), 30);
+    QVERIFY(!storedReader.value(QStringLiteral("ENLARGE_IMAGES"), true).toBool());
+
+    const auto saved = YACReader::ReaderSettings::loadSpreadJoinSettings();
+    QVERIFY(!saved.joinSpreads);
+    QVERIFY(!saved.joinInContinuousScroll);
+    QCOMPARE(saved.sensitivity, 0);
+    QCOMPARE(saved.maxOverlap, 30);
+    window.optionsDialog->close();
+}
+
+// The dialog is created at start-up and kept alive, so the reader's changes
+// while it is closed have to be read again on every show, including a retired
+// sensitivity value that displays as Balanced.
+void LibraryWindowTest::theLibraryReaderPagePicksUpSpreadSettingsChangedByTheReader()
+{
+    if (!qmlViewsWork())
+        QSKIP("the QML views cannot be created with the current Qt platform");
+
+    const QString readerIni = YACReader::ReaderSettings::readerSettingsFilePath();
+    QVERIFY2(readerIni.contains("qttest"), "the reader settings are not isolated");
+    QSettings readerSettings(readerIni, QSettings::IniFormat);
+    const auto removeKeys = [&readerSettings] {
+        readerSettings.remove(QStringLiteral("SPREAD_JOIN"));
+        readerSettings.remove(QStringLiteral("SPREAD_JOIN_CONTINUOUS"));
+        readerSettings.remove(QStringLiteral("SPREAD_JOIN_SENSITIVITY"));
+        readerSettings.remove(QStringLiteral("SPREAD_JOIN_MAX_OVERLAP"));
+        readerSettings.sync();
+    };
+    removeKeys();
+    const auto cleanReaderSettings = qScopeGuard(removeKeys);
+
+    writeStartupSettings(int(YACReader::FolderPanelMode::PathTree), libraryPath);
+
+    LibraryWindow window;
+    window.show();
+    QTRY_COMPARE_WITH_TIMEOUT(title(window), QStringLiteral("test"), 30000);
+
+    window.actions.optionsAction->trigger();
+    QTRY_VERIFY_WITH_TIMEOUT(window.optionsDialog != nullptr && window.optionsDialog->isVisible(), 15000);
+    auto *join = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("spreadJoinCheckBox"));
+    auto *continuous = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("spreadJoinContinuousCheckBox"));
+    auto *sensitivity = window.optionsDialog->findChild<QComboBox *>(QStringLiteral("spreadSensitivityCombo"));
+    auto *overlap = window.optionsDialog->findChild<QSlider *>(QStringLiteral("maxOverlapSlider"));
+    auto *overlapValue = window.optionsDialog->findChild<QLabel *>(QStringLiteral("maxOverlapValue"));
+    QVERIFY(join != nullptr);
+    QVERIFY(continuous != nullptr);
+    QVERIFY(sensitivity != nullptr);
+    QVERIFY(overlap != nullptr);
+    QVERIFY(overlapValue != nullptr);
+    QVERIFY(join->isChecked());
+    QVERIFY(continuous->isChecked());
+    QCOMPARE(sensitivity->currentData().toInt(), 1);
+    QCOMPARE(overlap->value(), 12);
+
+    readerSettings.setValue(QStringLiteral("SPREAD_JOIN"), false);
+    readerSettings.setValue(QStringLiteral("SPREAD_JOIN_CONTINUOUS"), false);
+    readerSettings.setValue(QStringLiteral("SPREAD_JOIN_SENSITIVITY"), 3);
+    readerSettings.setValue(QStringLiteral("SPREAD_JOIN_MAX_OVERLAP"), 37);
+    readerSettings.sync();
+
+    window.optionsDialog->close();
+    QTRY_VERIFY_WITH_TIMEOUT(!window.optionsDialog->isVisible(), 5000);
+    window.actions.optionsAction->trigger();
+    QTRY_VERIFY_WITH_TIMEOUT(window.optionsDialog->isVisible(), 5000);
+    QVERIFY(!join->isChecked());
+    QVERIFY(!continuous->isChecked());
+    QCOMPARE(sensitivity->currentData().toInt(), 1);
+    QCOMPARE(sensitivity->currentIndex(), sensitivity->findData(1));
+    QCOMPARE(overlap->value(), 37);
+    QVERIFY(overlapValue->text().contains(QStringLiteral("37%")));
+    QVERIFY(overlapValue->text().contains(QStringLiteral("not recommended")));
+    window.optionsDialog->close();
+}
+
+// The library Options Reader page edits the reader's Webtoon processing keys
+// in YACReader.ini, writes only what changed and keeps unrelated keys.
+void LibraryWindowTest::theLibraryReaderPageEditsWebtoonProcessingSettings()
+{
+    if (!qmlViewsWork())
+        QSKIP("the QML views cannot be created with the current Qt platform");
+
+    const QString readerIni = YACReader::ReaderSettings::readerSettingsFilePath();
+    QVERIFY2(readerIni.contains("qttest"), "the reader settings are not isolated");
+    QSettings readerSettings(readerIni, QSettings::IniFormat);
+    const auto removeKeys = [&readerSettings] {
+        for (const char *key : {
+                     "WEBTOON_SLICING", "WEBTOON_PROCESSING_AUTO_ENTER", "WEBTOON_CUT_SAVE_AND_EXIT",
+                     "WEBTOON_CUT_ASK_UNSAVED", "WEBTOON_CUT_UNSAVED_ANSWER", "WEBTOON_CUT_LINE_OVERHANG",
+                     "WEBTOON_PAGE_ASPECT", "WEBTOON_MIN_PANEL_ASPECT", "WEBTOON_BAND_DRIFT",
+                     "WEBTOON_WIDTH_TOLERANCE", "WEBTOON_GAP_MODE", "WEBTOON_GAP_MARGIN_MODE",
+                     "WEBTOON_GAP_MARGIN_PIXELS", "WEBTOON_GAP_MARGIN_PERCENT", "SPREAD_JOIN" }) {
+            readerSettings.remove(QString::fromLatin1(key));
+        }
+        readerSettings.sync();
+    };
+    removeKeys();
+    const auto cleanReaderSettings = qScopeGuard(removeKeys);
+    readerSettings.setValue(QStringLiteral("SPREAD_JOIN"), false);
+    readerSettings.sync();
+
+    writeStartupSettings(int(YACReader::FolderPanelMode::PathTree), libraryPath);
+
+    LibraryWindow window;
+    window.show();
+    QTRY_COMPARE_WITH_TIMEOUT(title(window), QStringLiteral("test"), 30000);
+
+    window.actions.optionsAction->trigger();
+    QTRY_VERIFY_WITH_TIMEOUT(window.optionsDialog != nullptr && window.optionsDialog->isVisible(), 15000);
+
+    auto *slicing = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("webtoonSlicingCheckBox"));
+    auto *autoEnter = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("webtoonAutoEnterCheckBox"));
+    auto *saveStay = window.optionsDialog->findChild<QRadioButton *>(QStringLiteral("webtoonSaveStayRadioButton"));
+    auto *saveExit = window.optionsDialog->findChild<QRadioButton *>(QStringLiteral("webtoonSaveExitRadioButton"));
+    auto *askUnsaved = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("webtoonCutAskUnsavedCheckBox"));
+    auto *askHint = window.optionsDialog->findChild<QLabel *>(QStringLiteral("webtoonCutAskHintLabel"));
+    auto *overhang = window.optionsDialog->findChild<QSpinBox *>(QStringLiteral("webtoonCutLineOverhangSpinBox"));
+    auto *pageAspect = window.optionsDialog->findChild<QDoubleSpinBox *>(QStringLiteral("webtoonPageAspectSpinBox"));
+    auto *minDrawing = window.optionsDialog->findChild<QDoubleSpinBox *>(QStringLiteral("webtoonMinPanelAspectSpinBox"));
+    auto *bandDrift = window.optionsDialog->findChild<QSpinBox *>(QStringLiteral("webtoonBandDriftSpinBox"));
+    auto *widthTolerance = window.optionsDialog->findChild<QSpinBox *>(QStringLiteral("webtoonWidthToleranceSpinBox"));
+    auto *gapMode = window.optionsDialog->findChild<QComboBox *>(QStringLiteral("webtoonGapModeComboBox"));
+    auto *marginMode = window.optionsDialog->findChild<QComboBox *>(QStringLiteral("webtoonGapMarginModeComboBox"));
+    auto *marginPixels = window.optionsDialog->findChild<QSpinBox *>(QStringLiteral("webtoonGapMarginPixelsSpinBox"));
+    auto *marginPercent = window.optionsDialog->findChild<QDoubleSpinBox *>(QStringLiteral("webtoonGapMarginPercentSpinBox"));
+    QVERIFY(slicing != nullptr);
+    QVERIFY(autoEnter != nullptr);
+    QVERIFY(saveStay != nullptr);
+    QVERIFY(saveExit != nullptr);
+    QVERIFY(askUnsaved != nullptr);
+    QVERIFY(askHint != nullptr);
+    QVERIFY(overhang != nullptr);
+    QVERIFY(pageAspect != nullptr);
+    QVERIFY(minDrawing != nullptr);
+    QVERIFY(bandDrift != nullptr);
+    QVERIFY(widthTolerance != nullptr);
+    QVERIFY(gapMode != nullptr);
+    QVERIFY(marginMode != nullptr);
+    QVERIFY(marginPixels != nullptr);
+    QVERIFY(marginPercent != nullptr);
+
+    QVERIFY(!slicing->isChecked());
+    QVERIFY(autoEnter->isChecked());
+    QVERIFY(saveStay->isChecked());
+    QVERIFY(!saveExit->isChecked());
+    QVERIFY(askUnsaved->isChecked());
+    QVERIFY(askHint->text().isEmpty());
+    QCOMPARE(overhang->value(), 24);
+    QCOMPARE(pageAspect->value(), 2.0);
+    QCOMPARE(minDrawing->value(), 0.45);
+    QCOMPARE(bandDrift->value(), 3);
+    QCOMPARE(widthTolerance->value(), 1);
+    QCOMPARE(gapMode->currentData().toInt(), 0);
+    QCOMPARE(marginMode->currentData().toInt(), 0);
+    QCOMPARE(marginPixels->value(), 5);
+    QVERIFY(marginPixels->isEnabled());
+    QCOMPARE(marginPercent->value(), 2.0);
+    QVERIFY(!marginPercent->isEnabled());
+
+    slicing->setChecked(true);
+    autoEnter->setChecked(false);
+    saveExit->setChecked(true);
+    QVERIFY(saveExit->isChecked());
+    QVERIFY(!saveStay->isChecked());
+    askUnsaved->setChecked(false);
+    QCOMPARE(askHint->text(), QStringLiteral("Without asking, unsaved changes are saved."));
+    overhang->setValue(80);
+    pageAspect->setValue(3.5);
+    minDrawing->setValue(0.8);
+    bandDrift->setValue(12);
+    widthTolerance->setValue(4);
+    gapMode->setCurrentIndex(gapMode->findData(1));
+    marginMode->setCurrentIndex(marginMode->findData(1));
+    QVERIFY(!marginPixels->isEnabled());
+    QVERIFY(marginPercent->isEnabled());
+    marginPixels->setValue(20);
+    marginPercent->setValue(4.5);
+
+    window.optionsDialog->saveOptions();
+
+    QSettings storedReader(readerIni, QSettings::IniFormat);
+    QVERIFY(storedReader.value(QStringLiteral("WEBTOON_SLICING"), false).toBool());
+    QVERIFY(!storedReader.value(QStringLiteral("WEBTOON_PROCESSING_AUTO_ENTER"), true).toBool());
+    QVERIFY(storedReader.value(QStringLiteral("WEBTOON_CUT_SAVE_AND_EXIT"), false).toBool());
+    QVERIFY(!storedReader.value(QStringLiteral("WEBTOON_CUT_ASK_UNSAVED"), true).toBool());
+    QCOMPARE(storedReader.value(QStringLiteral("WEBTOON_CUT_LINE_OVERHANG")).toInt(), 80);
+    QCOMPARE(storedReader.value(QStringLiteral("WEBTOON_PAGE_ASPECT")).toDouble(), 3.5);
+    QCOMPARE(storedReader.value(QStringLiteral("WEBTOON_MIN_PANEL_ASPECT")).toDouble(), 0.8);
+    QCOMPARE(storedReader.value(QStringLiteral("WEBTOON_BAND_DRIFT")).toInt(), 12);
+    QCOMPARE(storedReader.value(QStringLiteral("WEBTOON_WIDTH_TOLERANCE")).toInt(), 4);
+    QCOMPARE(storedReader.value(QStringLiteral("WEBTOON_GAP_MODE")).toInt(), 1);
+    QCOMPARE(storedReader.value(QStringLiteral("WEBTOON_GAP_MARGIN_MODE")).toInt(), 1);
+    QCOMPARE(storedReader.value(QStringLiteral("WEBTOON_GAP_MARGIN_PIXELS")).toInt(), 20);
+    QCOMPARE(storedReader.value(QStringLiteral("WEBTOON_GAP_MARGIN_PERCENT")).toDouble(), 4.5);
+    QVERIFY(!storedReader.value(QStringLiteral("SPREAD_JOIN"), true).toBool());
+
+    const auto saved = YACReader::ReaderSettings::loadWebtoonProcessingSettings();
+    QVERIFY(saved.convertWebtoonsToPages);
+    QVERIFY(!saved.openWebtoonsInProcessingMode);
+    QVERIFY(saved.cutSaveAndExit);
+    QVERIFY(!saved.cutAskUnsaved);
+    QCOMPARE(saved.cutLineOverhang, 80);
+    QCOMPARE(saved.pageAspectLimit, 3.5);
+    QCOMPARE(saved.minDrawingAspect, 0.8);
+    QCOMPARE(saved.emptyBandDrift, 12);
+    QCOMPARE(saved.pageWidthTolerance, 4);
+    QCOMPARE(saved.gapMode, 1);
+    QCOMPARE(saved.gapMarginMode, 1);
+    QCOMPARE(saved.gapMarginPixels, 20);
+    QCOMPARE(saved.gapMarginPercent, 4.5);
+    window.optionsDialog->close();
+}
+
+// The dialog is created at start-up and kept alive, so the reader's Webtoon
+// changes while it is closed have to be read again on every show, including
+// normalized values and the remembered unsaved-answer hint.
+void LibraryWindowTest::theLibraryReaderPagePicksUpWebtoonSettingsChangedByTheReader()
+{
+    if (!qmlViewsWork())
+        QSKIP("the QML views cannot be created with the current Qt platform");
+
+    const QString readerIni = YACReader::ReaderSettings::readerSettingsFilePath();
+    QVERIFY2(readerIni.contains("qttest"), "the reader settings are not isolated");
+    QSettings readerSettings(readerIni, QSettings::IniFormat);
+    const auto removeKeys = [&readerSettings] {
+        for (const char *key : {
+                     "WEBTOON_SLICING", "WEBTOON_PROCESSING_AUTO_ENTER", "WEBTOON_CUT_SAVE_AND_EXIT",
+                     "WEBTOON_CUT_ASK_UNSAVED", "WEBTOON_CUT_UNSAVED_ANSWER", "WEBTOON_CUT_LINE_OVERHANG",
+                     "WEBTOON_PAGE_ASPECT", "WEBTOON_MIN_PANEL_ASPECT", "WEBTOON_BAND_DRIFT",
+                     "WEBTOON_WIDTH_TOLERANCE", "WEBTOON_GAP_MODE", "WEBTOON_GAP_MARGIN_MODE",
+                     "WEBTOON_GAP_MARGIN_PIXELS", "WEBTOON_GAP_MARGIN_PERCENT" }) {
+            readerSettings.remove(QString::fromLatin1(key));
+        }
+        readerSettings.sync();
+    };
+    removeKeys();
+    const auto cleanReaderSettings = qScopeGuard(removeKeys);
+
+    writeStartupSettings(int(YACReader::FolderPanelMode::PathTree), libraryPath);
+
+    LibraryWindow window;
+    window.show();
+    QTRY_COMPARE_WITH_TIMEOUT(title(window), QStringLiteral("test"), 30000);
+
+    window.actions.optionsAction->trigger();
+    QTRY_VERIFY_WITH_TIMEOUT(window.optionsDialog != nullptr && window.optionsDialog->isVisible(), 15000);
+    auto *slicing = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("webtoonSlicingCheckBox"));
+    auto *autoEnter = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("webtoonAutoEnterCheckBox"));
+    auto *saveStay = window.optionsDialog->findChild<QRadioButton *>(QStringLiteral("webtoonSaveStayRadioButton"));
+    auto *saveExit = window.optionsDialog->findChild<QRadioButton *>(QStringLiteral("webtoonSaveExitRadioButton"));
+    auto *askUnsaved = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("webtoonCutAskUnsavedCheckBox"));
+    auto *askHint = window.optionsDialog->findChild<QLabel *>(QStringLiteral("webtoonCutAskHintLabel"));
+    auto *overhang = window.optionsDialog->findChild<QSpinBox *>(QStringLiteral("webtoonCutLineOverhangSpinBox"));
+    auto *pageAspect = window.optionsDialog->findChild<QDoubleSpinBox *>(QStringLiteral("webtoonPageAspectSpinBox"));
+    auto *minDrawing = window.optionsDialog->findChild<QDoubleSpinBox *>(QStringLiteral("webtoonMinPanelAspectSpinBox"));
+    auto *bandDrift = window.optionsDialog->findChild<QSpinBox *>(QStringLiteral("webtoonBandDriftSpinBox"));
+    auto *widthTolerance = window.optionsDialog->findChild<QSpinBox *>(QStringLiteral("webtoonWidthToleranceSpinBox"));
+    auto *gapMode = window.optionsDialog->findChild<QComboBox *>(QStringLiteral("webtoonGapModeComboBox"));
+    auto *marginMode = window.optionsDialog->findChild<QComboBox *>(QStringLiteral("webtoonGapMarginModeComboBox"));
+    auto *marginPixels = window.optionsDialog->findChild<QSpinBox *>(QStringLiteral("webtoonGapMarginPixelsSpinBox"));
+    auto *marginPercent = window.optionsDialog->findChild<QDoubleSpinBox *>(QStringLiteral("webtoonGapMarginPercentSpinBox"));
+    QVERIFY(slicing != nullptr);
+    QVERIFY(autoEnter != nullptr);
+    QVERIFY(saveStay != nullptr);
+    QVERIFY(saveExit != nullptr);
+    QVERIFY(askUnsaved != nullptr);
+    QVERIFY(askHint != nullptr);
+    QVERIFY(overhang != nullptr);
+    QVERIFY(pageAspect != nullptr);
+    QVERIFY(minDrawing != nullptr);
+    QVERIFY(bandDrift != nullptr);
+    QVERIFY(widthTolerance != nullptr);
+    QVERIFY(gapMode != nullptr);
+    QVERIFY(marginMode != nullptr);
+    QVERIFY(marginPixels != nullptr);
+    QVERIFY(marginPercent != nullptr);
+    QVERIFY(!slicing->isChecked());
+    QVERIFY(autoEnter->isChecked());
+    QVERIFY(saveStay->isChecked());
+    QVERIFY(askUnsaved->isChecked());
+    QCOMPARE(pageAspect->value(), 2.0);
+
+    readerSettings.setValue(QStringLiteral("WEBTOON_SLICING"), true);
+    readerSettings.setValue(QStringLiteral("WEBTOON_PROCESSING_AUTO_ENTER"), false);
+    readerSettings.setValue(QStringLiteral("WEBTOON_CUT_SAVE_AND_EXIT"), true);
+    readerSettings.setValue(QStringLiteral("WEBTOON_CUT_ASK_UNSAVED"), false);
+    readerSettings.setValue(QStringLiteral("WEBTOON_CUT_UNSAVED_ANSWER"), 1);
+    readerSettings.setValue(QStringLiteral("WEBTOON_CUT_LINE_OVERHANG"), 999);
+    readerSettings.setValue(QStringLiteral("WEBTOON_PAGE_ASPECT"), -1.0);
+    readerSettings.setValue(QStringLiteral("WEBTOON_MIN_PANEL_ASPECT"), 3.0);
+    readerSettings.setValue(QStringLiteral("WEBTOON_BAND_DRIFT"), 80);
+    readerSettings.setValue(QStringLiteral("WEBTOON_WIDTH_TOLERANCE"), -2);
+    readerSettings.setValue(QStringLiteral("WEBTOON_GAP_MODE"), 7);
+    readerSettings.setValue(QStringLiteral("WEBTOON_GAP_MARGIN_MODE"), 9);
+    readerSettings.setValue(QStringLiteral("WEBTOON_GAP_MARGIN_PIXELS"), 500);
+    readerSettings.setValue(QStringLiteral("WEBTOON_GAP_MARGIN_PERCENT"), 99.0);
+    readerSettings.sync();
+
+    window.optionsDialog->close();
+    QTRY_VERIFY_WITH_TIMEOUT(!window.optionsDialog->isVisible(), 5000);
+    window.actions.optionsAction->trigger();
+    QTRY_VERIFY_WITH_TIMEOUT(window.optionsDialog->isVisible(), 5000);
+    QVERIFY(slicing->isChecked());
+    QVERIFY(!autoEnter->isChecked());
+    QVERIFY(saveExit->isChecked());
+    QVERIFY(!saveStay->isChecked());
+    QVERIFY(!askUnsaved->isChecked());
+    QCOMPARE(askHint->text(), QStringLiteral("Without asking, unsaved changes are discarded."));
+    QCOMPARE(overhang->value(), 200);
+    QCOMPARE(pageAspect->value(), 0.0);
+    QCOMPARE(minDrawing->value(), 1.0);
+    QCOMPARE(bandDrift->value(), 64);
+    QCOMPARE(widthTolerance->value(), 0);
+    QCOMPARE(gapMode->currentData().toInt(), 0);
+    QCOMPARE(marginMode->currentData().toInt(), 0);
+    QCOMPARE(marginPixels->value(), 100);
+    QVERIFY(marginPixels->isEnabled());
+    QCOMPARE(marginPercent->value(), 10.0);
+    QVERIFY(!marginPercent->isEnabled());
+    window.optionsDialog->close();
+}
+
+// Restore on the library page waits for Save and only resets the cutting
+// fields; Cancel leaves the file alone. Clear slice cache removes only the
+// shared cache's own files and writes no setting.
+void LibraryWindowTest::theLibraryReaderPageRestoresWebtoonDefaultsAndClearsTheCache()
+{
+    if (!qmlViewsWork())
+        QSKIP("the QML views cannot be created with the current Qt platform");
+
+    const QString readerIni = YACReader::ReaderSettings::readerSettingsFilePath();
+    QVERIFY2(readerIni.contains("qttest"), "the reader settings are not isolated");
+    QSettings readerSettings(readerIni, QSettings::IniFormat);
+    const auto removeKeys = [&readerSettings] {
+        for (const char *key : {
+                     "WEBTOON_SLICING", "WEBTOON_PROCESSING_AUTO_ENTER", "WEBTOON_CUT_SAVE_AND_EXIT",
+                     "WEBTOON_CUT_ASK_UNSAVED", "WEBTOON_CUT_UNSAVED_ANSWER", "WEBTOON_CUT_LINE_OVERHANG",
+                     "WEBTOON_PAGE_ASPECT", "WEBTOON_MIN_PANEL_ASPECT", "WEBTOON_BAND_DRIFT",
+                     "WEBTOON_WIDTH_TOLERANCE", "WEBTOON_GAP_MODE", "WEBTOON_GAP_MARGIN_MODE",
+                     "WEBTOON_GAP_MARGIN_PIXELS", "WEBTOON_GAP_MARGIN_PERCENT" }) {
+            readerSettings.remove(QString::fromLatin1(key));
+        }
+        readerSettings.sync();
+    };
+    removeKeys();
+    const auto cleanReaderSettings = qScopeGuard(removeKeys);
+    readerSettings.setValue(QStringLiteral("WEBTOON_SLICING"), true);
+    readerSettings.setValue(QStringLiteral("WEBTOON_PROCESSING_AUTO_ENTER"), false);
+    readerSettings.setValue(QStringLiteral("WEBTOON_CUT_SAVE_AND_EXIT"), true);
+    readerSettings.setValue(QStringLiteral("WEBTOON_CUT_ASK_UNSAVED"), false);
+    readerSettings.setValue(QStringLiteral("WEBTOON_CUT_LINE_OVERHANG"), 80);
+    readerSettings.setValue(QStringLiteral("WEBTOON_PAGE_ASPECT"), 3.5);
+    readerSettings.setValue(QStringLiteral("WEBTOON_MIN_PANEL_ASPECT"), 0.8);
+    readerSettings.setValue(QStringLiteral("WEBTOON_BAND_DRIFT"), 12);
+    readerSettings.setValue(QStringLiteral("WEBTOON_WIDTH_TOLERANCE"), 4);
+    readerSettings.setValue(QStringLiteral("WEBTOON_GAP_MODE"), 1);
+    readerSettings.setValue(QStringLiteral("WEBTOON_GAP_MARGIN_MODE"), 1);
+    readerSettings.setValue(QStringLiteral("WEBTOON_GAP_MARGIN_PIXELS"), 20);
+    readerSettings.setValue(QStringLiteral("WEBTOON_GAP_MARGIN_PERCENT"), 4.5);
+    readerSettings.sync();
+
+    writeStartupSettings(int(YACReader::FolderPanelMode::PathTree), libraryPath);
+
+    LibraryWindow window;
+    window.show();
+    QTRY_COMPARE_WITH_TIMEOUT(title(window), QStringLiteral("test"), 30000);
+
+    window.actions.optionsAction->trigger();
+    QTRY_VERIFY_WITH_TIMEOUT(window.optionsDialog != nullptr && window.optionsDialog->isVisible(), 15000);
+    auto *slicing = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("webtoonSlicingCheckBox"));
+    auto *autoEnter = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("webtoonAutoEnterCheckBox"));
+    auto *saveExit = window.optionsDialog->findChild<QRadioButton *>(QStringLiteral("webtoonSaveExitRadioButton"));
+    auto *askUnsaved = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("webtoonCutAskUnsavedCheckBox"));
+    auto *overhang = window.optionsDialog->findChild<QSpinBox *>(QStringLiteral("webtoonCutLineOverhangSpinBox"));
+    auto *pageAspect = window.optionsDialog->findChild<QDoubleSpinBox *>(QStringLiteral("webtoonPageAspectSpinBox"));
+    auto *minDrawing = window.optionsDialog->findChild<QDoubleSpinBox *>(QStringLiteral("webtoonMinPanelAspectSpinBox"));
+    auto *bandDrift = window.optionsDialog->findChild<QSpinBox *>(QStringLiteral("webtoonBandDriftSpinBox"));
+    auto *widthTolerance = window.optionsDialog->findChild<QSpinBox *>(QStringLiteral("webtoonWidthToleranceSpinBox"));
+    auto *gapMode = window.optionsDialog->findChild<QComboBox *>(QStringLiteral("webtoonGapModeComboBox"));
+    auto *marginMode = window.optionsDialog->findChild<QComboBox *>(QStringLiteral("webtoonGapMarginModeComboBox"));
+    auto *marginPixels = window.optionsDialog->findChild<QSpinBox *>(QStringLiteral("webtoonGapMarginPixelsSpinBox"));
+    auto *marginPercent = window.optionsDialog->findChild<QDoubleSpinBox *>(QStringLiteral("webtoonGapMarginPercentSpinBox"));
+    auto *restore = window.optionsDialog->findChild<QPushButton *>(QStringLiteral("webtoonRestoreRecommendedButton"));
+    auto *clearCache = window.optionsDialog->findChild<QPushButton *>(QStringLiteral("webtoonClearCacheButton"));
+    QVERIFY(slicing != nullptr);
+    QVERIFY(autoEnter != nullptr);
+    QVERIFY(saveExit != nullptr);
+    QVERIFY(askUnsaved != nullptr);
+    QVERIFY(overhang != nullptr);
+    QVERIFY(pageAspect != nullptr);
+    QVERIFY(minDrawing != nullptr);
+    QVERIFY(bandDrift != nullptr);
+    QVERIFY(widthTolerance != nullptr);
+    QVERIFY(gapMode != nullptr);
+    QVERIFY(marginMode != nullptr);
+    QVERIFY(marginPixels != nullptr);
+    QVERIFY(marginPercent != nullptr);
+    QVERIFY(restore != nullptr);
+    QVERIFY(clearCache != nullptr);
+
+    restore->click();
+    QCOMPARE(pageAspect->value(), 2.0);
+    QCOMPARE(minDrawing->value(), 0.45);
+    QCOMPARE(bandDrift->value(), 3);
+    QCOMPARE(widthTolerance->value(), 1);
+    QCOMPARE(gapMode->currentData().toInt(), 0);
+    QCOMPARE(marginMode->currentData().toInt(), 0);
+    QCOMPARE(marginPixels->value(), 5);
+    QVERIFY(marginPixels->isEnabled());
+    QCOMPARE(marginPercent->value(), 4.5);
+    QVERIFY(!marginPercent->isEnabled());
+    QVERIFY(slicing->isChecked());
+    QVERIFY(!autoEnter->isChecked());
+    QVERIFY(saveExit->isChecked());
+    QVERIFY(!askUnsaved->isChecked());
+    QCOMPARE(overhang->value(), 80);
+
+    QSettings beforeSave(readerIni, QSettings::IniFormat);
+    QCOMPARE(beforeSave.value(QStringLiteral("WEBTOON_PAGE_ASPECT")).toDouble(), 3.5);
+    QCOMPARE(beforeSave.value(QStringLiteral("WEBTOON_GAP_MODE")).toInt(), 1);
+
+    window.optionsDialog->close();
+    QTRY_VERIFY_WITH_TIMEOUT(!window.optionsDialog->isVisible(), 5000);
+    window.actions.optionsAction->trigger();
+    QTRY_VERIFY_WITH_TIMEOUT(window.optionsDialog->isVisible(), 5000);
+    QCOMPARE(pageAspect->value(), 3.5);
+    QCOMPARE(minDrawing->value(), 0.8);
+    QCOMPARE(bandDrift->value(), 12);
+    QCOMPARE(widthTolerance->value(), 4);
+    QCOMPARE(gapMode->currentData().toInt(), 1);
+    QCOMPARE(marginMode->currentData().toInt(), 1);
+    QCOMPARE(marginPixels->value(), 20);
+
+    restore->click();
+    window.optionsDialog->saveOptions();
+    QSettings afterSave(readerIni, QSettings::IniFormat);
+    QCOMPARE(afterSave.value(QStringLiteral("WEBTOON_PAGE_ASPECT")).toDouble(), 2.0);
+    QCOMPARE(afterSave.value(QStringLiteral("WEBTOON_MIN_PANEL_ASPECT")).toDouble(), 0.45);
+    QCOMPARE(afterSave.value(QStringLiteral("WEBTOON_BAND_DRIFT")).toInt(), 3);
+    QCOMPARE(afterSave.value(QStringLiteral("WEBTOON_WIDTH_TOLERANCE")).toInt(), 1);
+    QCOMPARE(afterSave.value(QStringLiteral("WEBTOON_GAP_MODE")).toInt(), 0);
+    QCOMPARE(afterSave.value(QStringLiteral("WEBTOON_GAP_MARGIN_MODE")).toInt(), 0);
+    QCOMPARE(afterSave.value(QStringLiteral("WEBTOON_GAP_MARGIN_PIXELS")).toInt(), 5);
+    QCOMPARE(afterSave.value(QStringLiteral("WEBTOON_GAP_MARGIN_PERCENT")).toDouble(), 4.5);
+    QVERIFY(afterSave.value(QStringLiteral("WEBTOON_SLICING"), false).toBool());
+    QVERIFY(!afterSave.value(QStringLiteral("WEBTOON_PROCESSING_AUTO_ENTER"), true).toBool());
+    QVERIFY(afterSave.value(QStringLiteral("WEBTOON_CUT_SAVE_AND_EXIT"), false).toBool());
+    QVERIFY(!afterSave.value(QStringLiteral("WEBTOON_CUT_ASK_UNSAVED"), true).toBool());
+    QCOMPARE(afterSave.value(QStringLiteral("WEBTOON_CUT_LINE_OVERHANG")).toInt(), 80);
+
+    const QString cacheDirectory = YACReader::WebtoonCache::directory();
+    QVERIFY2(cacheDirectory.contains("qttest"), "the webtoon cache is not isolated");
+    QVERIFY(QDir().mkpath(cacheDirectory));
+    const QString keep = QDir(cacheDirectory).filePath(QStringLiteral("library-window-test-keep.txt"));
+    const QStringList cacheFiles {
+        QDir(cacheDirectory).filePath(QStringLiteral("library-window-test.bin")),
+        QDir(cacheDirectory).filePath(QStringLiteral("library-window-test.cuts.txt")),
+        QDir(cacheDirectory).filePath(QStringLiteral("library-window-test.measure"))
+    };
+    const auto removeTestFiles = [keep, cacheFiles] {
+        QFile::remove(keep);
+        for (const QString &path : cacheFiles) {
+            QFile::remove(path);
+        }
+    };
+    removeTestFiles();
+    const auto cleanCacheFiles = qScopeGuard(removeTestFiles);
+    for (const QString &path : cacheFiles) {
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("cache");
+    }
+    {
+        QFile file(keep);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("keep");
+    }
+
+    clearCache->click();
+    QVERIFY(!QFile::exists(cacheFiles.at(0)));
+    QVERIFY(!QFile::exists(cacheFiles.at(1)));
+    QVERIFY(!QFile::exists(cacheFiles.at(2)));
+    QVERIFY(QFile::exists(keep));
+    QSettings afterClear(readerIni, QSettings::IniFormat);
+    QCOMPARE(afterClear.value(QStringLiteral("WEBTOON_PAGE_ASPECT")).toDouble(), 2.0);
+    window.optionsDialog->close();
+}
+
+// The library Options Reader page edits the remaining general reader
+// preferences in YACReader.ini, writes only changed values, keeps unrelated
+// keys and follows the magnifier's circular/ring dependency.
+void LibraryWindowTest::theLibraryReaderPageEditsGeneralPreferences()
+{
+    if (!qmlViewsWork())
+        QSKIP("the QML views cannot be created with the current Qt platform");
+
+    const QString readerIni = YACReader::ReaderSettings::readerSettingsFilePath();
+    QVERIFY2(readerIni.contains("qttest"), "the reader settings are not isolated");
+    QSettings readerSettings(readerIni, QSettings::IniFormat);
+    const auto removeKeys = [&readerSettings] {
+        for (const char *key : {
+                     "SHOW_TIME_IN_INFO", "HISTORY_PANEL_SIDE", "MAG_GLASS_CIRCULAR", "MAG_GLASS_RING",
+                     "MAG_GLASS_EDGE_EASE", "DISABLE_SCROLL_ANIMATION", "DO_NOT_TURN_PAGE_ON_SCROLL",
+                     "USE_SINGLE_SCROLL_STEP_TO_TURN_PAGE", "MOUSE_MODE", "ESCAPE_KEY_BEHAVIOR",
+                     "READER_JUMP_STEP", "WEBTOON_JUMP_STEP", "READER_GOTO_DEFAULT_FIELD", "SPREAD_JOIN" }) {
+            readerSettings.remove(QString::fromLatin1(key));
+        }
+        readerSettings.sync();
+    };
+    removeKeys();
+    const auto cleanReaderSettings = qScopeGuard(removeKeys);
+    readerSettings.setValue(QStringLiteral("SPREAD_JOIN"), false);
+    readerSettings.sync();
+
+    writeStartupSettings(int(YACReader::FolderPanelMode::PathTree), libraryPath);
+
+    LibraryWindow window;
+    window.show();
+    QTRY_COMPARE_WITH_TIMEOUT(title(window), QStringLiteral("test"), 30000);
+
+    window.actions.optionsAction->trigger();
+    QTRY_VERIFY_WITH_TIMEOUT(window.optionsDialog != nullptr && window.optionsDialog->isVisible(), 15000);
+
+    auto *showTime = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("showTimeInInformationCheckBox"));
+    auto *historySide = window.optionsDialog->findChild<QComboBox *>(QStringLiteral("historyPanelSideCombo"));
+    auto *circular = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("circularMagnifyingGlassCheckBox"));
+    auto *ring = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("magnifyingGlassRingCheckBox"));
+    auto *edgeEase = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("magnifyingGlassEdgeEaseCheckBox"));
+    auto *disableScroll = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("disableScrollAnimationsCheckBox"));
+    auto *doNotTurn = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("doNotTurnPageOnScrollCheckBox"));
+    auto *singleStep = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("useSingleScrollStepToTurnPageCheckBox"));
+    auto *normalMouse = window.optionsDialog->findChild<QRadioButton *>(QStringLiteral("normalMouseModeRadioButton"));
+    auto *leftRightMouse = window.optionsDialog->findChild<QRadioButton *>(QStringLiteral("leftRightNavigationMouseModeRadioButton"));
+    auto *hotAreas = window.optionsDialog->findChild<QRadioButton *>(QStringLiteral("hotAreasMouseModeRadioButton"));
+    auto *escapeQuits = window.optionsDialog->findChild<QRadioButton *>(QStringLiteral("escapeQuitsRadioButton"));
+    auto *escapeCancels = window.optionsDialog->findChild<QRadioButton *>(QStringLiteral("escapeCancelsModeRadioButton"));
+    auto *readerJump = window.optionsDialog->findChild<QSpinBox *>(QStringLiteral("readerJumpStepSpinBox"));
+    auto *webtoonJump = window.optionsDialog->findChild<QSpinBox *>(QStringLiteral("webtoonJumpStepSpinBox"));
+    auto *goToField = window.optionsDialog->findChild<QComboBox *>(QStringLiteral("goToDefaultFieldCombo"));
+    QVERIFY(showTime != nullptr);
+    QVERIFY(historySide != nullptr);
+    QVERIFY(circular != nullptr);
+    QVERIFY(ring != nullptr);
+    QVERIFY(edgeEase != nullptr);
+    QVERIFY(disableScroll != nullptr);
+    QVERIFY(doNotTurn != nullptr);
+    QVERIFY(singleStep != nullptr);
+    QVERIFY(normalMouse != nullptr);
+    QVERIFY(leftRightMouse != nullptr);
+    QVERIFY(hotAreas != nullptr);
+    QVERIFY(escapeQuits != nullptr);
+    QVERIFY(escapeCancels != nullptr);
+    QVERIFY(readerJump != nullptr);
+    QVERIFY(webtoonJump != nullptr);
+    QVERIFY(goToField != nullptr);
+
+    QVERIFY(showTime->isChecked());
+    QCOMPARE(historySide->currentData().toInt(), 0);
+    QVERIFY(!circular->isChecked());
+    QVERIFY(ring->isChecked());
+    QVERIFY(!ring->isEnabled());
+    QVERIFY(edgeEase->isChecked());
+    QCOMPARE(disableScroll->isChecked(), YACReader::ReaderSettings::DefaultDisableScrollAnimations);
+    QVERIFY(!doNotTurn->isChecked());
+    QVERIFY(!singleStep->isChecked());
+    QVERIFY(normalMouse->isChecked());
+    QVERIFY(!leftRightMouse->isChecked());
+    QVERIFY(!hotAreas->isChecked());
+    QVERIFY(escapeQuits->isChecked());
+    QVERIFY(!escapeCancels->isChecked());
+    QCOMPARE(readerJump->value(), 5);
+    QCOMPARE(webtoonJump->value(), 10);
+    QCOMPARE(goToField->currentData().toInt(), 0);
+
+    showTime->setChecked(false);
+    historySide->setCurrentIndex(historySide->findData(1));
+    circular->setChecked(true);
+    QVERIFY(ring->isEnabled());
+    ring->setChecked(false);
+    edgeEase->setChecked(false);
+    disableScroll->setChecked(!YACReader::ReaderSettings::DefaultDisableScrollAnimations);
+    doNotTurn->setChecked(true);
+    singleStep->setChecked(true);
+    hotAreas->setChecked(true);
+    escapeCancels->setChecked(true);
+    readerJump->setValue(42);
+    webtoonJump->setValue(77);
+    goToField->setCurrentIndex(goToField->findData(1));
+
+    window.optionsDialog->saveOptions();
+
+    QSettings storedReader(readerIni, QSettings::IniFormat);
+    QVERIFY(!storedReader.value(QStringLiteral("SHOW_TIME_IN_INFO"), true).toBool());
+    QCOMPARE(storedReader.value(QStringLiteral("HISTORY_PANEL_SIDE")).toInt(), 1);
+    QVERIFY(storedReader.value(QStringLiteral("MAG_GLASS_CIRCULAR"), false).toBool());
+    QVERIFY(!storedReader.value(QStringLiteral("MAG_GLASS_RING"), true).toBool());
+    QVERIFY(!storedReader.value(QStringLiteral("MAG_GLASS_EDGE_EASE"), true).toBool());
+    QCOMPARE(storedReader.value(QStringLiteral("DISABLE_SCROLL_ANIMATION")).toBool(),
+             !YACReader::ReaderSettings::DefaultDisableScrollAnimations);
+    QVERIFY(storedReader.value(QStringLiteral("DO_NOT_TURN_PAGE_ON_SCROLL"), false).toBool());
+    QVERIFY(storedReader.value(QStringLiteral("USE_SINGLE_SCROLL_STEP_TO_TURN_PAGE"), false).toBool());
+    QCOMPARE(storedReader.value(QStringLiteral("MOUSE_MODE")).toInt(), 2);
+    QCOMPARE(storedReader.value(QStringLiteral("ESCAPE_KEY_BEHAVIOR")).toInt(), 1);
+    QCOMPARE(storedReader.value(QStringLiteral("READER_JUMP_STEP")).toInt(), 42);
+    QCOMPARE(storedReader.value(QStringLiteral("WEBTOON_JUMP_STEP")).toInt(), 77);
+    QCOMPARE(storedReader.value(QStringLiteral("READER_GOTO_DEFAULT_FIELD")).toInt(), 1);
+    QVERIFY(!storedReader.value(QStringLiteral("SPREAD_JOIN"), true).toBool());
+
+    const auto saved = YACReader::ReaderSettings::loadGeneralReaderSettings();
+    QVERIFY(!saved.showTimeInInformation);
+    QCOMPARE(saved.historyPanelSide, 1);
+    QVERIFY(saved.magnifyingGlassCircular);
+    QVERIFY(!saved.magnifyingGlassRing);
+    QVERIFY(!saved.magnifyingGlassEdgeEase);
+    QCOMPARE(saved.disableScrollAnimations, !YACReader::ReaderSettings::DefaultDisableScrollAnimations);
+    QVERIFY(saved.doNotTurnPageOnScroll);
+    QVERIFY(saved.useSingleScrollStepToTurnPage);
+    QCOMPARE(saved.mouseMode, 2);
+    QCOMPARE(saved.escapeKeyBehavior, 1);
+    QCOMPARE(saved.readerJumpStep, 42);
+    QCOMPARE(saved.webtoonJumpStep, 77);
+    QCOMPARE(saved.goToDefaultField, 1);
+    window.optionsDialog->close();
+}
+
+// The dialog is created at start-up and kept alive, so the reader's changes to
+// the general preferences while it is closed are read again on every show.
+void LibraryWindowTest::theLibraryReaderPagePicksUpGeneralSettingsChangedByTheReader()
+{
+    if (!qmlViewsWork())
+        QSKIP("the QML views cannot be created with the current Qt platform");
+
+    const QString readerIni = YACReader::ReaderSettings::readerSettingsFilePath();
+    QVERIFY2(readerIni.contains("qttest"), "the reader settings are not isolated");
+    QSettings readerSettings(readerIni, QSettings::IniFormat);
+    const auto removeKeys = [&readerSettings] {
+        for (const char *key : {
+                     "SHOW_TIME_IN_INFO", "HISTORY_PANEL_SIDE", "MAG_GLASS_CIRCULAR", "MAG_GLASS_RING",
+                     "MAG_GLASS_EDGE_EASE", "DISABLE_SCROLL_ANIMATION", "DO_NOT_TURN_PAGE_ON_SCROLL",
+                     "USE_SINGLE_SCROLL_STEP_TO_TURN_PAGE", "MOUSE_MODE", "ESCAPE_KEY_BEHAVIOR",
+                     "READER_JUMP_STEP", "WEBTOON_JUMP_STEP", "READER_GOTO_DEFAULT_FIELD" }) {
+            readerSettings.remove(QString::fromLatin1(key));
+        }
+        readerSettings.sync();
+    };
+    removeKeys();
+    const auto cleanReaderSettings = qScopeGuard(removeKeys);
+
+    writeStartupSettings(int(YACReader::FolderPanelMode::PathTree), libraryPath);
+
+    LibraryWindow window;
+    window.show();
+    QTRY_COMPARE_WITH_TIMEOUT(title(window), QStringLiteral("test"), 30000);
+
+    window.actions.optionsAction->trigger();
+    QTRY_VERIFY_WITH_TIMEOUT(window.optionsDialog != nullptr && window.optionsDialog->isVisible(), 15000);
+    auto *showTime = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("showTimeInInformationCheckBox"));
+    auto *historySide = window.optionsDialog->findChild<QComboBox *>(QStringLiteral("historyPanelSideCombo"));
+    auto *circular = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("circularMagnifyingGlassCheckBox"));
+    auto *ring = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("magnifyingGlassRingCheckBox"));
+    auto *edgeEase = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("magnifyingGlassEdgeEaseCheckBox"));
+    auto *disableScroll = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("disableScrollAnimationsCheckBox"));
+    auto *doNotTurn = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("doNotTurnPageOnScrollCheckBox"));
+    auto *singleStep = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("useSingleScrollStepToTurnPageCheckBox"));
+    auto *normalMouse = window.optionsDialog->findChild<QRadioButton *>(QStringLiteral("normalMouseModeRadioButton"));
+    auto *leftRightMouse = window.optionsDialog->findChild<QRadioButton *>(QStringLiteral("leftRightNavigationMouseModeRadioButton"));
+    auto *hotAreas = window.optionsDialog->findChild<QRadioButton *>(QStringLiteral("hotAreasMouseModeRadioButton"));
+    auto *escapeQuits = window.optionsDialog->findChild<QRadioButton *>(QStringLiteral("escapeQuitsRadioButton"));
+    auto *escapeCancels = window.optionsDialog->findChild<QRadioButton *>(QStringLiteral("escapeCancelsModeRadioButton"));
+    auto *readerJump = window.optionsDialog->findChild<QSpinBox *>(QStringLiteral("readerJumpStepSpinBox"));
+    auto *webtoonJump = window.optionsDialog->findChild<QSpinBox *>(QStringLiteral("webtoonJumpStepSpinBox"));
+    auto *goToField = window.optionsDialog->findChild<QComboBox *>(QStringLiteral("goToDefaultFieldCombo"));
+    QVERIFY(showTime != nullptr);
+    QVERIFY(historySide != nullptr);
+    QVERIFY(circular != nullptr);
+    QVERIFY(ring != nullptr);
+    QVERIFY(edgeEase != nullptr);
+    QVERIFY(disableScroll != nullptr);
+    QVERIFY(doNotTurn != nullptr);
+    QVERIFY(singleStep != nullptr);
+    QVERIFY(normalMouse != nullptr);
+    QVERIFY(leftRightMouse != nullptr);
+    QVERIFY(hotAreas != nullptr);
+    QVERIFY(escapeQuits != nullptr);
+    QVERIFY(escapeCancels != nullptr);
+    QVERIFY(readerJump != nullptr);
+    QVERIFY(webtoonJump != nullptr);
+    QVERIFY(goToField != nullptr);
+    QVERIFY(showTime->isChecked());
+    QCOMPARE(historySide->currentData().toInt(), 0);
+    QVERIFY(normalMouse->isChecked());
+    QVERIFY(escapeQuits->isChecked());
+    QCOMPARE(readerJump->value(), 5);
+    QCOMPARE(webtoonJump->value(), 10);
+    QCOMPARE(goToField->currentData().toInt(), 0);
+
+    readerSettings.setValue(QStringLiteral("SHOW_TIME_IN_INFO"), false);
+    readerSettings.setValue(QStringLiteral("HISTORY_PANEL_SIDE"), 7);
+    readerSettings.setValue(QStringLiteral("MAG_GLASS_CIRCULAR"), true);
+    readerSettings.setValue(QStringLiteral("MAG_GLASS_RING"), false);
+    readerSettings.setValue(QStringLiteral("MAG_GLASS_EDGE_EASE"), false);
+    readerSettings.setValue(QStringLiteral("DISABLE_SCROLL_ANIMATION"), true);
+    readerSettings.setValue(QStringLiteral("DO_NOT_TURN_PAGE_ON_SCROLL"), true);
+    readerSettings.setValue(QStringLiteral("USE_SINGLE_SCROLL_STEP_TO_TURN_PAGE"), true);
+    readerSettings.setValue(QStringLiteral("MOUSE_MODE"), 2);
+    readerSettings.setValue(QStringLiteral("ESCAPE_KEY_BEHAVIOR"), 7);
+    readerSettings.setValue(QStringLiteral("READER_JUMP_STEP"), 9999);
+    readerSettings.setValue(QStringLiteral("WEBTOON_JUMP_STEP"), 0);
+    readerSettings.setValue(QStringLiteral("READER_GOTO_DEFAULT_FIELD"), 5);
+    readerSettings.sync();
+
+    window.optionsDialog->close();
+    QTRY_VERIFY_WITH_TIMEOUT(!window.optionsDialog->isVisible(), 5000);
+    window.actions.optionsAction->trigger();
+    QTRY_VERIFY_WITH_TIMEOUT(window.optionsDialog->isVisible(), 5000);
+    QVERIFY(!showTime->isChecked());
+    QCOMPARE(historySide->currentData().toInt(), 0);
+    QVERIFY(circular->isChecked());
+    QVERIFY(ring->isEnabled());
+    QVERIFY(!ring->isChecked());
+    QVERIFY(!edgeEase->isChecked());
+    QVERIFY(disableScroll->isChecked());
+    QVERIFY(doNotTurn->isChecked());
+    QVERIFY(singleStep->isChecked());
+    QVERIFY(!normalMouse->isChecked());
+    QVERIFY(!leftRightMouse->isChecked());
+    QVERIFY(hotAreas->isChecked());
+    QVERIFY(escapeQuits->isChecked());
+    QVERIFY(!escapeCancels->isChecked());
+    QCOMPARE(readerJump->value(), 999);
+    QCOMPARE(webtoonJump->value(), 1);
+    QCOMPARE(goToField->currentData().toInt(), 1);
+    window.optionsDialog->close();
+}
+
+// The Reader page is taller than the dialog. The wheel scrolls the page over a
+// field that is not focused instead of changing its value; once the field has
+// focus the wheel still adjusts it, as it does in the reader's own Options.
+void LibraryWindowTest::theLibraryReaderPageWheelScrollsOverUnfocusedControls()
+{
+    if (!qmlViewsWork())
+        QSKIP("the QML views cannot be created with the current Qt platform");
+
+    writeStartupSettings(int(YACReader::FolderPanelMode::PathTree), libraryPath);
+
+    LibraryWindow window;
+    window.show();
+    QTRY_COMPARE_WITH_TIMEOUT(title(window), QStringLiteral("test"), 30000);
+
+    window.actions.optionsAction->trigger();
+    QTRY_VERIFY_WITH_TIMEOUT(window.optionsDialog != nullptr && window.optionsDialog->isVisible(), 15000);
+
+    auto *scroll = window.optionsDialog->findChild<QScrollArea *>();
+    QVERIFY(scroll != nullptr);
+    auto *pages = qobject_cast<QStackedWidget *>(scroll->parentWidget());
+    QVERIFY(pages != nullptr);
+    auto *navigation = pages->parentWidget()->findChild<QListWidget *>();
+    auto *pageAspect = window.optionsDialog->findChild<QDoubleSpinBox *>(QStringLiteral("webtoonPageAspectSpinBox"));
+    auto *gapMode = window.optionsDialog->findChild<QComboBox *>(QStringLiteral("webtoonGapModeComboBox"));
+    auto *overlap = window.optionsDialog->findChild<QSlider *>(QStringLiteral("maxOverlapSlider"));
+    QVERIFY(navigation != nullptr);
+    QVERIFY(pageAspect != nullptr);
+    QVERIFY(gapMode != nullptr);
+    QVERIFY(overlap != nullptr);
+
+    const int readerRow = pages->indexOf(scroll);
+    QVERIFY(readerRow >= 0);
+    navigation->setCurrentRow(readerRow);
+    window.optionsDialog->resize(720, 460);
+    QCoreApplication::processEvents();
+    QScrollBar *bar = scroll->verticalScrollBar();
+    QVERIFY(bar != nullptr);
+    QTRY_VERIFY_WITH_TIMEOUT(bar->maximum() > 0, 5000);
+
+    const auto sendWheel = [](QWidget *target, int angleDeltaY) {
+        const QPointF pos = target->rect().center();
+        QWheelEvent event(pos, target->mapToGlobal(pos), QPoint(), QPoint(0, angleDeltaY),
+                          Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QCoreApplication::sendEvent(target, &event);
+    };
+
+    const double aspectBefore = pageAspect->value();
+    bar->setValue(0);
+    QVERIFY(!pageAspect->hasFocus());
+    sendWheel(pageAspect, -120);
+    QCOMPARE(pageAspect->value(), aspectBefore);
+    QVERIFY(bar->value() > 0);
+
+    const int gapModeBefore = gapMode->currentData().toInt();
+    bar->setValue(0);
+    QVERIFY(!gapMode->hasFocus());
+    sendWheel(gapMode, -120);
+    QCOMPARE(gapMode->currentData().toInt(), gapModeBefore);
+    QVERIFY(bar->value() > 0);
+
+    const int overlapBefore = overlap->value();
+    bar->setValue(0);
+    QVERIFY(!overlap->hasFocus());
+    sendWheel(overlap, -120);
+    QCOMPARE(overlap->value(), overlapBefore);
+    QVERIFY(bar->value() > 0);
+
+    // A field that already has focus keeps the wheel for itself.
+    QApplication::setActiveWindow(window.optionsDialog);
+    pageAspect->setFocus();
+    QTRY_VERIFY(pageAspect->hasFocus());
+    bar->setValue(0);
+    const double focusedBefore = pageAspect->value();
+    sendWheel(pageAspect, -120);
+    QVERIFY(pageAspect->value() < focusedBefore);
+    QCOMPARE(bar->value(), 0);
+
+    window.optionsDialog->close();
+}
+
+void LibraryWindowTest::theLibraryOptionsPagesKeepTheWheelOffUnfocusedValues()
+{
+    if (!qmlViewsWork())
+        QSKIP("the QML views cannot be created with the current Qt platform");
+
+    writeStartupSettings(int(YACReader::FolderPanelMode::PathTree), libraryPath);
+
+    LibraryWindow window;
+    window.show();
+    QTRY_COMPARE_WITH_TIMEOUT(title(window), QStringLiteral("test"), 30000);
+
+    window.actions.optionsAction->trigger();
+    QTRY_VERIFY_WITH_TIMEOUT(window.optionsDialog != nullptr && window.optionsDialog->isVisible(), 15000);
+
+    auto *readerScroll = window.optionsDialog->findChild<QScrollArea *>();
+    QVERIFY(readerScroll != nullptr);
+    auto *pages = qobject_cast<QStackedWidget *>(readerScroll->parentWidget());
+    QVERIFY(pages != nullptr);
+    auto *navigation = pages->parentWidget()->findChild<QListWidget *>();
+    auto *fontSpin = window.optionsDialog->findChild<QSpinBox *>(QStringLiteral("ocrTextFontSize"));
+    auto *conflictCombo = window.optionsDialog->findChild<QComboBox *>(QStringLiteral("ocrConflictCombo"));
+    QVERIFY(navigation != nullptr);
+    QVERIFY(fontSpin != nullptr);
+    QVERIFY(conflictCombo != nullptr);
+
+    QWidget *ocrPage = conflictCombo;
+    while (ocrPage != nullptr && ocrPage->parentWidget() != pages)
+        ocrPage = ocrPage->parentWidget();
+    QVERIFY(ocrPage != nullptr);
+    const int ocrRow = pages->indexOf(ocrPage);
+    QVERIFY(ocrRow >= 0);
+    navigation->setCurrentRow(ocrRow);
+    window.optionsDialog->resize(720, 460);
+    QCoreApplication::processEvents();
+
+    const auto sendWheel = [](QWidget *target, int angleDeltaY) {
+        const QPointF pos = target->rect().center();
+        QWheelEvent event(pos, target->mapToGlobal(pos), QPoint(), QPoint(0, angleDeltaY),
+                          Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QCoreApplication::sendEvent(target, &event);
+    };
+
+    QApplication::setActiveWindow(window.optionsDialog);
+    window.optionsDialog->setFocus(Qt::OtherFocusReason);
+    QCoreApplication::processEvents();
+    QVERIFY(!fontSpin->hasFocus());
+    QVERIFY(!conflictCombo->hasFocus());
+
+    const int fontBefore = fontSpin->value();
+    sendWheel(fontSpin, -120);
+    QCOMPARE(fontSpin->value(), fontBefore);
+    if (QLineEdit *edit = fontSpin->findChild<QLineEdit *>()) {
+        sendWheel(edit, -120);
+        QCOMPARE(fontSpin->value(), fontBefore);
+    }
+
+    const int conflictBefore = conflictCombo->currentIndex();
+    sendWheel(conflictCombo, -120);
+    QCOMPARE(conflictCombo->currentIndex(), conflictBefore);
+
+    // A focused field still takes the wheel and changes its value.
+    fontSpin->setFocus();
+    QTRY_VERIFY(fontSpin->hasFocus());
+    sendWheel(fontSpin, -120);
+    QVERIFY(fontSpin->value() != fontBefore);
+
+    window.optionsDialog->close();
 }
 
 void LibraryWindowTest::writeStartupSettings(int panelMode, const QString &scope)
@@ -1597,6 +2969,163 @@ void LibraryWindowTest::updateCurrentFolderStillReloadsTheFolderPage()
     QCOMPARE(title(window), folderTitle);
     // Still that folder on screen, not the root of the library it belongs to.
     QCOMPARE(window.getCurrentFolderIndex().data(FolderModel::IdRole).toULongLong(), folderId);
+}
+
+// Given the unified list, When the folder scan the reader asks for adds a copy,
+// Then the library and folder actions it disabled while scanning are available again.
+void LibraryWindowTest::aCopyFolderUpdateRestoresTheLibraryActions()
+{
+    if (!qmlViewsWork())
+        QSKIP("the QML views cannot be created with the current Qt platform");
+
+    writeStartupSettings(int(YACReader::FolderPanelMode::AllItems), QString());
+
+    LibraryWindow window;
+    window.show();
+
+    QTRY_VERIFY_WITH_TIMEOUT(window.unifiedMode, 15000);
+    QTRY_VERIFY_WITH_TIMEOUT(title(window).startsWith(QStringLiteral("All libraries - page")), 30000);
+    QTRY_VERIFY_WITH_TIMEOUT(contentRows(window) > 0, 30000);
+    QVERIFY(window.actions.updateLibraryAction->isEnabled());
+    QVERIFY(window.actions.backupLibraryAction->isEnabled());
+
+    QSignalSpy finished(window.libraryManagementCoordinator, &LibraryManagementCoordinator::folderUpdateFinished);
+    QVERIFY(window.libraryManagementCoordinator->updateFolderOfLibrary(QStringLiteral("test"), libraryPath,
+                                                                       FolderModel::RootFolderId));
+    QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 60000);
+
+    QVERIFY2(window.actions.updateLibraryAction->isEnabled(),
+             "the copy scan left Update library disabled");
+    QVERIFY2(window.actions.backupLibraryAction->isEnabled(),
+             "the copy scan left the library actions disabled");
+    QTRY_VERIFY_WITH_TIMEOUT(window.unifiedMode && title(window).startsWith(QStringLiteral("All libraries - page")),
+                             30000);
+}
+
+// Given the all-libraries directory panel, When the folder scan the reader asks for adds a
+// new folder, Then the panel's directory rows (and the All directories cards) show it
+// without reopening the window, even when the scanned library is not the loaded one.
+void LibraryWindowTest::aCopyFolderUpdateRefreshesTheAllLibrariesDirectoryPanel()
+{
+    if (!qmlViewsWork())
+        QSKIP("the QML views cannot be created with the current Qt platform");
+
+    const QString refreshPath = addLibraryToTheList(root->path(), QStringLiteral("panel-refresh"), QStringLiteral("refresh.cbz"));
+    QVERIFY(!refreshPath.isEmpty());
+    const auto removeLibrary = qScopeGuard([] {
+        removeLibraryFromTheList(QStringLiteral("panel-refresh"));
+    });
+
+    writeStartupSettings(int(YACReader::FolderPanelMode::AllDirectories), QString());
+
+    LibraryWindow window;
+    window.show();
+
+    QTRY_COMPARE_WITH_TIMEOUT(title(window), QStringLiteral("All directories"), 30000);
+    QVERIFY(window.directoriesModel != nullptr);
+    const auto hasDirectoryRow = [&window](const QString &name) {
+        bool found = false;
+        window.directoriesModel->forEachRow([&found, &name](const UnifiedLibrary::DirectoryRow &row) {
+            if (row.name == name)
+                found = true;
+        });
+        return found;
+    };
+    QTRY_VERIFY_WITH_TIMEOUT(hasDirectoryRow(QStringLiteral("panel-refresh")), 15000);
+    QVERIFY(!hasDirectoryRow(QStringLiteral("new-folder")));
+
+    QVERIFY(writeComicTo(refreshPath, QStringLiteral("new-folder/added.cbz"), Qt::yellow));
+    QSignalSpy finished(window.libraryManagementCoordinator, &LibraryManagementCoordinator::folderUpdateFinished);
+    QVERIFY(window.libraryManagementCoordinator->updateFolderOfLibrary(QStringLiteral("panel-refresh"), refreshPath,
+                                                                       FolderModel::RootFolderId));
+    QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 60000);
+
+    QTRY_VERIFY_WITH_TIMEOUT(hasDirectoryRow(QStringLiteral("new-folder")), 30000);
+}
+
+// Given the classic single-library window showing library A, When the reader asks for a folder
+// scan of library B, Then the importing page's disabled actions are restored when the scan ends.
+void LibraryWindowTest::aCopyFolderUpdateRestoresTheLibraryActionsInClassicMode()
+{
+    if (!qmlViewsWork())
+        QSKIP("the QML views cannot be created with the current Qt platform");
+
+    const QString otherPath = addLibraryToTheList(root->path(), QStringLiteral("classic-actions"),
+                                                  QStringLiteral("other.cbz"));
+    QVERIFY(!otherPath.isEmpty());
+    const auto removeLibrary = qScopeGuard([] {
+        removeLibraryFromTheList(QStringLiteral("classic-actions"));
+    });
+
+    writeStartupSettings(int(YACReader::FolderPanelMode::PathTree), libraryPath);
+
+    LibraryWindow window;
+    window.show();
+    QTRY_COMPARE_WITH_TIMEOUT(title(window), QStringLiteral("test"), 30000);
+    QVERIFY(!window.unifiedMode);
+    QVERIFY(window.actions.updateLibraryAction->isEnabled());
+    QVERIFY(window.actions.backupLibraryAction->isEnabled());
+
+    QSignalSpy finished(window.libraryManagementCoordinator, &LibraryManagementCoordinator::folderUpdateFinished);
+    QVERIFY(window.libraryManagementCoordinator->updateFolderOfLibrary(QStringLiteral("classic-actions"), otherPath,
+                                                                       FolderModel::RootFolderId));
+    QVERIFY2(!window.actions.updateLibraryAction->isEnabled(),
+             "the copy scan did not pass through the importing page");
+    QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 60000);
+
+    QTRY_VERIFY_WITH_TIMEOUT(window.actions.updateLibraryAction->isEnabled(), 15000);
+    QVERIFY2(window.actions.backupLibraryAction->isEnabled(),
+             "the copy scan of another library left the actions disabled");
+}
+
+// Given the All directories page in classic single-library mode, When the reader deletes a
+// comic, Then the directory cards of the panel are reloaded and lose its count.
+void LibraryWindowTest::aReaderDeletionRefreshesTheClassicDirectoryPanel()
+{
+    if (!qmlViewsWork())
+        QSKIP("the QML views cannot be created with the current Qt platform");
+
+    const QString classicPath = addLibraryToTheList(root->path(), QStringLiteral("classic-panel"),
+                                                    QStringLiteral("panel-folder/one.cbz"));
+    QVERIFY(!classicPath.isEmpty());
+    const auto removeLibrary = qScopeGuard([] {
+        removeLibraryFromTheList(QStringLiteral("classic-panel"));
+    });
+
+    writeStartupSettings(int(YACReader::FolderPanelMode::AllDirectories), classicPath);
+
+    LibraryWindow window;
+    window.show();
+    QTRY_VERIFY_WITH_TIMEOUT(title(window).startsWith(QStringLiteral("classic-panel")), 30000);
+    QVERIFY(!window.unifiedMode);
+    QVERIFY(window.directoriesModel != nullptr);
+
+    const auto folderRowCount = [&window]() {
+        int count = -1;
+        bool found = false;
+        window.directoriesModel->forEachRow([&found, &count](const UnifiedLibrary::DirectoryRow &row) {
+            if (row.name == QStringLiteral("panel-folder")) {
+                found = true;
+                count = row.comicCount;
+            }
+        });
+        return found ? count : -1;
+    };
+    QTRY_COMPARE_WITH_TIMEOUT(folderRowCount(), 1, 15000);
+
+    const auto comicId = comicIdInLibrary(classicPath, 0);
+    QVERIFY(comicId != 0);
+    YACReaderLibraries libraries;
+    libraries.load();
+    const int libraryId = libraries.getId(QStringLiteral("classic-panel"));
+    QVERIFY(libraryId > 0);
+    QString error;
+    QVERIFY2(YACReader::deleteComicFromLibrary(classicPath, comicId, YACReader::DeletePolicy::Trash,
+                                               YACReader::DeleteMode::Normal, &error),
+             qPrintable(error));
+    window.updateViewsOnComicRemoved(quint64(libraryId), comicId);
+
+    QTRY_VERIFY_WITH_TIMEOUT(folderRowCount() <= 0, 15000);
 }
 
 void LibraryWindowTest::keepsTheTrashBelowEveryLibrary()
@@ -2406,6 +3935,105 @@ void LibraryWindowTest::allItemsLeavesTheLibraryNarrowingOfTheTrash()
     QTRY_VERIFY_WITH_TIMEOUT(contentRows(window) >= 2, 15000);
 }
 
+// The Trash page offers the two ways out of a waiting comic in its right-click menu: the
+// computer's recycle bin and the deletion that cannot be recovered. The warning-only Delete
+// entry of the other pages is not one of them.
+void LibraryWindowTest::theTrashContextMenuOffersBothDeletions()
+{
+    if (!qmlViewsWork())
+        QSKIP("the QML views cannot be created with the current Qt platform");
+
+    const auto trashLibraryPath = addLibraryToTheList(root->path(), QStringLiteral("trash-menu"), QStringLiteral("book.cbz"));
+    QVERIFY(!trashLibraryPath.isEmpty());
+    const auto removeLibrary = qScopeGuard([] { removeLibraryFromTheList(QStringLiteral("trash-menu")); });
+
+    const auto comicId = comicIdInLibrary(trashLibraryPath, 0);
+    QVERIFY(comicId != 0);
+    QString error;
+    QVERIFY2(YACReader::deleteComicFromLibrary(trashLibraryPath, comicId, YACReader::DeletePolicy::Trash,
+                                               YACReader::DeleteMode::Normal, &error),
+             qPrintable(error));
+
+    writeStartupSettings(int(YACReader::FolderPanelMode::PathTree), QString());
+    LibraryWindow window;
+    window.show();
+    QTRY_VERIFY_WITH_TIMEOUT(!title(window).isEmpty(), 30000);
+
+    window.selectedLibrary->setCurrentIndex(window.selectedLibrary->trashIndex());
+    QTRY_VERIFY_WITH_TIMEOUT(window.trashScope, 15000);
+    QTRY_VERIFY_WITH_TIMEOUT(window.unifiedMode, 15000);
+    QTRY_VERIFY_WITH_TIMEOUT(contentRows(window) >= 1, 30000);
+    // The shared fixture library may already have a comic waiting in its own trash.
+    const int rowsBefore = contentRows(window);
+    QVERIFY(selectUnifiedRow(window, 0));
+
+    auto *menus = window.findChild<LibraryWindowMenus *>();
+    QVERIFY(menus != nullptr);
+    QScopedPointer<QMenu> menu(menus->createComicsContextMenu(false));
+    QStringList texts;
+    QAction *recycleAction = nullptr;
+    QAction *permanentAction = nullptr;
+    for (QAction *action : menu->actions()) {
+        if (action->isSeparator())
+            continue;
+        texts.append(action->text());
+        if (action->text() == QStringLiteral("Delete to the computer recycle bin"))
+            recycleAction = action;
+        else if (action->text() == QStringLiteral("Delete permanently (cannot be recovered)"))
+            permanentAction = action;
+    }
+    QVERIFY2(recycleAction != nullptr, qPrintable(texts.join(QStringLiteral(" | "))));
+    QVERIFY2(permanentAction != nullptr, qPrintable(texts.join(QStringLiteral(" | "))));
+    QVERIFY(!texts.contains(QStringLiteral("Delete selected comics")));
+    QVERIFY(!texts.contains(QStringLiteral("Delete selected comics permanently")));
+    QVERIFY(texts.contains(QStringLiteral("Restore selected comics")));
+    // The two entries exist only in this menu: they carry no shortcut of their own.
+    QVERIFY(recycleAction->shortcut().isEmpty());
+    QVERIFY(permanentAction->shortcut().isEmpty());
+
+    // A cancelled recycle leaves the comic waiting in the Trash.
+    bool sawConfirmation = false;
+    QTimer reject;
+    QObject::connect(&reject, &QTimer::timeout, [&sawConfirmation] {
+        auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+        if (box == nullptr)
+            return;
+        sawConfirmation = true;
+        if (auto *no = box->button(QMessageBox::No))
+            no->click();
+    });
+    reject.start(10);
+    recycleAction->trigger();
+    reject.stop();
+
+    QVERIFY(sawConfirmation);
+    QCOMPARE(trashComicCountInLibrary(trashLibraryPath), 1);
+    QTRY_COMPARE_WITH_TIMEOUT(contentRows(window), rowsBefore, 15000);
+}
+
+void LibraryWindowTest::theComicsContextMenuKeepsTheUsualDeleteEntry()
+{
+    if (!qmlViewsWork())
+        QSKIP("the QML views cannot be created with the current Qt platform");
+
+    writeStartupSettings(int(YACReader::FolderPanelMode::AllDirectories), libraryPath);
+    LibraryWindow window;
+    window.show();
+    QTRY_COMPARE_WITH_TIMEOUT(title(window), QStringLiteral("test - All directories"), 30000);
+
+    auto *menus = window.findChild<LibraryWindowMenus *>();
+    QVERIFY(menus != nullptr);
+    QScopedPointer<QMenu> menu(menus->createComicsContextMenu(false));
+    QStringList texts;
+    for (QAction *action : menu->actions()) {
+        if (!action->isSeparator())
+            texts.append(action->text());
+    }
+    QVERIFY(texts.contains(QStringLiteral("Delete selected comics")));
+    QVERIFY(!texts.contains(QStringLiteral("Delete to the computer recycle bin")));
+    QVERIFY(!texts.contains(QStringLiteral("Delete permanently (cannot be recovered)")));
+}
+
 // The pinned entries have no library of their own: their context menu is their own list,
 // never the library commands the window added to the list.
 void LibraryWindowTest::pinnedEntriesOfferTheirOwnContextMenu()
@@ -2819,6 +4447,65 @@ void LibraryWindowTest::deletingFromTheReaderKeepsALongPageInStep()
     QVERIFY2(checked > 3, "the grid created too few delegates to check");
 }
 
+// Given the Trash page, When the reader deletes a comic of one library,
+// Then the page lists it and the panel counts it without reopening the window.
+void LibraryWindowTest::aReaderDeletionRefreshesTheTrashPanel()
+{
+    if (!qmlViewsWork())
+        QSKIP("the QML views cannot be created with the current Qt platform");
+
+    const auto trashLibraryPath = addLibraryToTheList(root->path(), QStringLiteral("trash-reader-refresh"),
+                                                      QStringLiteral("waiting.cbz"));
+    QVERIFY(!trashLibraryPath.isEmpty());
+    const auto removeLibrary = qScopeGuard([] {
+        removeLibraryFromTheList(QStringLiteral("trash-reader-refresh"));
+    });
+
+    writeStartupSettings(int(YACReader::FolderPanelMode::PathTree), QString());
+
+    LibraryWindow window;
+    window.show();
+    QTRY_VERIFY_WITH_TIMEOUT(!title(window).isEmpty(), 30000);
+
+    window.selectedLibrary->setCurrentIndex(window.selectedLibrary->trashIndex());
+    QTRY_VERIFY_WITH_TIMEOUT(window.trashScope, 15000);
+    QTRY_VERIFY_WITH_TIMEOUT(window.unifiedMode, 15000);
+
+    auto *panel = window.foldersView->model();
+    QVERIFY(panel != nullptr);
+    const auto trashRow = [panel]() {
+        for (int row = 0; row < panel->rowCount(); ++row) {
+            const auto index = panel->index(row, 0);
+            if (index.data(UnifiedLibrary::DirectoryModel::LibraryNameRole).toString() ==
+                QStringLiteral("trash-reader-refresh"))
+                return index;
+        }
+        return QModelIndex();
+    };
+    QTRY_VERIFY_WITH_TIMEOUT(trashRow().isValid(), 15000);
+    QCOMPARE(trashRow().data(UnifiedLibrary::DirectoryModel::ComicCountRole).toInt(), 0);
+    QTRY_VERIFY_WITH_TIMEOUT(title(window).startsWith(QStringLiteral("Trash - page")), 30000);
+    const int rowsBefore = contentRows(window);
+
+    const auto comicId = comicIdInLibrary(trashLibraryPath, 0);
+    QVERIFY(comicId != 0);
+    YACReaderLibraries libraries;
+    libraries.load();
+    const int libraryId = libraries.getId(QStringLiteral("trash-reader-refresh"));
+    QVERIFY(libraryId > 0);
+
+    QString error;
+    QVERIFY2(YACReader::deleteComicFromLibrary(trashLibraryPath, comicId, YACReader::DeletePolicy::Trash,
+                                               YACReader::DeleteMode::Normal, &error),
+             qPrintable(error));
+    // What the local server makes the window do: main.cpp connects comicDeleted to this slot.
+    window.updateViewsOnComicRemoved(quint64(libraryId), comicId);
+
+    QTRY_COMPARE_WITH_TIMEOUT(contentRows(window), rowsBefore + 1, 30000);
+    QTRY_VERIFY_WITH_TIMEOUT(trashRow().isValid(), 15000);
+    QTRY_COMPARE_WITH_TIMEOUT(trashRow().data(UnifiedLibrary::DirectoryModel::ComicCountRole).toInt(), 1, 15000);
+}
+
 // The other deletion path: the library window takes the row out itself, without the reload the
 // reader triggers. The grid has to move the rest up the same way.
 void LibraryWindowTest::deletingInTheLibraryLeavesNoHoleInTheGrid()
@@ -3023,6 +4710,72 @@ void LibraryWindowTest::deletesTheRowsOfAllItemsInTheirOwnLibraries()
     // The library on screen was not touched.
     QCOMPARE(comicCountInLibrary(libraryPath), firstLibraryComics);
     QCOMPARE(trashComicCountInLibrary(libraryPath), firstLibraryTrash);
+}
+
+// The Options General page carries the shared update group: it starts from the
+// common ini, Save writes AUTO_CHECK_UPDATES without losing the other keys, and
+// a later opening reads the saved value instead of a blind write.
+void LibraryWindowTest::theOptionsDialogSavesTheAutomaticUpdateCheckbox()
+{
+    if (!qmlViewsWork())
+        QSKIP("the QML views cannot be created with the current Qt platform");
+
+    const QString commonIni = YACReader::getCommonSettingsFilePath();
+    QVERIFY2(commonIni.contains("qttest"), "the common settings are not isolated");
+    const auto clearUpdateKeys = [&commonIni] {
+        QSettings common(commonIni, QSettings::IniFormat);
+        common.remove(QStringLiteral("AUTO_CHECK_UPDATES"));
+        common.remove(QStringLiteral("LAST_UPDATE_CHECK"));
+        common.remove(QStringLiteral("SKIPPED_UPDATE_VERSION"));
+        common.sync();
+    };
+    clearUpdateKeys();
+    const auto cleanUpdateKeys = qScopeGuard(clearUpdateKeys);
+
+    writeStartupSettings(int(YACReader::FolderPanelMode::PathTree), libraryPath);
+
+    LibraryWindow window;
+    window.show();
+    QTRY_COMPARE_WITH_TIMEOUT(title(window), QStringLiteral("test"), 30000);
+
+    window.actions.optionsAction->trigger();
+    QTRY_VERIFY_WITH_TIMEOUT(window.optionsDialog != nullptr && window.optionsDialog->isVisible(), 15000);
+
+    auto *autoCheck = window.optionsDialog->findChild<QCheckBox *>(QStringLiteral("autoUpdateCheckBox"));
+    auto *checkNow = window.optionsDialog->findChild<QPushButton *>(QStringLiteral("checkForUpdatesButton"));
+    QVERIFY(autoCheck != nullptr);
+    QVERIFY(checkNow != nullptr);
+    QVERIFY(autoCheck->isChecked());
+
+    autoCheck->setChecked(false);
+    {
+        QSettings beforeSave(commonIni, QSettings::IniFormat);
+        QVERIFY(!beforeSave.contains(QStringLiteral("AUTO_CHECK_UPDATES")));
+    }
+
+    window.optionsDialog->saveOptions();
+    {
+        QSettings saved(commonIni, QSettings::IniFormat);
+        QVERIFY(saved.contains(QStringLiteral("AUTO_CHECK_UPDATES")));
+        QCOMPARE(saved.value(QStringLiteral("AUTO_CHECK_UPDATES")).toBool(), false);
+    }
+
+    window.actions.optionsAction->trigger();
+    QTRY_VERIFY_WITH_TIMEOUT(window.optionsDialog->isVisible(), 5000);
+    QVERIFY(!autoCheck->isChecked());
+
+    // An edit closed without Save leaves the common ini untouched; the next show
+    // reads the saved value again.
+    autoCheck->setChecked(true);
+    window.optionsDialog->close();
+    QTRY_VERIFY_WITH_TIMEOUT(!window.optionsDialog->isVisible(), 5000);
+    {
+        QSettings unsaved(commonIni, QSettings::IniFormat);
+        QCOMPARE(unsaved.value(QStringLiteral("AUTO_CHECK_UPDATES")).toBool(), false);
+    }
+    window.actions.optionsAction->trigger();
+    QTRY_VERIFY_WITH_TIMEOUT(window.optionsDialog->isVisible(), 5000);
+    QVERIFY(!autoCheck->isChecked());
 }
 
 void LibraryWindowTest::locateRequestSelectsTheComicInItsFolder()

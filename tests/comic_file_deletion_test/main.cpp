@@ -6,13 +6,19 @@
 #include "yacreader_global.h"
 
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QProcess>
+#include <QScopeGuard>
 #include <QSqlDatabase>
 #include <QSqlQuery>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QThread>
+
+#include <atomic>
+#include <thread>
 
 class ComicDeletionTest : public QObject
 {
@@ -38,6 +44,9 @@ private slots:
     void refusesAComicPathOutsideTheLibrary();
     void aTrashedComicKeepsItsFileWhenTheRowCannotBeForgotten();
     void refusesAPermanentDeleteOfAAvailableComic();
+    void aDeletionWaitsForTheFolderScanToFinish();
+    void aDeletionRefusesWhileAnotherOperationHoldsTheLibraryLock();
+    void aTrashBatchTakesTheLibraryLockOnce();
 };
 
 namespace {
@@ -707,6 +716,162 @@ void ComicDeletionTest::aTrashedComicKeepsItsFileWhenTheRowCannotBeForgotten()
     QCOMPARE(YACReader::trashedComics(library.path()).size(), 1);
     // nothing half-deleted is left behind either
     QVERIFY(QDir(QFileInfo(storedFile).absolutePath()).entryList(QDir::Files | QDir::Hidden | QDir::System).size() == 1);
+}
+
+// Given a folder scan is holding the library lock,
+// When a comic is deleted, Then the deletion waits for the scan to end and succeeds.
+void ComicDeletionTest::aDeletionWaitsForTheFolderScanToFinish()
+{
+    Library library;
+    QVERIFY(library.root.isValid());
+    const auto filePath = writeFile(library.path(), "/comics/one.cbz");
+    QVERIFY(insertComicInfo(library.dataPath, 100));
+    QVERIFY(insertComic(library.dataPath, 10, 100, "/comics/one.cbz"));
+
+    std::atomic<int> holderState { 0 };
+    std::atomic<bool> releaseHolder { false };
+    std::thread holder([&] {
+        LibraryMaintenanceLock lock(library.path());
+        holderState = lock.tryLock() ? 1 : -1;
+        while (!releaseHolder.load())
+            QThread::msleep(5);
+    });
+    const auto stopHolder = qScopeGuard([&] {
+        releaseHolder.store(true);
+        if (holder.joinable())
+            holder.join();
+    });
+    QTRY_COMPARE_WITH_TIMEOUT(holderState.load(), 1, 5000);
+
+    std::atomic<bool> started { false };
+    std::atomic<bool> finished { false };
+    bool deleted = false;
+    QString error;
+    std::thread deleter([&] {
+        started.store(true);
+        deleted = YACReader::deleteComicFromLibrary(library.path(), 10, YACReader::DeletePolicy::Trash,
+                                                    YACReader::DeleteMode::Normal, &error);
+        finished.store(true);
+    });
+    const auto joinDeleter = qScopeGuard([&] {
+        if (deleter.joinable())
+            deleter.join();
+    });
+    QTRY_VERIFY_WITH_TIMEOUT(started.load(), 5000);
+    QThread::msleep(200);
+    const bool finishedWhileHeld = finished.load();
+
+    releaseHolder.store(true);
+    holder.join();
+    deleter.join();
+
+    QVERIFY2(!finishedWhileHeld, "the deletion ran while the folder scan still held the library lock");
+    QVERIFY2(deleted, qPrintable(error));
+    QVERIFY(!QFile::exists(filePath));
+    QCOMPARE(countRows(library.dataPath, "comic", 10), 0);
+    QCOMPARE(YACReader::trashedComics(library.path()).size(), 1);
+}
+
+// Given another maintenance operation keeps holding the library lock,
+// When a comic is deleted, Then nothing moves or is forgotten and the error names the lock.
+void ComicDeletionTest::aDeletionRefusesWhileAnotherOperationHoldsTheLibraryLock()
+{
+    Library library;
+    QVERIFY(library.root.isValid());
+    const auto filePath = writeFile(library.path(), "/comics/one.cbz");
+    QVERIFY(insertComicInfo(library.dataPath, 100));
+    QVERIFY(insertComic(library.dataPath, 10, 100, "/comics/one.cbz"));
+
+    std::atomic<int> holderState { 0 };
+    std::atomic<bool> releaseHolder { false };
+    std::thread holder([&] {
+        LibraryMaintenanceLock lock(library.path());
+        holderState = lock.tryLock() ? 1 : -1;
+        while (!releaseHolder.load())
+            QThread::msleep(5);
+    });
+    const auto stopHolder = qScopeGuard([&] {
+        releaseHolder.store(true);
+        if (holder.joinable())
+            holder.join();
+    });
+    QTRY_COMPARE_WITH_TIMEOUT(holderState.load(), 1, 5000);
+
+    QString error;
+    const bool deleted = YACReader::deleteComicFromLibrary(library.path(), 10, YACReader::DeletePolicy::Trash,
+                                                           YACReader::DeleteMode::Normal, &error);
+
+    releaseHolder.store(true);
+    holder.join();
+
+    QVERIFY(!deleted);
+    QVERIFY(!error.isEmpty());
+    QVERIFY2(QFile::exists(filePath), "the held deletion moved the comic file");
+    QCOMPARE(countRows(library.dataPath, "comic", 10), 1);
+    QVERIFY(YACReader::trashedComics(library.path()).isEmpty());
+}
+
+// Given a locked library and two waiting comics, When a batch restore/recycle/delete runs,
+// Then it waits for the lock once for the whole batch instead of once per comic, and the next
+// attempt after the lock is released restores both.
+void ComicDeletionTest::aTrashBatchTakesTheLibraryLockOnce()
+{
+    Library library;
+    QVERIFY(library.root.isValid());
+    writeFile(library.path(), "/comics/one.cbz");
+    writeFile(library.path(), "/comics/two.cbz");
+    QVERIFY(insertComicInfo(library.dataPath, 100));
+    QVERIFY(insertComicInfo(library.dataPath, 101));
+    QVERIFY(insertComic(library.dataPath, 10, 100, "/comics/one.cbz"));
+    QVERIFY(insertComic(library.dataPath, 11, 101, "/comics/two.cbz"));
+    QString error;
+    QVERIFY2(YACReader::deleteComicFromLibrary(library.path(), 10, YACReader::DeletePolicy::Trash,
+                                               YACReader::DeleteMode::Normal, &error),
+             qPrintable(error));
+    error.clear();
+    QVERIFY2(YACReader::deleteComicFromLibrary(library.path(), 11, YACReader::DeletePolicy::Trash,
+                                               YACReader::DeleteMode::Normal, &error),
+             qPrintable(error));
+    const auto waiting = YACReader::trashedComics(library.path());
+    QCOMPARE(waiting.size(), 2);
+    QList<qulonglong> ids;
+    for (const auto &comic : waiting)
+        ids.append(comic.id);
+
+    std::atomic<int> holderState { 0 };
+    std::atomic<bool> releaseHolder { false };
+    std::thread holder([&] {
+        LibraryMaintenanceLock lock(library.path());
+        holderState = lock.tryLock() ? 1 : -1;
+        while (!releaseHolder.load())
+            QThread::msleep(5);
+    });
+    const auto stopHolder = qScopeGuard([&] {
+        releaseHolder.store(true);
+        if (holder.joinable())
+            holder.join();
+    });
+    QTRY_COMPARE_WITH_TIMEOUT(holderState.load(), 1, 5000);
+
+    QElapsedTimer timer;
+    timer.start();
+    QStringList errors;
+    const bool changed = YACReader::restoreTrashComics(library.path(), ids, &errors);
+    const qint64 elapsed = timer.elapsed();
+    releaseHolder.store(true);
+    holder.join();
+
+    QVERIFY(!changed);
+    QCOMPARE(errors.size(), 1);
+    QVERIFY2(elapsed < 5500, "the batch waited for the library lock once per comic");
+    QCOMPARE(YACReader::trashedComics(library.path()).size(), 2);
+
+    errors.clear();
+    QVERIFY(YACReader::restoreTrashComics(library.path(), ids, &errors));
+    QVERIFY(errors.isEmpty());
+    QVERIFY(YACReader::trashedComics(library.path()).isEmpty());
+    QStringList restoredNames = strings(library.dataPath, "SELECT fileName FROM comic ORDER BY fileName");
+    QCOMPARE(restoredNames, (QStringList { QStringLiteral("one.cbz"), QStringLiteral("two.cbz") }));
 }
 
 QTEST_GUILESS_MAIN(ComicDeletionTest)

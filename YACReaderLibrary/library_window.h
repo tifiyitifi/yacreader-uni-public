@@ -389,6 +389,10 @@ public:
     void commitGotoPage();
     // the library of the selected row while the unified list is showing
     QString currentRowLibraryPath() const;
+    // The library whose hidden OCR capture folder the Options dialog names:
+    // the selected row while the unified list is showing, otherwise the
+    // library currently loaded into the window.
+    QString currentOcrLibraryRoot() const;
     qulonglong currentLibraryId();
     // the configured name of a library root, for an update asked from a row
     QString libraryNameForPath(const QString &libraryPath) const;

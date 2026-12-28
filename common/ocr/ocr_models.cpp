@@ -1,5 +1,7 @@
 #include "ocr_models.h"
 
+#include "ocr/ocr_capture_settings.h"
+
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
@@ -11,7 +13,6 @@
 #include <QJsonObject>
 #include <QSaveFile>
 #include <QSettings>
-#include <QStandardPaths>
 
 #include <algorithm>
 #include <utility>
@@ -21,7 +22,12 @@ namespace {
 
 QString settingsFile()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + QStringLiteral("/YACReader.ini");
+    return YACReader::OcrCapture::readerSettingsFilePath();
+}
+
+QString readerDataDirectory()
+{
+    return QFileInfo(settingsFile()).absolutePath();
 }
 
 QString hashFile(const QString &path, QString *error)
@@ -50,10 +56,8 @@ ModelStore::ModelStore(QObject *parent)
     : QObject(parent)
 {
     appOcrDirectory = QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("ocr"));
-    userManifest = QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation))
-                           .filePath(QStringLiteral("ocr-models.json"));
-    userDirectory = QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation))
-                            .filePath(QStringLiteral("ocr-models"));
+    userManifest = QDir(readerDataDirectory()).filePath(QStringLiteral("ocr-models.json"));
+    userDirectory = QDir(readerDataDirectory()).filePath(QStringLiteral("ocr-models"));
     defaults.det = QString::fromLatin1(DetModelFileName);
     defaults.cls = QString::fromLatin1(ClsModelFileName);
     defaults.rec = QString::fromLatin1(RecModelFileName);

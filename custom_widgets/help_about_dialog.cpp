@@ -2,11 +2,13 @@
 
 #include "app_language_utils.h"
 #include "global_info_provider.h"
+#include "update_check_ui.h"
 #include "whats_new_controller.h"
 #include "yacreader_global.h"
 
 #include <QApplication>
 #include <QFile>
+#include <QHBoxLayout>
 #include <QPushButton>
 #include <QScreen>
 #include <QShowEvent>
@@ -51,7 +53,23 @@ HelpAboutDialog::HelpAboutDialog(QWidget *parent)
     connect(changelogButton, &QPushButton::clicked, this, [this]() {
         YACReader::WhatsNewController().showWhatsNew(this);
     });
-    tabWidget->setCornerWidget(changelogButton, Qt::TopRightCorner);
+
+    updateCheckButton = new QPushButton(tr("Check for updates"));
+    updateCheckButton->setObjectName(QStringLiteral("aboutCheckForUpdatesButton"));
+    updateCheckButton->setFlat(true);
+    updateCheckButton->setCursor(Qt::PointingHandCursor);
+    updateCheckController = new UpdateCheckController(this);
+    connect(updateCheckButton, &QPushButton::clicked, this, [this]() {
+        updateCheckController->checkManually(updateCheckButton);
+    });
+
+    auto *cornerWidget = new QWidget(this);
+    auto *cornerLayout = new QHBoxLayout(cornerWidget);
+    cornerLayout->setContentsMargins(0, 0, 0, 0);
+    cornerLayout->setSpacing(4);
+    cornerLayout->addWidget(changelogButton);
+    cornerLayout->addWidget(updateCheckButton);
+    tabWidget->setCornerWidget(cornerWidget, Qt::TopRightCorner);
 
     layout->addWidget(tabWidget);
     layout->setContentsMargins(1, 3, 1, 1);
@@ -204,11 +222,15 @@ void HelpAboutDialog::showEvent(QShowEvent *event)
 
 void HelpAboutDialog::applyTheme(const Theme &theme)
 {
+    const QString linkButtonStyle = QString("QPushButton { border:none; background:transparent; color:%1;"
+                                            " font-family:Arial; padding:2px 8px; }"
+                                            "QPushButton:hover { text-decoration:underline; }")
+                                            .arg(theme.helpAboutDialog.linkColor.name());
     if (changelogButton != nullptr) {
-        changelogButton->setStyleSheet(QString("QPushButton { border:none; background:transparent; color:%1;"
-                                               " font-family:Arial; padding:2px 8px; }"
-                                               "QPushButton:hover { text-decoration:underline; }")
-                                               .arg(theme.helpAboutDialog.linkColor.name()));
+        changelogButton->setStyleSheet(linkButtonStyle);
+    }
+    if (updateCheckButton != nullptr) {
+        updateCheckButton->setStyleSheet(linkButtonStyle);
     }
 
     applyHtmlTheme();

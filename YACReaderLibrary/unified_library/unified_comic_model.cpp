@@ -245,6 +245,7 @@ bool UnifiedComicModel::supports(const QModelIndex &index, ComicAction action) c
         case ComicAction::SetReadState:
         case ComicAction::Restore:
         case ComicAction::DeletePermanently:
+        case ComicAction::Recycle:
             return true;
         default:
             return false;
@@ -280,6 +281,9 @@ bool UnifiedComicModel::supports(const QModelIndex &index, ComicAction action) c
     case ComicAction::SetCustomCover:
     case ComicAction::RemoveFromFolder:
     case ComicAction::MatchToLibraryComic:
+    case ComicAction::Restore:
+    case ComicAction::DeletePermanently:
+    case ComicAction::Recycle:
         return false;
     }
     return false;

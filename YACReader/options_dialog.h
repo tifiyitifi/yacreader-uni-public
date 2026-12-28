@@ -1,7 +1,9 @@
 #ifndef __OPTIONS_DIALOG_H
 #define __OPTIONS_DIALOG_H
 
+#include "reader_settings.h"
 #include "themable.h"
+#include "yacreader_global.h"
 #include "yacreader_options_dialog.h"
 
 #include <QPointer>
@@ -16,6 +18,7 @@ class QPushButton;
 class QSlider;
 class QPushButton;
 class QRadioButton;
+class UpdateOptionsGroup;
 class YACReaderSpinSliderWidget;
 
 class OptionsDialog : public YACReaderOptionsDialog, protected Themable
@@ -74,12 +77,16 @@ private:
     QLabel *spreadPanelHint;
     // webtoon: turn a long strip into pages, drawing by drawing
     QCheckBox *webtoonSlicingCheckBox;
+    QCheckBox *webtoonProcessingCheckBox;
     // reader: the field G opens on when it does not remember the last one
     QComboBox *goToDefaultFieldCombo;
     QRadioButton *webtoonSaveStayRadioButton;
     QRadioButton *webtoonSaveExitRadioButton;
     QCheckBox *webtoonCutAskCheckBox;
     QLabel *webtoonCutAskHint;
+    QSpinBox *webtoonCutLineOverhangSpinBox;
+    QSpinBox *webtoonJumpStepSpinBox;
+    QSpinBox *readerJumpStepSpinBox;
     QDoubleSpinBox *webtoonPageAspectSpinBox;
     QDoubleSpinBox *webtoonMinPanelAspectSpinBox;
     QSpinBox *webtoonBandDriftSpinBox;
@@ -124,6 +131,13 @@ private:
 
     QRadioButton *escapeQuitsRadioButton;
     QRadioButton *escapeCancelsModeRadioButton;
+    UpdateOptionsGroup *updateOptions = nullptr;
+    // The shared preferences as the controls last read them. Save writes only
+    // fields that differ, so a change made by the library while the dialog was
+    // closed or open is not overwritten by a save of another option.
+    YACReader::ReaderSettings::DisplaySettings loadedSharedDisplay;
+    YACReader::ReaderSettings::GeneralReaderSettings loadedSharedGeneral;
+    YACReader::RandomComicPreferences loadedSharedRandom;
 
 public slots:
     void saveOptions() override;
@@ -137,9 +151,6 @@ public slots:
     void gammaChanged(int value);
     void resetImageConfig();
     void show();
-    // spread-join: re-read the two automatic join switches, which the cross-page
-    // panel can change while this dialog is closed.
-    void syncSpreadSwitches();
     void setFilters(int brightness, int contrast, int gamma);
     void clearBackgroundColor();
 
@@ -157,10 +168,21 @@ signals:
     void restartRequested();
 
 private:
+    struct SharedReloadChanges {
+        bool display = false;
+        bool spread = false;
+        bool webtoon = false;
+    };
     // The saved language is only read at start, so the dialog can only offer a restart.
     void updateRestartHint();
     // Colours the value label and says "not recommended" above 20%.
     void updateOverlapLabel(int value);
+    // Re-reads every control shared with the library Options from the reader's
+    // file without triggering the immediate writers of those controls. Reports
+    // which groups changed so show() can apply them to the open comic.
+    SharedReloadChanges reloadSharedReaderSettings();
+    void updateWebtoonCutAskHint();
+    void updateWebtoonMarginFields();
 };
 
 #endif

@@ -71,42 +71,42 @@
 <context>
     <name>LibraryMaintenanceLock</name>
     <message>
-        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="488"/>
+        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="489"/>
         <source>The library lock owner changed. Retry the operation and review the new owner before recovering it.</source>
         <translation>書庫鎖定的擁有者已變更。請重試作業並檢查新的擁有者，然後再恢復存取。</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="492"/>
+        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="493"/>
         <source>Unable to remove the maintenance lock: %1. Make sure the file is not read-only and that you can write to the library data folder, then retry.</source>
         <translation>無法移除維護鎖定：%1。請確保檔案不是唯讀的，且您可以寫入書庫資料夾，然後重試。</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="548"/>
+        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="567"/>
         <source>A folder is occupying the maintenance lock file path: %1. Rename or move that folder before retrying.</source>
         <translation>維護鎖定檔案路徑被資料夾佔用：%1。請先重新命名或移動該資料夾，然後重試。</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="550"/>
+        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="569"/>
         <source>Unable to create the library lock file: %1. Check write permissions for the library data folder.</source>
         <translation>無法建立書庫鎖定檔案：%1。請檢查書庫資料夾的寫入權限。</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="552"/>
+        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="571"/>
         <source>The library data folder is missing: %1. Restore the folder or recreate the library before updating it.</source>
         <translation>書庫資料夾遺失：%1。請還原該資料夾或重新建立書庫，然後再更新。</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="555"/>
+        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="574"/>
         <source>Unable to create the library lock file: %1. Check available disk space and access to the library data folder.</source>
         <translation>無法建立書庫鎖定檔案：%1。請檢查可用磁碟空間和書庫資料夾的存取權限。</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="558"/>
+        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="577"/>
         <source>The library has a maintenance lock whose owner could not be verified (%1)%2</source>
         <translation>書庫存在維護鎖定，但無法驗證其擁有者（%1）%2</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="559"/>
+        <location filename="../YACReaderLibrary/db/data_base_management.cpp" line="578"/>
         <source>Another maintenance operation is using this library (%1)%2</source>
         <translation>另一個維護作業正在使用此書庫（%1）%2</translation>
     </message>
@@ -403,151 +403,154 @@ YACReaderLibraryServer 是 YACReaderLibrary 的無介面（無 GUI）版本。
 <context>
     <name>YACReader</name>
     <message>
-        <location filename="../YACReaderLibrary/yacreader_local_server.cpp" line="699"/>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="326"/>
+        <location filename="../YACReaderLibrary/yacreader_local_server.cpp" line="678"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="328"/>
         <source>A comic can only be deleted permanently from the Trash.</source>
         <translation>只有回收站中的漫畫才能被徹底刪除。</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="180"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="185"/>
         <source>The destination folder could not be created.</source>
         <translation>無法建立目標資料夾。</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="183"/>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="344"/>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="487"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="188"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="346"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="582"/>
         <source>The comic file could not be moved. Close any program using it and try again.</source>
         <translation>無法移動漫畫文件。請關閉正在使用它的程序後重試。</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="266"/>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="269"/>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="275"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="271"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="274"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="280"/>
         <source>The comic could not be removed from the trash.</source>
         <translation>無法把漫畫從回收站中移除。</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="307"/>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="383"/>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="424"/>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="454"/>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="530"/>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="567"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="377"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="439"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="452"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="510"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="523"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="625"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="638"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="667"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="704"/>
         <source>The library is not configured.</source>
         <translation>資料庫未配置。</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="311"/>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="387"/>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="428"/>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="458"/>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="536"/>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="573"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="313"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="397"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="482"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="553"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="673"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="714"/>
         <source>The library database could not be opened.</source>
         <translation>無法打開資料庫數據庫。</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="316"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="318"/>
         <source>The comic is not part of this library any more.</source>
         <translation>這本漫畫已不在該資料庫中。</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="320"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="322"/>
         <source>The comic is not inside the library.</source>
         <translation>這本漫畫不在資料庫內。</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="330"/>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="438"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="332"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="492"/>
         <source>The comic file could not be moved to the recycle bin. Close any program using it and try again.</source>
         <translation>無法把漫畫檔案移到系統回收站。請關閉正在使用它的程式後再試一次。</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="334"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="336"/>
         <source>The comic could not be removed from the library.</source>
         <translation>無法從資料庫中移除這本漫畫。</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="338"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="340"/>
         <source>The file was deleted, but the library could not forget the comic.</source>
         <translation>文件已刪除，但資料庫無法移除這本漫畫。</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="348"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="350"/>
         <source>deleted</source>
         <translation>已刪除</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="360"/>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="366"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="362"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="368"/>
         <source>The comic could not be moved to the trash. The file was put back.</source>
         <translation>無法把漫畫移到回收站。檔案已放回原處。</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="380"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="436"/>
         <source>The comic is already in the trash. Delete it permanently with Shift+Delete.</source>
         <translation>這本漫畫已經在回收站裡。請用 Shift+Delete 永久刪除。</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="391"/>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="395"/>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="432"/>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="436"/>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="462"/>
-        <source>The comic is not in the trash any more.</source>
-        <translation>這本漫畫已不在回收站裡。</translation>
-    </message>
-    <message>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="403"/>
-        <source>deleting</source>
-        <translation>正在刪除</translation>
-    </message>
-    <message>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="405"/>
-        <source>The comic file could not be deleted. Close any program using it and try again.</source>
-        <translation>無法刪除漫畫文件。請關閉正在使用它的程序後重試。</translation>
-    </message>
-    <message>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="443"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="497"/>
         <source>The file was moved to the recycle bin, but the library could not forget the comic.</source>
         <translation>檔案已移入系統回收站，但資料庫無法忘記這本漫畫。</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="466"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="561"/>
         <source>The metadata of this comic is not in the library any more.</source>
         <translation>這本漫畫的元數據已不在資料庫中。</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="483"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="578"/>
         <source>The file of this comic is not in the trash any more.</source>
         <translation>這本漫畫的檔案已不在回收站裡。</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="488"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="583"/>
         <source>restored</source>
         <translation>已還原</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="492"/>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="518"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="587"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="613"/>
         <source>The comic could not be restored. The file was left in the trash.</source>
         <translation>無法還原這本漫畫。檔案仍留在回收站裡。</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="544"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="681"/>
         <source>The trash could not be read.</source>
         <translation>無法讀取回收站。</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="587"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="728"/>
         <source>The comics of this folder could not be read.</source>
         <translation>無法讀取此文件夾中的漫畫。</translation>
     </message>
     <message>
-        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="604"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="745"/>
         <source>Some comics of this folder could not be deleted.</source>
         <translation>此文件夾中的部分漫畫無法刪除。</translation>
+    </message>
+    <message>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="401"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="405"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="486"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="490"/>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="557"/>
+        <source>The comic is not in the trash any more.</source>
+        <translation>這本漫畫已不在回收站裡。</translation>
+    </message>
+    <message>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="413"/>
+        <source>deleting</source>
+        <translation>正在刪除</translation>
+    </message>
+    <message>
+        <location filename="../YACReaderLibrary/db/comic_deletion.cpp" line="415"/>
+        <source>The comic file could not be deleted. Close any program using it and try again.</source>
+        <translation>無法刪除漫畫文件。請關閉正在使用它的程序後重試。</translation>
     </message>
 </context>
 <context>
@@ -591,7 +594,7 @@ YACReaderLibraryServer 是 YACReaderLibrary 的無介面（無 GUI）版本。
 <context>
     <name>YACReaderLibrary</name>
     <message>
-        <location filename="../YACReaderLibrary/yacreader_local_server.cpp" line="506"/>
+        <location filename="../YACReaderLibrary/yacreader_local_server.cpp" line="494"/>
         <source>YACReader Library is running without a window, so it cannot show comics.</source>
         <translation>YACReader 資料庫正在無視窗執行，無法顯示漫畫。</translation>
     </message>

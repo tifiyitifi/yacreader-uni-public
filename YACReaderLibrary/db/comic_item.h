@@ -111,6 +111,7 @@ enum class ComicAction {
     ShowInLibrary, // unified-library: leave the list and show the folder of the comic
     Restore, // a comic waiting in `trash` goes back to the library
     DeletePermanently, // a comic waiting in `trash` is erased
+    Recycle, // a comic waiting in `trash` goes to the computer's recycle bin
 };
 
 #endif

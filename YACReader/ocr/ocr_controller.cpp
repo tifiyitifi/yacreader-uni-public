@@ -271,7 +271,8 @@ void Controller::updateFilenamePreview()
         }
 
         const QString absolute = QDir(outputDirectory).filePath(name + QStringLiteral(".png"));
-        if (absolute.size() > FileNameTemplate::maxPathLength()) {
+        const int pathLimit = panel->pathLengthLimit();
+        if (absolute.size() > pathLimit) {
             pendingPath.clear();
             pendingBasePath.clear();
             pendingPathTooLong = true;
@@ -280,9 +281,9 @@ void Controller::updateFilenamePreview()
                     absolute,
                     false,
                     tr("The path is too long: %1 characters over (current %2, allowed %3)")
-                            .arg(absolute.size() - FileNameTemplate::maxPathLength())
+                            .arg(absolute.size() - pathLimit)
                             .arg(absolute.size())
-                            .arg(FileNameTemplate::maxPathLength()));
+                            .arg(pathLimit));
             return;
         }
 
@@ -309,7 +310,9 @@ void Controller::updateFilenamePreview()
     context.dateTime = QDateTime::currentDateTime();
     context.index = pages.isEmpty() ? 0 : pages.first() + 1;
 
-    const FileNameResult rendered = FileNameTemplate(panel->templatePattern())
+    const FileNameResult rendered = FileNameTemplate(panel->templatePattern(),
+                                                     panel->balanceFileNameLength(),
+                                                     panel->pathLengthLimit())
                                             .render(context, outputDirectory);
     if (!rendered.valid) {
         pendingPath.clear();
@@ -322,15 +325,20 @@ void Controller::updateFilenamePreview()
         return;
     }
 
-    QString unknownWarning;
+    QStringList warnings;
+    if (rendered.shortened) {
+        warnings.append(tr("The file name was shortened to fit the %1-character path limit")
+                                .arg(rendered.maxPathLength));
+    }
     if (!rendered.unknownTags.isEmpty()) {
         QStringList names;
         for (const QString &tag : rendered.unknownTags) {
             names.append(QStringLiteral("{%1}").arg(tag));
         }
-        unknownWarning = tr("Unknown tag(s) in the filename template: %1")
-                                 .arg(names.join(QStringLiteral(", ")));
+        warnings.append(tr("Unknown tag(s) in the filename template: %1")
+                                .arg(names.join(QStringLiteral(", "))));
     }
+    const QString nameWarning = warnings.join(QLatin1Char('\n'));
 
     if (rendered.overPathLimit) {
         pendingPath.clear();
@@ -340,8 +348,8 @@ void Controller::updateFilenamePreview()
                                   .arg(rendered.pathLength - rendered.maxPathLength)
                                   .arg(rendered.pathLength)
                                   .arg(rendered.maxPathLength);
-        if (!unknownWarning.isEmpty()) {
-            warning += QLatin1Char('\n') + unknownWarning;
+        if (!nameWarning.isEmpty()) {
+            warning += QLatin1Char('\n') + nameWarning;
         }
         panel->setFilenamePreview(
                 QFileInfo(rendered.relativePath).fileName(),
@@ -359,7 +367,7 @@ void Controller::updateFilenamePreview()
             ? FileNameTemplate::nextAvailablePath(rendered.absolutePath, false)
             : rendered.absolutePath;
     pendingPathTooLong = false;
-    panel->setFilenamePreview(QFileInfo(pendingPath).fileName(), pendingPath, true, unknownWarning);
+    panel->setFilenamePreview(QFileInfo(pendingPath).fileName(), pendingPath, true, nameWarning);
 }
 
 void Controller::normalizeManualFileName()
@@ -447,7 +455,7 @@ void Controller::requestSave(bool recognizedNow)
         if (pendingPathTooLong) {
             reportSaveFailure(tr("The filename is longer than %1 characters; "
                                  "shorten the template or the recognized text")
-                                      .arg(FileNameTemplate::maxPathLength()));
+                                      .arg(panel->pathLengthLimit()));
         } else {
             reportSaveFailure(tr("The filename is not valid"));
         }
@@ -600,7 +608,7 @@ bool Controller::reuseRecognizedAnswer()
     result = recognized.result;
     result.blocks = kept;
     panel->setResult(result);
-    panel->showStatus(tr("Kept the previous recognition (%1 lines)").arg(kept.size()));
+    panel->showStatus(tr("Kept the previous recognition (%n line(s))", nullptr, kept.size()));
     // The text describes the rectangle on screen, so saving writes it as it is.
     recognitionCurrent = true;
     lastAutoText.clear();
@@ -876,18 +884,31 @@ void Controller::onResultReady(int id, const Ocr::Result &ocrResult)
         return;
     }
     activeId = -1;
-    result = ocrResult;
 
-    // Only an answer for the rectangle on screen can be kept: a page turn or a
-    // new drag while the worker ran leaves the text, but not the cache.
+    // Only an answer for the rectangle on screen can be shown, kept or saved: a
+    // page turn or a new drag while the worker ran leaves the panel as it was
+    // for the selection still on screen, and cancels the save waiting for it.
     const bool sameSelection = viewer != nullptr && requestedMapping.isValid() && requestedPages == viewer->ocrSelectionPages() && requestedMapping.displayedCrop == viewer->ocrSelectionSourceRect() && requestedMapping.display == viewer->ocrDisplayTransform();
-    if (sameSelection) {
-        recognized.valid = true;
-        recognized.mapping = requestedMapping;
-        recognized.pages = requestedPages;
-        recognized.result = ocrResult;
-        viewer->setOcrRecognizedBlocks(ocrResult.blocks, requestedMapping);
+    if (!sameSelection) {
+        pendingSave = false;
+        recognitionCurrent = false;
+        lastAutoText.clear();
+        panel->setBusy(false);
+        if (viewer != nullptr && requestedPages == viewer->ocrSelectionPages()) {
+            // A moved or resized rectangle on the same page: onPageChanged did
+            // not run, so it has not already said the page needs recognizing.
+            panel->showStatus(tr("This page has not been recognized yet. "
+                                 "Ctrl+S recognizes it first, or draw the rectangle again"));
+        }
+        return;
     }
+
+    result = ocrResult;
+    recognized.valid = true;
+    recognized.mapping = requestedMapping;
+    recognized.pages = requestedPages;
+    recognized.result = ocrResult;
+    viewer->setOcrRecognizedBlocks(ocrResult.blocks, requestedMapping);
 
     panel->setResult(result);
     // From here the text describes the page and the rectangle on screen.

@@ -30,13 +30,16 @@ bool isAvif(const QByteArray &bytes)
 
 }
 
-QVector<PageRef> mergedPageOrder(const Session &session, Book leftBook)
+namespace {
+
+QVector<PageRef> mergedPageOrderFor(const Session &session, Book leftBook, ExportContent content, bool useGroups)
 {
     QVector<PageRef> order;
 
     const Book rightBook = leftBook == Book::A ? Book::B : Book::A;
 
-    const QVector<QVector<PageRef>> groups = session.groupPages(true);
+    const QVector<QVector<PageRef>> groups = useGroups ? session.groupPages(true)
+                                                       : QVector<QVector<PageRef>>();
     QHash<PageRef, int> groupOfPage;
     for (int index = 0; index < groups.size(); ++index) {
         for (const PageRef &page : groups.at(index))
@@ -92,9 +95,12 @@ QVector<PageRef> mergedPageOrder(const Session &session, Book leftBook)
         ordered[index] = members;
     }
 
-    const auto keep = [&session, &order](const PageRef &page) {
-        if (!session.isDeleted(page))
-            order.append(page);
+    const auto keep = [&session, &order, content](const PageRef &page) {
+        if (session.isDeleted(page))
+            return;
+        if (content == ExportContent::SavedOnly && !session.isSaved(page))
+            return;
+        order.append(page);
     };
 
     QVector<bool> placed(groups.size(), false);
@@ -121,6 +127,73 @@ QVector<PageRef> mergedPageOrder(const Session &session, Book leftBook)
     }
 
     return order;
+}
+
+}
+
+QVector<PageRef> mergedPageOrder(const Session &session, Book leftBook)
+{
+    return mergedPageOrderFor(session, leftBook, ExportContent::NotDeleted, true);
+}
+
+QVector<PageRef> selectedBookPages(const Session &session, Book book, ExportContent content)
+{
+    QVector<PageRef> pages;
+    const int count = session.pageCount(book);
+    for (int page = 0; page < count; ++page) {
+        const PageRef ref { book, page };
+        if (session.isDeleted(ref))
+            continue;
+        if (content == ExportContent::SavedOnly && !session.isSaved(ref))
+            continue;
+        pages.append(ref);
+    }
+    return pages;
+}
+
+QVector<PageRef> defaultMergedPageOrder(const Session &session, Book leftBook)
+{
+    const Book rightBook = leftBook == Book::A ? Book::B : Book::A;
+    const int leftPages = session.pageCount(leftBook);
+    const int rightPages = session.pageCount(rightBook);
+    const int count = std::max(leftPages, rightPages);
+
+    QVector<PageRef> order;
+    order.reserve(leftPages + rightPages);
+    for (int page = 0; page < count; ++page) {
+        if (page < leftPages)
+            order.append({ leftBook, page });
+        if (page < rightPages)
+            order.append({ rightBook, page });
+    }
+    return order;
+}
+
+QVector<PageRef> ensuredMergedPageOrder(Session &session, Book leftBook)
+{
+    if (!session.hasExportOrder())
+        session.resetExportOrder(leftBook);
+    return session.exportOrder();
+}
+
+QVector<PageRef> exportedMergedPageOrder(const Session &session, Book leftBook, ExportContent content)
+{
+    // The export is independent of the analysis: only the explicit order of the preview (or
+    // the default page-number interleave when there is none) decides the page sequence.
+    const QVector<PageRef> order = session.hasExportOrder()
+            ? session.exportOrder()
+            : defaultMergedPageOrder(session, leftBook);
+
+    QVector<PageRef> pages;
+    pages.reserve(order.size());
+    for (const PageRef &page : order) {
+        if (session.isDeleted(page))
+            continue;
+        if (content == ExportContent::SavedOnly && !session.isSaved(page))
+            continue;
+        pages.append(page);
+    }
+    return pages;
 }
 
 QString mergedFilePath(const QString &pathA, const QString &pathB)

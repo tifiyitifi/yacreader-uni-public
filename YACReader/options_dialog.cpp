@@ -4,9 +4,12 @@
 #include "appearance_tab_widget.h"
 #include "configuration.h"
 #include "cut_colors_widget.h"
+#include "overlap_slider.h"
 #include "shortcuts_manager.h"
 #include "theme_factory.h"
 #include "theme_manager.h"
+#include "update_check_ui.h"
+#include "update_checker.h"
 #include "webtoon/webtoon_cache.h"
 #include "yacreader_3d_flow_config_widget.h"
 #include "yacreader_global.h"
@@ -24,65 +27,12 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
-#include <QPainter>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSlider>
 #include <QSpinBox>
 #include <QStandardItemModel>
-#include <QStyle>
-#include <QStyleOptionSlider>
 #include <QVBoxLayout>
-#include <QVector>
-
-namespace {
-// spread-join: QSlider can only draw ticks at a fixed interval, and the values
-// worth marking here are 12 (default), 20 (suggested ceiling) and 50 (hard
-// limit), so the ticks are painted by hand right under the groove.
-class OverlapSlider : public QSlider
-{
-public:
-    explicit OverlapSlider(QWidget *parent = nullptr)
-        : QSlider(Qt::Horizontal, parent)
-    {
-    }
-
-    void setTickValues(const QVector<int> &values)
-    {
-        tickValues = values;
-        update();
-    }
-
-protected:
-    void paintEvent(QPaintEvent *event) override
-    {
-        QSlider::paintEvent(event);
-        if (tickValues.isEmpty() || maximum() <= minimum()) {
-            return;
-        }
-
-        QStyleOptionSlider option;
-        initStyleOption(&option);
-        const QRect groove = style()->subControlRect(QStyle::CC_Slider, &option, QStyle::SC_SliderGroove, this);
-        if (groove.isEmpty()) {
-            return;
-        }
-
-        QPainter painter(this);
-        painter.setPen(QPen(palette().color(QPalette::Mid), 1));
-        const qreal perValue = qreal(groove.width()) / (maximum() - minimum());
-        const int top = qMin(height() - 4, groove.bottom() + 1);
-        const int bottom = qMin(height() - 2, top + 3);
-        for (int value : std::as_const(tickValues)) {
-            const int x = groove.left() + qRound((value - minimum()) * perValue);
-            painter.drawLine(x, top, x, bottom);
-        }
-    }
-
-private:
-    QVector<int> tickValues;
-};
-} // namespace
 
 OptionsDialog::OptionsDialog(QWidget *parent)
     : YACReaderOptionsDialog(parent)
@@ -116,7 +66,9 @@ OptionsDialog::OptionsDialog(QWidget *parent)
     QGroupBox *pathBox = new QGroupBox(tr("My comics path"));
 
     auto path = new QHBoxLayout();
-    path->addWidget(pathEdit = new QLineEdit());
+    pathEdit = new QLineEdit();
+    pathEdit->setObjectName(QStringLiteral("readerComicsPathEdit"));
+    path->addWidget(pathEdit);
     path->addWidget(pathFindButton = new QPushButton(""));
     pathBox->setLayout(path);
 
@@ -137,6 +89,7 @@ OptionsDialog::OptionsDialog(QWidget *parent)
     QGroupBox *displayBox = new QGroupBox(tr("Display"));
     auto displayLayout = new QHBoxLayout();
     showTimeInInformationLabel = new QCheckBox(tr("Show time in current page information label"));
+    showTimeInInformationLabel->setObjectName(QStringLiteral("readerShowTimeInInformation"));
     displayLayout->addWidget(showTimeInInformationLabel);
     displayBox->setLayout(displayLayout);
 
@@ -146,6 +99,7 @@ OptionsDialog::OptionsDialog(QWidget *parent)
     auto *historyLayout = new QHBoxLayout();
     historyLayout->addWidget(new QLabel(tr("Show the panel on the")));
     historyPanelSideCombo = new QComboBox(this);
+    historyPanelSideCombo->setObjectName(QStringLiteral("readerHistoryPanelSide"));
     historyPanelSideCombo->addItem(tr("Left"), int(YACReader::HistoryPanelOnTheLeft));
     historyPanelSideCombo->addItem(tr("Right"), int(YACReader::HistoryPanelOnTheRight));
     historyLayout->addWidget(historyPanelSideCombo);
@@ -339,8 +293,11 @@ OptionsDialog::OptionsDialog(QWidget *parent)
     auto mouseModeLayout = new QVBoxLayout();
 
     normalMouseModeRadioButton = new QRadioButton(tr("Only Back/Forward buttons can turn pages"));
+    normalMouseModeRadioButton->setObjectName(QStringLiteral("readerMouseModeNormal"));
     leftRightNavigationMouseModeRadioButton = new QRadioButton(tr("Use the Left/Right buttons to turn pages."));
+    leftRightNavigationMouseModeRadioButton->setObjectName(QStringLiteral("readerMouseModeLeftRight"));
     hotAreasMouseModeRadioButton = new QRadioButton(tr("Click the left or right half of the screen to turn pages."));
+    hotAreasMouseModeRadioButton->setObjectName(QStringLiteral("readerMouseModeHotAreas"));
 
     mouseModeLayout->addWidget(normalMouseModeRadioButton);
     mouseModeLayout->addWidget(leftRightNavigationMouseModeRadioButton);
@@ -399,7 +356,9 @@ OptionsDialog::OptionsDialog(QWidget *parent)
     // layoutGeneral->addWidget(fitBox);
     layoutGeneral->addWidget(scrollBox);
     layoutGeneral->addWidget(mouseModeBox);
+    updateOptions = new UpdateOptionsGroup(this);
     layoutGeneral->addWidget(ocrBox);
+    layoutGeneral->addWidget(updateOptions);
     layoutGeneral->addStretch();
 
     // GENERAL END ---------------------------------------
@@ -629,14 +588,14 @@ OptionsDialog::OptionsDialog(QWidget *parent)
 
     // webtoon: a strip is read page by page, so opening one can go straight to
     // the mode that shows and corrects its cuts.
-    auto *processingCheckBox = new QCheckBox(tr("Open webtoons in processing mode"));
-    processingCheckBox->setToolTip(tr("Show the cut lines and the source pages of a webtoon when it is opened"));
-    processingCheckBox->setChecked(Configuration::getConfiguration().getWebtoonProcessingAutoEnter());
-    connect(processingCheckBox, &QCheckBox::clicked, processingCheckBox, [this](bool checked) {
+    webtoonProcessingCheckBox = new QCheckBox(tr("Open webtoons in processing mode"));
+    webtoonProcessingCheckBox->setToolTip(tr("Show the cut lines and the source pages of a webtoon when it is opened"));
+    webtoonProcessingCheckBox->setChecked(Configuration::getConfiguration().getWebtoonProcessingAutoEnter());
+    connect(webtoonProcessingCheckBox, &QCheckBox::clicked, webtoonProcessingCheckBox, [this](bool checked) {
         Configuration::getConfiguration().setWebtoonProcessingAutoEnter(checked);
         emit webtoonOptionsChanged();
     });
-    webtoonLayout->addWidget(processingCheckBox);
+    webtoonLayout->addWidget(webtoonProcessingCheckBox);
 
     // webtoon: what the save key does in the manual cut. Staying is the default:
     // the key is a save, and the two buttons of the drawing page name the exits.
@@ -679,36 +638,28 @@ OptionsDialog::OptionsDialog(QWidget *parent)
     webtoonCutAskCheckBox->setChecked(Configuration::getConfiguration().getWebtoonCutAskUnsaved());
     webtoonCutAskHint = new QLabel();
     webtoonCutAskHint->setWordWrap(true);
-    const auto updateCutAskHint = [this] {
-        const bool ask = webtoonCutAskCheckBox->isChecked();
-        const bool saves = Configuration::getConfiguration().getWebtoonCutUnsavedAnswer() == WebtoonCutSaves;
-        webtoonCutAskHint->setText(ask ? QString()
-                                       : (saves ? tr("Without asking, unsaved changes are saved.")
-                                                : tr("Without asking, unsaved changes are discarded.")));
-        webtoonCutAskHint->setVisible(!ask);
-    };
-    connect(webtoonCutAskCheckBox, &QCheckBox::clicked, this, [this, updateCutAskHint](bool checked) {
+    connect(webtoonCutAskCheckBox, &QCheckBox::clicked, this, [this](bool checked) {
         Configuration::getConfiguration().setWebtoonCutAskUnsaved(checked);
-        updateCutAskHint();
+        updateWebtoonCutAskHint();
         emit webtoonOptionsChanged();
     });
-    updateCutAskHint();
+    updateWebtoonCutAskHint();
     webtoonLayout->addWidget(webtoonCutAskCheckBox);
     webtoonLayout->addWidget(webtoonCutAskHint);
 
     // webtoon: how far a cut line of the line editor runs past the drawing.
     auto *overhangRow = new QHBoxLayout();
     overhangRow->addWidget(new QLabel(tr("Cut line overhang")));
-    auto *overhangSpinBox = new QSpinBox();
-    overhangSpinBox->setRange(0, 200);
-    overhangSpinBox->setSuffix(tr(" px"));
-    overhangSpinBox->setValue(Configuration::getConfiguration().getWebtoonCutLineOverhang());
-    overhangSpinBox->setToolTip(tr("How far the cut lines stick out of the page on each side"));
-    connect(overhangSpinBox, qOverload<int>(&QSpinBox::valueChanged), this, [this](int pixels) {
+    webtoonCutLineOverhangSpinBox = new QSpinBox();
+    webtoonCutLineOverhangSpinBox->setRange(0, 200);
+    webtoonCutLineOverhangSpinBox->setSuffix(tr(" px"));
+    webtoonCutLineOverhangSpinBox->setValue(Configuration::getConfiguration().getWebtoonCutLineOverhang());
+    webtoonCutLineOverhangSpinBox->setToolTip(tr("How far the cut lines stick out of the page on each side"));
+    connect(webtoonCutLineOverhangSpinBox, qOverload<int>(&QSpinBox::valueChanged), this, [this](int pixels) {
         Configuration::getConfiguration().setWebtoonCutLineOverhang(pixels);
         emit webtoonOptionsChanged();
     });
-    overhangRow->addWidget(overhangSpinBox, 1);
+    overhangRow->addWidget(webtoonCutLineOverhangSpinBox, 1);
     webtoonLayout->addLayout(overhangRow);
 
     // webtoon: the default of the relative jump, in the processing mode and in
@@ -720,6 +671,11 @@ OptionsDialog::OptionsDialog(QWidget *parent)
         spin->setRange(1, 999);
         spin->setValue(value);
         spin->setToolTip(tr("How many pages a relative jump moves by default"));
+        if (webtoon) {
+            webtoonJumpStepSpinBox = spin;
+        } else {
+            readerJumpStepSpinBox = spin;
+        }
         connect(spin, qOverload<int>(&QSpinBox::valueChanged), this, [webtoon](int step) {
             if (webtoon) {
                 Configuration::getConfiguration().setWebtoonJumpStep(step);
@@ -881,17 +837,11 @@ OptionsDialog::OptionsDialog(QWidget *parent)
     marginPercentRow->addWidget(webtoonGapMarginPercentSpinBox, 1);
     webtoonLayout->addLayout(marginPercentRow);
 
-    const auto updateMarginFields = [this] {
-        const bool percent =
-                Configuration::getConfiguration().getWebtoonGapMarginMode() == Webtoon::GapMarginMode::Percent;
-        webtoonGapMarginPixelsSpinBox->setEnabled(!percent);
-        webtoonGapMarginPercentSpinBox->setEnabled(percent);
-    };
     connect(webtoonGapMarginModeComboBox, qOverload<int>(&QComboBox::currentIndexChanged), this,
-            [this, updateMarginFields](int index) {
+            [this](int index) {
                 Configuration::getConfiguration().setWebtoonGapMarginMode(
                         index == 1 ? Webtoon::GapMarginMode::Percent : Webtoon::GapMarginMode::Fixed);
-                updateMarginFields();
+                updateWebtoonMarginFields();
                 emit webtoonOptionsChanged();
             });
     connect(webtoonGapMarginPixelsSpinBox, qOverload<int>(&QSpinBox::valueChanged), this, [this](int value) {
@@ -903,7 +853,7 @@ OptionsDialog::OptionsDialog(QWidget *parent)
                 Configuration::getConfiguration().setWebtoonGapMarginPercent(value);
                 emit webtoonOptionsChanged();
             });
-    updateMarginFields();
+    updateWebtoonMarginFields();
 
     auto *webtoonHint = new QLabel(tr("A webtoon is recognised automatically: pages much taller than they are wide, "
                                       "with the bottom and the top of consecutive pages continuing each other. "
@@ -920,7 +870,7 @@ OptionsDialog::OptionsDialog(QWidget *parent)
     // changed while looking at one book.
     auto *restoreWebtoonButton = new QPushButton(tr("Restore the recommended values"));
     restoreWebtoonButton->setToolTip(tr("The cutting values that work for most books"));
-    connect(restoreWebtoonButton, &QPushButton::clicked, this, [this, updateMarginFields] {
+    connect(restoreWebtoonButton, &QPushButton::clicked, this, [this] {
         Configuration &configuration = Configuration::getConfiguration();
         configuration.applyWebtoonDefaults();
         webtoonPageAspectSpinBox->setValue(configuration.getWebtoonPageAspect());
@@ -933,7 +883,7 @@ OptionsDialog::OptionsDialog(QWidget *parent)
                 configuration.getWebtoonGapMarginMode() == Webtoon::GapMarginMode::Percent ? 1 : 0);
         webtoonGapMarginPixelsSpinBox->setValue(configuration.getWebtoonGapMarginPixels());
         webtoonGapMarginPercentSpinBox->setValue(configuration.getWebtoonGapMarginPercent());
-        updateMarginFields();
+        updateWebtoonMarginFields();
         emit webtoonOptionsChanged();
     });
     webtoonLayout->addWidget(restoreWebtoonButton);
@@ -956,6 +906,7 @@ OptionsDialog::OptionsDialog(QWidget *parent)
     auto scalingLayout = new QHBoxLayout();
     scalingLayout->addWidget(new QLabel(tr("Scaling method")));
     scalingMethodCombo = new QComboBox();
+    scalingMethodCombo->setObjectName(QStringLiteral("readerScalingMethod"));
     scalingMethodCombo->addItem(tr("Nearest (fast, low quality)"));
     scalingMethodCombo->addItem(tr("Bilinear"));
     scalingMethodCombo->addItem(tr("Lanczos (better quality)"));
@@ -1070,11 +1021,38 @@ void OptionsDialog::saveOptions()
 
     settings->setValue(PATH, pathEdit->text());
 
-    Configuration::getConfiguration().setShowTimeInInformation(showTimeInInformationLabel->isChecked());
+    // The reader's Options and the library's Options Reader page edit the same
+    // preferences. Write only the fields whose controls differ from what this
+    // dialog last read, so saving one option never replays stale copies over a
+    // value another process changed in the meantime.
+    YACReader::ReaderSettings::DisplaySettings display;
+    display.enlargeImages = scaleCheckbox->isChecked();
+    display.coverAsSinglePage = coverSPCheckBox->isChecked();
+    display.doublePageShadow = doublePageShadowCheckBox->isChecked();
+    display.scalingMethod = scalingMethodCombo->currentIndex();
+    YACReader::ReaderSettings::saveDisplaySettings(display, loadedSharedDisplay);
+    loadedSharedDisplay = display;
 
-    Configuration::getConfiguration().setMagnifyingGlassCircular(circularMagnifyingGlass->isChecked());
-    Configuration::getConfiguration().setMagnifyingGlassRing(magnifyingGlassRing->isChecked());
-    Configuration::getConfiguration().setMagnifyingGlassEdgeEase(magnifyingGlassEdgeEase->isChecked());
+    YACReader::ReaderSettings::GeneralReaderSettings general;
+    general.showTimeInInformation = showTimeInInformationLabel->isChecked();
+    general.historyPanelSide = historyPanelSideCombo->currentData().toInt();
+    general.magnifyingGlassCircular = circularMagnifyingGlass->isChecked();
+    general.magnifyingGlassRing = magnifyingGlassRing->isChecked();
+    general.magnifyingGlassEdgeEase = magnifyingGlassEdgeEase->isChecked();
+    general.disableScrollAnimations = disableScrollAnimations->isChecked();
+    general.doNotTurnPageOnScroll = doNotTurnPageOnScroll->isChecked();
+    general.useSingleScrollStepToTurnPage = useSingleScrollStepToTurnPage->isChecked();
+    general.mouseMode = leftRightNavigationMouseModeRadioButton->isChecked()
+            ? int(YACReader::LeftRightNavigation)
+            : (hotAreasMouseModeRadioButton->isChecked() ? int(YACReader::HotAreas) : int(YACReader::Normal));
+    general.escapeKeyBehavior = escapeCancelsModeRadioButton->isChecked()
+            ? int(YACReader::EscapeCancelsMode)
+            : int(YACReader::EscapeQuits);
+    general.readerJumpStep = readerJumpStepSpinBox->value();
+    general.webtoonJumpStep = webtoonJumpStepSpinBox->value();
+    general.goToDefaultField = goToDefaultFieldCombo->currentData().toInt();
+    YACReader::ReaderSettings::saveGeneralReaderSettings(general, loadedSharedGeneral);
+    loadedSharedGeneral = general;
 
     if (!backgroundColorFollowsTheme) {
         settings->setValue(BACKGROUND_COLOR, currentColor);
@@ -1086,25 +1064,6 @@ void OptionsDialog::saveOptions()
     settings->setValue(QUICK_NAVI_MODE, quickNavi->isChecked());
     settings->setValue(DISABLE_MOUSE_OVER_GOTO_FLOW, disableShowOnMouseOver->isChecked());
 
-    settings->setValue(DO_NOT_TURN_PAGE_ON_SCROLL, doNotTurnPageOnScroll->isChecked());
-    settings->setValue(USE_SINGLE_SCROLL_STEP_TO_TURN_PAGE, useSingleScrollStepToTurnPage->isChecked());
-    settings->setValue(DISABLE_SCROLL_ANIMATION, disableScrollAnimations->isChecked());
-
-    // get checked radio button to get the mouse mode
-    YACReader::MouseMode mouseMode = Normal;
-    if (normalMouseModeRadioButton->isChecked()) {
-        mouseMode = Normal;
-        ;
-    } else if (leftRightNavigationMouseModeRadioButton->isChecked()) {
-        mouseMode = LeftRightNavigation;
-    } else if (hotAreasMouseModeRadioButton->isChecked()) {
-        mouseMode = HotAreas;
-    }
-    Configuration::getConfiguration().setMouseMode(mouseMode);
-
-    if (historyPanelSideCombo != nullptr)
-        Configuration::getConfiguration().setHistoryPanelSide(historyPanelSideCombo->currentData().toInt());
-
     YACReader::RandomComicPreferences randomPreferences;
     randomPreferences.mode = static_cast<YACReader::RandomComicMode>(randomComicModeCombo->currentData().toInt());
     randomPreferences.unreadWeight = randomUnreadWeightSpinBox->value();
@@ -1115,12 +1074,9 @@ void OptionsDialog::saveOptions()
     randomPreferences.recentUpdateMultiplier = randomRecentMultiplierSpinBox->value();
     randomPreferences.historyLimit = randomHistoryLimitSpinBox->value();
     randomPreferences.historyMinMultiplier = randomHistoryMinMultiplierSpinBox->value();
-    YACReader::saveRandomComicPreferences(randomPreferences);
+    YACReader::saveRandomComicPreferences(randomPreferences, loadedSharedRandom);
+    loadedSharedRandom = randomPreferences;
 
-    Configuration::getConfiguration().setEscapeKeyBehavior(
-            escapeCancelsModeRadioButton->isChecked() ? EscapeCancelsMode : EscapeQuits);
-
-    Configuration::getConfiguration().setScalingMethod(static_cast<ScaleMethod>(scalingMethodCombo->currentIndex()));
     emit changedImageOptions();
 
     const auto selectedLanguage = languageCombo->currentData().toString().trimmed();
@@ -1132,6 +1088,12 @@ void OptionsDialog::saveOptions()
     // has to be on disk before that.
     settings->sync();
     updateRestartHint();
+
+    {
+        auto updatePreferences = YACReader::AppUpdate::readUpdatePreferences();
+        updatePreferences.autoCheck = updateOptions->automaticCheckEnabled();
+        YACReader::AppUpdate::saveUpdatePreferences(updatePreferences);
+    }
 
     YACReaderOptionsDialog::saveOptions();
 }
@@ -1145,10 +1107,10 @@ void OptionsDialog::refreshSpreadPanelHint()
     const QString how = key.isEmpty()
             ? tr("the View menu shows or hides it")
             : tr("%1 shows or hides it").arg(key);
-    spreadPanelHint->setText(tr("The floating cross-page panel carries the scan progress, the automatic join switch, "
-                                "the sensitivity and the manual corrections. It fades while the mouse is away instead "
-                                "of disappearing; %1. When the automatic check finds nothing to measure, joining the "
-                                "pair by hand is the way to go.")
+    spreadPanelHint->setText(tr("The floating cross-page panel carries the scan progress, both automatic join switches, "
+                                "the sensitivity and the manual corrections. It shows both switches in every reading "
+                                "mode. It fades while the mouse is away instead of disappearing; %1. When the automatic "
+                                "check finds nothing to measure, joining the pair by hand is the way to go.")
                                      .arg(how));
 }
 
@@ -1168,17 +1130,231 @@ void OptionsDialog::updateRandomComicWeightFields()
     randomHistoryMinMultiplierSpinBox->setEnabled(weighted);
 }
 
-void OptionsDialog::syncSpreadSwitches()
+void OptionsDialog::updateWebtoonCutAskHint()
 {
-    if (spreadJoinCheckBox == nullptr || spreadJoinContinuousCheckBox == nullptr) {
+    if (webtoonCutAskCheckBox == nullptr || webtoonCutAskHint == nullptr) {
         return;
     }
-    // The cross-page panel writes the same switches and this dialog is kept alive
-    // between openings, so both switches are re-read every time it is shown.
-    const QSignalBlocker joinBlocker(spreadJoinCheckBox);
-    const QSignalBlocker continuousBlocker(spreadJoinContinuousCheckBox);
-    spreadJoinCheckBox->setChecked(Configuration::getConfiguration().getSpreadJoin());
-    spreadJoinContinuousCheckBox->setChecked(Configuration::getConfiguration().getSpreadJoinContinuous());
+    const bool ask = webtoonCutAskCheckBox->isChecked();
+    const bool saves = Configuration::getConfiguration().getWebtoonCutUnsavedAnswer() == WebtoonCutSaves;
+    webtoonCutAskHint->setText(ask ? QString()
+                                   : (saves ? tr("Without asking, unsaved changes are saved.")
+                                            : tr("Without asking, unsaved changes are discarded.")));
+    webtoonCutAskHint->setVisible(!ask);
+}
+
+void OptionsDialog::updateWebtoonMarginFields()
+{
+    if (webtoonGapMarginPixelsSpinBox == nullptr || webtoonGapMarginPercentSpinBox == nullptr ||
+        webtoonGapMarginModeComboBox == nullptr) {
+        return;
+    }
+    const bool percent = webtoonGapMarginModeComboBox->currentIndex() == 1;
+    webtoonGapMarginPixelsSpinBox->setEnabled(!percent);
+    webtoonGapMarginPercentSpinBox->setEnabled(percent);
+}
+
+namespace {
+
+bool sameDisplaySettings(const YACReader::ReaderSettings::DisplaySettings &left,
+                         const YACReader::ReaderSettings::DisplaySettings &right)
+{
+    return left.enlargeImages == right.enlargeImages && left.coverAsSinglePage == right.coverAsSinglePage &&
+            left.doublePageShadow == right.doublePageShadow && left.scalingMethod == right.scalingMethod;
+}
+
+bool sameSpreadJoinSettings(const YACReader::ReaderSettings::SpreadJoinSettings &left,
+                            const YACReader::ReaderSettings::SpreadJoinSettings &right)
+{
+    return left.joinSpreads == right.joinSpreads && left.joinInContinuousScroll == right.joinInContinuousScroll &&
+            left.sensitivity == right.sensitivity && left.maxOverlap == right.maxOverlap;
+}
+
+bool sameDouble(double left, double right)
+{
+    return qFuzzyCompare(1.0 + left, 1.0 + right);
+}
+
+bool sameWebtoonSettings(const YACReader::ReaderSettings::WebtoonProcessingSettings &left,
+                         const YACReader::ReaderSettings::WebtoonProcessingSettings &right)
+{
+    return left.convertWebtoonsToPages == right.convertWebtoonsToPages &&
+            left.openWebtoonsInProcessingMode == right.openWebtoonsInProcessingMode &&
+            left.cutSaveAndExit == right.cutSaveAndExit && left.cutAskUnsaved == right.cutAskUnsaved &&
+            left.cutLineOverhang == right.cutLineOverhang && sameDouble(left.pageAspectLimit, right.pageAspectLimit) &&
+            sameDouble(left.minDrawingAspect, right.minDrawingAspect) && left.emptyBandDrift == right.emptyBandDrift &&
+            left.pageWidthTolerance == right.pageWidthTolerance && left.gapMode == right.gapMode &&
+            left.gapMarginMode == right.gapMarginMode && left.gapMarginPixels == right.gapMarginPixels &&
+            sameDouble(left.gapMarginPercent, right.gapMarginPercent);
+}
+
+}
+
+OptionsDialog::SharedReloadChanges OptionsDialog::reloadSharedReaderSettings()
+{
+    SharedReloadChanges changes;
+    if (settings == nullptr || spreadJoinCheckBox == nullptr) {
+        return changes;
+    }
+
+    const YACReader::ReaderSettings::DisplaySettings display = YACReader::ReaderSettings::loadDisplaySettings();
+    const YACReader::ReaderSettings::SpreadJoinSettings spread = YACReader::ReaderSettings::loadSpreadJoinSettings();
+    const YACReader::ReaderSettings::WebtoonProcessingSettings webtoon =
+            YACReader::ReaderSettings::loadWebtoonProcessingSettings();
+    const YACReader::ReaderSettings::GeneralReaderSettings general =
+            YACReader::ReaderSettings::loadGeneralReaderSettings();
+    const YACReader::RandomComicPreferences random = YACReader::randomComicPreferences();
+
+    YACReader::ReaderSettings::DisplaySettings shownDisplay;
+    shownDisplay.enlargeImages = scaleCheckbox->isChecked();
+    shownDisplay.coverAsSinglePage = coverSPCheckBox->isChecked();
+    shownDisplay.doublePageShadow = doublePageShadowCheckBox->isChecked();
+    shownDisplay.scalingMethod = scalingMethodCombo->currentIndex();
+    changes.display = !sameDisplaySettings(shownDisplay, display);
+
+    YACReader::ReaderSettings::SpreadJoinSettings shownSpread;
+    shownSpread.joinSpreads = spreadJoinCheckBox->isChecked();
+    shownSpread.joinInContinuousScroll = spreadJoinContinuousCheckBox->isChecked();
+    shownSpread.sensitivity = spreadSensitivityCombo->currentIndex();
+    shownSpread.maxOverlap = maxOverlapSlider->value();
+    changes.spread = !sameSpreadJoinSettings(shownSpread, spread);
+
+    YACReader::ReaderSettings::WebtoonProcessingSettings shownWebtoon;
+    shownWebtoon.convertWebtoonsToPages = webtoonSlicingCheckBox->isChecked();
+    shownWebtoon.openWebtoonsInProcessingMode = webtoonProcessingCheckBox->isChecked();
+    shownWebtoon.cutSaveAndExit = webtoonSaveExitRadioButton->isChecked();
+    shownWebtoon.cutAskUnsaved = webtoonCutAskCheckBox->isChecked();
+    shownWebtoon.cutLineOverhang = webtoonCutLineOverhangSpinBox->value();
+    shownWebtoon.pageAspectLimit = webtoonPageAspectSpinBox->value();
+    shownWebtoon.minDrawingAspect = webtoonMinPanelAspectSpinBox->value();
+    shownWebtoon.emptyBandDrift = webtoonBandDriftSpinBox->value();
+    shownWebtoon.pageWidthTolerance = webtoonWidthToleranceSpinBox->value();
+    shownWebtoon.gapMode = webtoonGapModeComboBox->currentIndex() == 1 ? 1 : 0;
+    shownWebtoon.gapMarginMode = webtoonGapMarginModeComboBox->currentIndex() == 1 ? 1 : 0;
+    shownWebtoon.gapMarginPixels = webtoonGapMarginPixelsSpinBox->value();
+    shownWebtoon.gapMarginPercent = webtoonGapMarginPercentSpinBox->value();
+    changes.webtoon = !sameWebtoonSettings(shownWebtoon, webtoon);
+
+    loadedSharedDisplay = display;
+    loadedSharedGeneral = general;
+    loadedSharedRandom = random;
+
+    {
+        const QSignalBlocker scaleBlocker(scaleCheckbox);
+        const QSignalBlocker coverBlocker(coverSPCheckBox);
+        const QSignalBlocker shadowBlocker(doublePageShadowCheckBox);
+        const QSignalBlocker scalingBlocker(scalingMethodCombo);
+        scaleCheckbox->setChecked(display.enlargeImages);
+        coverSPCheckBox->setChecked(display.coverAsSinglePage);
+        doublePageShadowCheckBox->setChecked(display.doublePageShadow);
+        scalingMethodCombo->setCurrentIndex(qBound(YACReader::ReaderSettings::MinScalingMethod,
+                                                   display.scalingMethod,
+                                                   YACReader::ReaderSettings::MaxScalingMethod));
+    }
+
+    {
+        const QSignalBlocker pagedBlocker(spreadJoinCheckBox);
+        const QSignalBlocker continuousBlocker(spreadJoinContinuousCheckBox);
+        const QSignalBlocker sensitivityBlocker(spreadSensitivityCombo);
+        const QSignalBlocker overlapBlocker(maxOverlapSlider);
+        spreadJoinCheckBox->setChecked(spread.joinSpreads);
+        spreadJoinContinuousCheckBox->setChecked(spread.joinInContinuousScroll);
+        spreadSensitivityCombo->setCurrentIndex(qBound(0, spread.sensitivity, 2));
+        maxOverlapSlider->setValue(spread.maxOverlap);
+        updateOverlapLabel(maxOverlapSlider->value());
+    }
+
+    {
+        const QSignalBlocker slicingBlocker(webtoonSlicingCheckBox);
+        const QSignalBlocker processingBlocker(webtoonProcessingCheckBox);
+        const QSignalBlocker saveStayBlocker(webtoonSaveStayRadioButton);
+        const QSignalBlocker saveExitBlocker(webtoonSaveExitRadioButton);
+        const QSignalBlocker askBlocker(webtoonCutAskCheckBox);
+        const QSignalBlocker overhangBlocker(webtoonCutLineOverhangSpinBox);
+        const QSignalBlocker webtoonJumpBlocker(webtoonJumpStepSpinBox);
+        const QSignalBlocker readerJumpBlocker(readerJumpStepSpinBox);
+        const QSignalBlocker goToBlocker(goToDefaultFieldCombo);
+        const QSignalBlocker pageAspectBlocker(webtoonPageAspectSpinBox);
+        const QSignalBlocker minPanelBlocker(webtoonMinPanelAspectSpinBox);
+        const QSignalBlocker bandDriftBlocker(webtoonBandDriftSpinBox);
+        const QSignalBlocker toleranceBlocker(webtoonWidthToleranceSpinBox);
+        const QSignalBlocker gapModeBlocker(webtoonGapModeComboBox);
+        const QSignalBlocker gapMarginModeBlocker(webtoonGapMarginModeComboBox);
+        const QSignalBlocker gapPixelsBlocker(webtoonGapMarginPixelsSpinBox);
+        const QSignalBlocker gapPercentBlocker(webtoonGapMarginPercentSpinBox);
+
+        webtoonSlicingCheckBox->setChecked(webtoon.convertWebtoonsToPages);
+        webtoonProcessingCheckBox->setChecked(webtoon.openWebtoonsInProcessingMode);
+        if (webtoon.cutSaveAndExit) {
+            webtoonSaveExitRadioButton->setChecked(true);
+        } else {
+            webtoonSaveStayRadioButton->setChecked(true);
+        }
+        webtoonCutAskCheckBox->setChecked(webtoon.cutAskUnsaved);
+        webtoonCutLineOverhangSpinBox->setValue(webtoon.cutLineOverhang);
+        webtoonJumpStepSpinBox->setValue(general.webtoonJumpStep);
+        readerJumpStepSpinBox->setValue(general.readerJumpStep);
+        goToDefaultFieldCombo->setCurrentIndex(
+                qMax(0, goToDefaultFieldCombo->findData(general.goToDefaultField)));
+        webtoonPageAspectSpinBox->setValue(webtoon.pageAspectLimit);
+        webtoonMinPanelAspectSpinBox->setValue(webtoon.minDrawingAspect);
+        webtoonBandDriftSpinBox->setValue(webtoon.emptyBandDrift);
+        webtoonWidthToleranceSpinBox->setValue(webtoon.pageWidthTolerance);
+        webtoonGapModeComboBox->setCurrentIndex(webtoon.gapMode == 1 ? 1 : 0);
+        webtoonGapMarginModeComboBox->setCurrentIndex(webtoon.gapMarginMode == 1 ? 1 : 0);
+        webtoonGapMarginPixelsSpinBox->setValue(webtoon.gapMarginPixels);
+        webtoonGapMarginPercentSpinBox->setValue(webtoon.gapMarginPercent);
+    }
+    updateWebtoonMarginFields();
+    updateWebtoonCutAskHint();
+
+    {
+        const QSignalBlocker showTimeBlocker(showTimeInInformationLabel);
+        const QSignalBlocker historyBlocker(historyPanelSideCombo);
+        const QSignalBlocker circularBlocker(circularMagnifyingGlass);
+        const QSignalBlocker ringBlocker(magnifyingGlassRing);
+        const QSignalBlocker edgeBlocker(magnifyingGlassEdgeEase);
+        const QSignalBlocker animationBlocker(disableScrollAnimations);
+        const QSignalBlocker turnBlocker(doNotTurnPageOnScroll);
+        const QSignalBlocker singleBlocker(useSingleScrollStepToTurnPage);
+        const QSignalBlocker normalBlocker(normalMouseModeRadioButton);
+        const QSignalBlocker leftRightBlocker(leftRightNavigationMouseModeRadioButton);
+        const QSignalBlocker hotAreasBlocker(hotAreasMouseModeRadioButton);
+        const QSignalBlocker escapeQuitsBlocker(escapeQuitsRadioButton);
+        const QSignalBlocker escapeCancelsBlocker(escapeCancelsModeRadioButton);
+
+        showTimeInInformationLabel->setChecked(general.showTimeInInformation);
+        historyPanelSideCombo->setCurrentIndex(
+                qMax(0, historyPanelSideCombo->findData(general.historyPanelSide)));
+        circularMagnifyingGlass->setChecked(general.magnifyingGlassCircular);
+        magnifyingGlassRing->setEnabled(general.magnifyingGlassCircular);
+        magnifyingGlassRing->setChecked(general.magnifyingGlassRing);
+        magnifyingGlassEdgeEase->setChecked(general.magnifyingGlassEdgeEase);
+        disableScrollAnimations->setChecked(general.disableScrollAnimations);
+        doNotTurnPageOnScroll->setChecked(general.doNotTurnPageOnScroll);
+        useSingleScrollStepToTurnPage->setChecked(general.useSingleScrollStepToTurnPage);
+        normalMouseModeRadioButton->setChecked(general.mouseMode == 0);
+        leftRightNavigationMouseModeRadioButton->setChecked(general.mouseMode == 1);
+        hotAreasMouseModeRadioButton->setChecked(general.mouseMode == 2);
+        escapeQuitsRadioButton->setChecked(general.escapeKeyBehavior == 0);
+        escapeCancelsModeRadioButton->setChecked(general.escapeKeyBehavior == 1);
+    }
+
+    {
+        const QSignalBlocker modeBlocker(randomComicModeCombo);
+        randomComicModeCombo->setCurrentIndex(
+                qMax(0, randomComicModeCombo->findData(static_cast<int>(random.mode))));
+        randomUnreadWeightSpinBox->setValue(random.unreadWeight);
+        randomStartedWeightSpinBox->setValue(random.startedWeight);
+        randomReadWeightSpinBox->setValue(random.readWeight);
+        randomRecentCheckBox->setChecked(random.recentUpdateEnabled);
+        randomRecentDaysSpinBox->setValue(random.recentUpdateDays);
+        randomRecentMultiplierSpinBox->setValue(random.recentUpdateMultiplier);
+        randomHistoryLimitSpinBox->setValue(random.historyLimit);
+        randomHistoryMinMultiplierSpinBox->setValue(random.historyMinMultiplier);
+        updateRandomComicWeightFields();
+    }
+    return changes;
 }
 
 void OptionsDialog::restoreOptions(QSettings *settings)
@@ -1284,6 +1460,11 @@ void OptionsDialog::restoreOptions(QSettings *settings)
         escapeCancelsModeRadioButton->setChecked(true);
     else
         escapeQuitsRadioButton->setChecked(true);
+
+    updateOptions->setAutomaticCheckEnabled(YACReader::AppUpdate::readUpdatePreferences().autoCheck);
+    loadedSharedDisplay = YACReader::ReaderSettings::loadDisplaySettings();
+    loadedSharedGeneral = YACReader::ReaderSettings::loadGeneralReaderSettings();
+    loadedSharedRandom = YACReader::randomComicPreferences();
 }
 
 void OptionsDialog::updateOverlapLabel(int value)
@@ -1346,16 +1527,28 @@ void OptionsDialog::resetImageConfig()
 
 void OptionsDialog::show()
 {
-    // TODO solucionar el tema de las settings, esto sólo debería aparecer en una única línea de código
-    QSettings *s = new QSettings(YACReader::getSettingsPath() + "/YACReader.ini", QSettings::IniFormat);
-    // fitToWidthRatioS->disconnect();
-    // fitToWidthRatioS->setSliderPosition(settings->value(FIT_TO_WIDTH_RATIO).toFloat()*100);
-    // connect(fitToWidthRatioS,SIGNAL(valueChanged(int)),this,SLOT(fitToWidthRatio(int)));
-    // The panel writes the spread switches outside this dialog, so the saved
-    // values are read again instead of showing what they were at start-up.
-    syncSpreadSwitches();
+    // The library's Options Reader page and the cross-page block write the same
+    // reader settings in another process, and this dialog is kept alive between
+    // openings. Re-read the file and every shared control instead of showing
+    // what was loaded at start-up or replaying it on Save.
+    if (settings != nullptr) {
+        settings->sync();
+    }
+    const SharedReloadChanges changed = reloadSharedReaderSettings();
+    updateOptions->setAutomaticCheckEnabled(YACReader::AppUpdate::readUpdatePreferences().autoCheck);
     QDialog::show();
-    delete s;
+    // The library or the cross-page block can change these while the dialog is
+    // closed. Apply what changed to the open comic now instead of leaving the
+    // dialog showing a value the reader still ignores until Save.
+    if (changed.display) {
+        emit changedImageOptions();
+    }
+    if (changed.spread) {
+        emit spreadOptionsChanged();
+    }
+    if (changed.webtoon) {
+        emit webtoonOptionsChanged();
+    }
 }
 
 void OptionsDialog::setFilters(int brightness, int contrast, int gamma)
